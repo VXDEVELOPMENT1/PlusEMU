@@ -35,6 +35,18 @@ public sealed class HabboContentDecember2026Tests
     }
 
     [Fact]
+    public void OfferHabboNoLongerSellsLeaveTheSilverShopForTheStaffPageOfTheirLine()
+    {
+        var links = Section(FreshInstall(), "catalog_page_offers");
+        const int silverShop = 2124008, staffNft2026 = 1700000081;
+
+        foreach (var offer in new[] { 34793, 34993, 34924 }) {
+            Assert.DoesNotContain($"({silverShop},{offer},", links);
+            Assert.Contains($"({staffNft2026},{offer},", links);
+        }
+    }
+
+    [Fact]
     public void TheServerFiguredataAcceptsTheNewClothingSets()
     {
         var figuredata = File.ReadAllText(HabbiconPacketTests.Repo("Config/figuredata.xml"));
