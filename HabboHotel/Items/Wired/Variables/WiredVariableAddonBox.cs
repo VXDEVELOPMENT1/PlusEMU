@@ -219,7 +219,7 @@ public sealed class WiredVariableAddonBox : IWiredContextualAddon
             return text;
         }
 
-        return text.Replace(placeholder, p[2] == 2 ? string.Join(tokens[2], values) : values[0], StringComparison.Ordinal);
+        return WiredTextPlaceholders.Fill(text, placeholder, p[2] == 2 ? WiredTextPlaceholders.Join(tokens[2], values) : values[0]);
     }
     private static bool Source(int source) => source is 0 or 10 or 11 or 100 or 101 or 200 or 201;
 }
