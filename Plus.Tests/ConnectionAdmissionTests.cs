@@ -200,6 +200,18 @@ public sealed class ConnectionAdmissionTests
     }
 
     [Fact]
+    public void IPv6AddressesInOneSlash64ShareTheLimitAndIPv4AddressesDoNot()
+    {
+        var admission = Admission(Limit(1));
+
+        Assert.NotNull(admission.TryAdmit(new ClientAddress(IPAddress.Parse("2001:db8:1:2::5"), true)));
+        Assert.Null(admission.TryAdmit(new ClientAddress(IPAddress.Parse("2001:db8:1:2:abcd::9"), true)));
+        Assert.NotNull(admission.TryAdmit(new ClientAddress(IPAddress.Parse("2001:db8:1:3::5"), true)));
+        Assert.NotNull(admission.TryAdmit(new ClientAddress(IPAddress.Parse("203.0.113.7"), true)));
+        Assert.NotNull(admission.TryAdmit(new ClientAddress(IPAddress.Parse("203.0.113.8"), true)));
+    }
+
+    [Fact]
     public void ClosingAConnectionFreesExactlyOneSlot()
     {
         var admission = Admission(Limit(2));
