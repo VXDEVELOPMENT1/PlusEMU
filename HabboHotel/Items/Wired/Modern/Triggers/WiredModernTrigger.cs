@@ -144,8 +144,8 @@ public class WiredModernTrigger : WiredModernBox, IWiredClickTrigger
             "wf_trg_room_initializes" => true,
             UnreleasedHabboFeatures.GroupMembershipTrigger => evt.Actor != null && WiredGroupActions.MatchesMembership(context, config),
             Ui.WiredUiRules.InputTrigger or Ui.WiredUiRules.ClosedTrigger => WiredUiBoxes.Matches(name, evt, config, deferItems ? null : WiredUiBoxes.Picks(config, Items)),
-            UnreleasedHabboFeatures.ClickContextMenuTrigger => evt.Actor != null && evt.TargetUser != null && config.Text.Length > 0
-                && evt.Message == config.Text,
+            Addons.WiredContextMenuRule.Trigger => evt.Actor != null && config.Text.Length > 0 && evt.Message == config.Text
+                && config.IntParams is [var menuType] && menuType == (evt.TargetUser != null ? 1 : 0),
             "wf_trg_receive_message" or "wf_trg_receive_dataframe" => evt.Link != null && evt.EventItem is { } endpoint
                 && (!afterSelectors && config.FurniSources.GetValueOrDefault("endpoints") == WiredSources.Selector
                     || Furni(context, config, "endpoints").Any(item => item.Id == endpoint.Id)) && (name == "wf_trg_receive_message" || CaptureDataframe(context, config)),

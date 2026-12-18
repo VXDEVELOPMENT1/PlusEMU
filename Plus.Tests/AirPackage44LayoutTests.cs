@@ -38,8 +38,11 @@ public sealed class AirPackage44LayoutTests
     }
 
     [Fact]
-    public void WiredClickUserResponseEndsWithAnEmptyMenu() =>
-        Assert.Equal(new object[] { 5, true, 0 }, Writes(new WiredClickUserResponseComposer(5, true)));
+    public void WiredContextMenusListItemIdTextAndEnabled()
+    {
+        Assert.Equal(new object[] { 5, true, 1, 42, "Wave", false }, Writes(new WiredClickUserResponseComposer(5, true, [new(42, "Wave", false)])));
+        Assert.Equal(new object[] { -9, 0 }, Writes(new WiredClickFurniResponseComposer(-9, [])));
+    }
 
     [Theory]
     [InlineData(KeyboardLayout.Qwerty)]

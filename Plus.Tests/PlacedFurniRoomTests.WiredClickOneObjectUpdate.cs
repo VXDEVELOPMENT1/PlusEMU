@@ -1,5 +1,5 @@
 using System.Reflection;
-using Plus.Communication.Packets.Incoming.Rooms.Engine;
+using Plus.Communication.Packets.Incoming.Rooms.Furni.Wired;
 using Plus.Communication.Packets.Outgoing;
 using Plus.HabboHotel.Items;
 using Plus.HabboHotel.Items.Wired;
@@ -59,7 +59,7 @@ public partial class PlacedFurniRoomTests
         RunRoom(manager, clock, clock.Ms + 1000, period: 25);
         _client.Packets.Clear();
 
-        await new ClickUserEvent().Parse(_room, _client, ClientPacket(bot.VirtualId));
+        await new WiredClickUserEvent().Parse(_room, _client, ClientPacket(bot.VirtualId));
         var atClick = _client.Packets.ToArray();
 
         return [.. atClick.Concat(RunRoom(manager, clock, clock.Ms + 1500, period: 25).SelectMany(pass => pass.Packets))];

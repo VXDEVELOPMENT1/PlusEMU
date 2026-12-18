@@ -1101,7 +1101,7 @@ public partial class WiredComponent : IWiredRuntimeOperations
         WiredAvatarState.For(_room).Clear();
         _counters.Clear();
         _counterItems.Clear();
-        _clickUserTriggers.Clear();
+        _clickResponders.Clear();
         _fxViewers.Clear();
         _roomLog.Clear();
         ClearStateWrites();

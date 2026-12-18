@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Plus.Communication.Packets.Incoming.Rooms.Engine;
+using Plus.Communication.Packets.Incoming.Rooms.Furni.Wired;
 using Plus.Communication.Packets.Outgoing;
 using Plus.HabboHotel.Items;
 using Plus.HabboHotel.Items.Wired.Configuration;
@@ -136,7 +136,7 @@ public sealed partial class WiredGlideConveyorTests
     }
 
     private static Task ClickTheUser(Fixture f, RoomUser clicker, RoomUser target) =>
-        new ClickUserEvent().Parse(f.Room, clicker.GetClient()!, ClickPacket(target.VirtualId));
+        new WiredClickUserEvent().Parse(f.Room, clicker.GetClient()!, ClickPacket(target.VirtualId));
 
     private static void ClickTheTile(Fixture f, RoomUser clicker)
     {

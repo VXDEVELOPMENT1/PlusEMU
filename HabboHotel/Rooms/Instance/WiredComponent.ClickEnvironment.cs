@@ -1,25 +1,27 @@
 using Plus.Communication.Packets.Outgoing.Rooms.Furni.Wired;
 using Plus.HabboHotel.Items.Wired;
 using Plus.HabboHotel.Items.Wired.Configuration;
+using Plus.HabboHotel.Items.Wired.Modern.Addons;
 
 namespace Plus.HabboHotel.Rooms.Instance;
 
 public partial class WiredComponent
 {
-    private readonly HashSet<uint> _clickUserTriggers = [];
+    // Click User triggers and Context Menu Items: while the room has one, the client waits for the click response.
+    private readonly HashSet<uint> _clickResponders = [];
 
     private void UpdateClickEnvironment(uint id, IWiredItem? item = null)
     {
-        var hadTrigger = _clickUserTriggers.Count != 0;
+        var hadResponder = _clickResponders.Count != 0;
 
-        if (item is IWiredConfiguredItem { Descriptor.CanonicalName: "wf_trg_click_user" }) {
-            _clickUserTriggers.Add(id);
+        if (item is IWiredConfiguredItem { Descriptor.CanonicalName: "wf_trg_click_user" or WiredContextMenuRule.Addon }) {
+            _clickResponders.Add(id);
         }
         else {
-            _clickUserTriggers.Remove(id);
+            _clickResponders.Remove(id);
         }
 
-        if (hadTrigger == (_clickUserTriggers.Count != 0)) {
+        if (hadResponder == (_clickResponders.Count != 0)) {
             return;
         }
 
@@ -41,5 +43,5 @@ public partial class WiredComponent
     }
 
     private WiredEnvironmentComposer Environment() =>
-        new(_clickUserTriggers.Count != 0, EnabledAchievements(), ListenedUiInputs(), UiFurniInRoom().Any());
+        new(_clickResponders.Count != 0, EnabledAchievements(), ListenedUiInputs(), UiFurniInRoom().Any());
 }

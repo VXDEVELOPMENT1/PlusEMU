@@ -1,6 +1,7 @@
 using Dapper;
 using Plus.Communication.Packets.Outgoing.Rooms.Engine;
 using Plus.Communication.Packets.Outgoing.Rooms.Furni;
+using Plus.Communication.Packets.Outgoing.Rooms.Furni.Wired;
 using Plus.Database;
 using Plus.HabboHotel.GameClients;
 using Plus.HabboHotel.Items.Interactor;
@@ -200,6 +201,12 @@ public sealed class FurnitureUseService(IFurnitureUseStore store, IQuestManager 
         }
 
         room.GetWired().Dispatch(new(WiredEventKind.ClickFurni) { Actor = actor, EventItem = item });
+
+        // A wall item's menu carries its negative id.
+        if (room.GetWired().ContextMenu(new(WiredEventKind.ContextMenu) { Actor = actor, EventItem = item }) is { Count: > 0 } menu) {
+            var wireId = unchecked((int)BuildersClubItemIds.ToWire(item.Id));
+            session.Send(new WiredClickFurniResponseComposer(item.IsWallItem ? -wireId : wireId, menu));
+        }
     }
 
     public void Use(Room room, GameClient session, FurnitureUseRequest request)

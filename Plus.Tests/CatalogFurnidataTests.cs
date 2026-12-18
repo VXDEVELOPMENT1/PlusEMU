@@ -147,8 +147,6 @@ public sealed class CatalogFurnidataTests
     [InlineData("wf_act_invite_to_group", "wf_test_26secret3")]
     [InlineData("wf_act_remove_from_group", "wf_test_26secret4")]
     [InlineData("wf_trg_group_membership", "wf_test_26secret5")]
-    [InlineData("wf_trg_click_context_menu", "wf_test_26secret6")]
-    [InlineData("wf_xtra_context_menu_item", "wf_test_26secret7")]
     public void AnUnreleasedBoxKeepsItsOwnIdNameAndOfferButLoadsThePlaceholderLook(string box, string placeholder)
     {
         var placeholderEntry = new FurnidataEntry { Id = 19512, Classname = placeholder, Name = placeholder + " name" };

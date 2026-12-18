@@ -522,9 +522,7 @@ public static class ServerPacketHeader
     public const uint WiredContractOpenComposer = 205;
     public const uint WiredContractContentsComposer = 2777;
     public const uint WiredContractUpdateResultComposer = 3189;
-
-    // Answers GetWiredContextMenu.
-    public const uint WiredContextMenuComposer = UnreleasedHabboFeatures.WiredContextMenuComposer;
+    public const uint WiredClickFurniResponseComposer = 3571;
 
     // Wired monitor.
     public const uint WiredRoomStatsComposer = 2406;

@@ -24,8 +24,8 @@ public sealed record WiredEditorSnapshot(
     /// <summary>The variable context entry of a user, furni or room variable box; null for every other form.</summary>
     public Plus.HabboHotel.Items.Wired.Variables.WiredVariableBoxContext? VariableBox { get; init; }
 
-    /// <summary>Editor context 900 of User Clicks Context Menu: the room's button ids; null for every other form.</summary>
-    public ImmutableArray<string>? ContextMenuButtons { get; init; }
+    /// <summary>Editor context 11 of User Clicks Context Menu: the room's Context Menu Items; null for every other form.</summary>
+    public ImmutableArray<Modern.Addons.WiredContextMenuOption>? ContextMenuOptions { get; init; }
 
     /// <summary>Editor context 10 of UI Input: the room's input names; null for every other form.</summary>
     public ImmutableArray<string>? UiInputOptions { get; init; }
@@ -63,8 +63,8 @@ public sealed record WiredEditorSnapshot(
             Leaderboard = box.Descriptor.CanonicalName == "wf_xtra_var_leaderboard" ? box.Instance.GetWired().LeaderboardContext(box) : null,
             VariableBox = box.Instance.GetWired().VariableBoxContext(box),
             TriggerContextSources = TriggerContext(box),
-            ContextMenuButtons = box.Descriptor.CanonicalName == UnreleasedHabboFeatures.ClickContextMenuTrigger
-                ? box.Instance.GetWired().ContextMenuButtonIds() : null,
+            ContextMenuOptions = box.Descriptor.CanonicalName == Modern.Addons.WiredContextMenuRule.Trigger
+                ? box.Instance.GetWired().ContextMenuOptions() : null,
             UiInputOptions = box.Descriptor.CanonicalName == Ui.WiredUiRules.InputTrigger ? box.Instance.GetWired().UiInputOptions() : null
         };
     }

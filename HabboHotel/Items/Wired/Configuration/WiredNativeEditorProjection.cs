@@ -51,7 +51,7 @@ public static class WiredNativeEditorProjection
         "wf_xtra_var_fx_status", "wf_xtra_var_leaderboard", "wf_xtra_var_web_api", "wf_xtra_text_output_username", "wf_var_dailytask",
         "wf_var_echo", "wf_var_pointer", "wf_var_quest", "wf_var_quest_chain", "wf_var_reference",
         UnreleasedHabboFeatures.InviteToGroupAction, UnreleasedHabboFeatures.RemoveFromGroupAction, UnreleasedHabboFeatures.GroupMembershipTrigger,
-        UnreleasedHabboFeatures.ContextMenuItemAddon, UnreleasedHabboFeatures.ClickContextMenuTrigger,
+        Modern.Addons.WiredContextMenuRule.Addon, Modern.Addons.WiredContextMenuRule.Trigger,
         WiredUiRules.InputTrigger, WiredUiRules.ClosedTrigger, WiredUiRules.IsOpenCondition, WiredUiRules.NotOpenCondition,
         WiredUiRules.OpenAction, WiredUiRules.CloseAction
     };
@@ -114,7 +114,7 @@ public static class WiredNativeEditorProjection
         return [.. new[]
             {
                 (Name: "wf_trg_bot_reached_avtr", Source: WiredSources.ReachedUser), (Name: "wf_trg_click_user", Source: WiredSources.ClickedUser),
-                (Name: UnreleasedHabboFeatures.ClickContextMenuTrigger, Source: WiredSources.ClickedUser)
+                (Name: Modern.Addons.WiredContextMenuRule.Trigger, Source: WiredSources.ClickedUser)
             }.Where(entry => names.Contains(entry.Name)).Select(entry => entry.Source).Distinct()];
     }
 
@@ -532,6 +532,14 @@ public static class WiredNativeEditorProjection
         // Users By Name stores its names lowercased ("Robbie" reads back "robbie").
         if (name == "wf_slc_users_byname") {
             native = native with { Text = native.Text.ToLowerInvariant() };
+        }
+
+        // A Context Menu Item stores an unpicked variable slot ("n") as "0".
+        if (name == Modern.Addons.WiredContextMenuRule.Addon && !native.VariableIds.IsDefault) {
+            native = native with
+            {
+                VariableIds = [.. native.VariableIds.Select(id => Variables.WiredVariableAbsent.Is(id) ? Variables.WiredVariableAbsent.WireId : id)]
+            };
         }
 
         if (name == "wf_xtra_var_leaderboard") {

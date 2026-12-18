@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Plus.HabboHotel.Items;
 using Plus.HabboHotel.Items.Wired;
 using Plus.HabboHotel.Items.Wired.Configuration;
 using Plus.HabboHotel.Items.Wired.Modern.Addons;
@@ -7,45 +8,53 @@ using Plus.HabboHotel.Items.Wired.Variables;
 
 namespace Plus.HabboHotel.Rooms.Instance;
 
-/// <summary>The room's Context Menu Item add-ons: the menu each viewer sees on a room unit, and the clicks that fire User Clicks Context Menu.</summary>
+/// <summary>The room's Context Menu Item add-ons: the menu each viewer sees on a room unit or furni, and the clicks that fire User Clicks Context Menu.</summary>
 public partial class WiredComponent
 {
-    /// <summary>The items a viewer sees on a unit, in add-on order (stack height, then item id); disabled items are kept so the client greys them out.</summary>
-    public IReadOnlyList<WiredContextMenuEntry> ContextMenu(RoomUser viewer, RoomUser unit) =>
-        [.. MenuItems(viewer, unit, out var context).Select(item => new WiredContextMenuEntry(item.Rule.ButtonId, MenuText(context!, item.Box, item.Rule.Text), item.Enabled))];
+    /// <summary>
+    /// The items the viewer (the actor) sees on the menu of the clicked room unit (the target user) or furni (the event item), in
+    /// add-on order (stack height, then item id). Disabled items are kept so the client greys them out.
+    /// </summary>
+    public IReadOnlyList<WiredContextMenuEntry> ContextMenu(WiredRuntimeEvent view) =>
+        [.. MenuItems(view, out var context).Select(item => new WiredContextMenuEntry(unchecked((int)BuildersClubItemIds.ToWire(item.Box.Item.Id)),
+            MenuText(context!, item.Box, item.Rule.Text), item.Enabled))];
 
-    /// <summary>A click counts only when an item with the button id is visible and enabled for the clicker on that unit now.</summary>
-    public bool ClickContextMenu(RoomUser clicker, RoomUser unit, string buttonId) =>
-        MenuItems(clicker, unit, out _).Any(item => item.Enabled && item.Rule.ButtonId == buttonId)
-        && Dispatch(new(WiredEventKind.ContextMenu) { Actor = clicker, TargetUser = unit, Message = buttonId });
+    /// <summary>A click counts only when the item is visible and enabled for the clicker on that target now.</summary>
+    public bool ClickContextMenu(WiredRuntimeEvent click, uint itemId) =>
+        MenuItems(click, out _).FirstOrDefault(item => item.Enabled && item.Box.Item.Id == itemId) is { Rule: { } rule }
+        && Dispatch(click with { Message = rule.ButtonId });
 
-    /// <summary>The button ids of the room's Context Menu Items, sorted and once each: editor context 900 of the click trigger.</summary>
-    internal ImmutableArray<string> ContextMenuButtonIds() => [.. MenuBoxes().Select(box => WiredContextMenuRule.Parse(box.Configuration)?.ButtonId)
-        .OfType<string>().Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
+    internal ImmutableArray<WiredContextMenuOption> ContextMenuOptions() => [.. MenuBoxes()
+        .Select(box => WiredContextMenuRule.Parse(box.Configuration) is { } rule ? new WiredContextMenuOption(box.Item.Id, rule.ButtonId, rule.UserMenu) : null)
+        .OfType<WiredContextMenuOption>()];
 
     private IEnumerable<IWiredConfiguredItem> MenuBoxes() =>
-        ConfiguredBoxes(UnreleasedHabboFeatures.ContextMenuItemAddon).OrderBy(box => box.Item.GetZ).ThenBy(box => box.Item.Id);
+        ConfiguredBoxes(WiredContextMenuRule.Addon).OrderBy(box => box.Item.GetZ).ThenBy(box => box.Item.Id);
 
-    private List<(IWiredConfiguredItem Box, WiredContextMenuRule Rule, bool Enabled)> MenuItems(RoomUser viewer, RoomUser unit, out WiredRuntimeContext? context)
+    private List<(IWiredConfiguredItem Box, WiredContextMenuRule Rule, bool Enabled)> MenuItems(WiredRuntimeEvent view, out WiredRuntimeContext? context)
     {
         var items = new List<(IWiredConfiguredItem, WiredContextMenuRule, bool)>();
         context = null;
         var candidates = MenuBoxes().Select(box => (Box: box, Rule: WiredContextMenuRule.Parse(box.Configuration)))
-            .Where(pair => pair.Rule?.Shows(viewer, unit) == true).ToArray();
+            .Where(pair => pair.Rule is { } rule && (view.TargetUser is { } unit ? rule.Shows(view.Actor!, unit) : view.EventItem is { } furni && rule.Shows(furni)))
+            .ToArray();
 
         if (candidates.Length == 0) {
             return items;
         }
 
-        // The viewer is the user of the conditions and the placeholders.
-        context = new WiredRuntimeContext(_room, new(WiredEventKind.ContextMenu) { Actor = viewer, TargetUser = unit }, _targets, this)
-        { NowMilliseconds = _engine.NowMilliseconds, Triggering = new([], [viewer.VirtualId]) };
+        // The viewer is the triggering user and the clicked furni the triggering furni.
+        context = new WiredRuntimeContext(_room, view, _targets, this)
+        {
+            NowMilliseconds = _engine.NowMilliseconds,
+            Triggering = new(view.EventItem is { } item ? [item.Id] : [], [view.Actor!.VirtualId])
+        };
         using var queries = new WiredVariableQueries(Variables.Module, WiredVariableRuntimeFrames.Create(context, context.VariableFrame));
 
         foreach (var (box, rule) in candidates) {
-            bool Holds(WiredContextMenuCondition condition) => WiredContextMenuRule.Holds(condition.Comparison,
-                queries.ReadOperand(WiredVariableTarget.User, condition.VariableId, WiredSources.Trigger, WiredSources.Trigger, box.Configuration),
-                condition.Value);
+            bool Holds(WiredContextMenuCondition condition) => WiredContextMenuRule.Holds(condition, (target, variable, userSource) =>
+                WiredNativeAuxiliaryEditor.TryTarget(target, out var scalar)
+                    ? queries.ReadOperand((WiredVariableTarget)scalar, variable, userSource, WiredSources.Trigger, box.Configuration) : null);
 
             if (rule!.Visibility.All(Holds)) {
                 items.Add((box, rule, rule.Enable.All(Holds)));

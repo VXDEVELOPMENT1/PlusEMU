@@ -1,87 +1,173 @@
 using System.Collections.Immutable;
 using Plus.HabboHotel.Items.Wired.Configuration;
+using Plus.HabboHotel.Items.Wired.Variables;
 using Plus.HabboHotel.Rooms;
+using Plus.HabboHotel.Rooms.Games.Teams;
 
 namespace Plus.HabboHotel.Items.Wired.Modern.Addons;
 
-/// <summary>One item of a room unit's context menu as one viewer sees it; the text has its placeholders filled.</summary>
-public sealed record WiredContextMenuEntry(string ButtonId, string Text, bool Enabled);
+/// <summary>One item of a context menu as one viewer sees it; the text has its placeholders filled.</summary>
+public sealed record WiredContextMenuEntry(int ItemId, string Text, bool Enabled);
 
-/// <summary>One condition of a Context Menu Item, read on the viewer's user variable.</summary>
-public readonly record struct WiredContextMenuCondition(int Comparison, int Value, string VariableId);
+/// <summary>One Context Menu Item of the room, as the click trigger's editor lists it.</summary>
+public sealed record WiredContextMenuOption(uint ItemId, string ButtonId, bool UserMenu);
 
 /// <summary>
-/// The settings of a Context Menu Item add-on. Ints: [target kind, user on, user scope, pet on, pet scope, bot on, visibility count,
-/// enable count, then three visibility and three enable conditions as (comparison, value)]; variables: the six conditions' variables;
-/// text: button id TAB button text.
+/// A visibility or enable condition. Mode 0 exists, 1 absent, 2 matches. Targets are 0 furni, 1 user, -10 global. The user source
+/// 0 reads the viewer, 11 the clicked user.
+/// </summary>
+public sealed record WiredContextMenuCondition(int Mode, int Target, int Comparison, bool ReferenceIsVariable, int Number, int ReferenceTarget,
+    string Variable, string Reference, int UserSource, int ReferenceUserSource);
+
+/// <summary>
+/// The settings of a Context Menu Item. Text: button id TAB button text. Ints: menu type (1 user, 0 furni); visibility 1, enable 1,
+/// visibility 2, enable 2, visibility 3, enable 3 (7 ints each: enabled, mode, target, comparison, reference option, number,
+/// reference target); floor, wall, users, pets, bots, user scope, pet scope; then the 12 user sources. Variables: per condition its
+/// variable and its reference.
 /// </summary>
 public sealed record WiredContextMenuRule(string ButtonId, string Text, ImmutableArray<int> Ints, ImmutableArray<string> Variables)
 {
-    public const int IntCount = 8 + 4 * UnreleasedHabboFeatures.ContextMenuConditions;
-    public const int VariableCount = 2 * UnreleasedHabboFeatures.ContextMenuConditions;
+    public const string Addon = "wf_xtra_context_menu_item";
+    public const string Trigger = "wf_trg_click_context_menu";
+    public const int IntCount = 50;
+    public const int Slots = 12;
+    private const int Restrictions = 43;
+    private const string InvalidId = "wiredfurni.error.context_menu.invalid_id";
+    private const string InvalidText = "wiredfurni.error.context_menu.invalid_text";
+    private const string InvalidPredicate = "wiredfurni.error.context_menu.invalid_predicate";
+    private const string InvalidReference = "wiredfurni.params.variables.reference_value.invalid";
 
-    public static bool IsButtonId(string id) => id.Length is > 0 and <= UnreleasedHabboFeatures.ContextMenuButtonIdLength
-        && id.All(c => char.IsAsciiLetterOrDigit(c) || c == '_');
+    public static ImmutableArray<int> Defaults { get; } =
+        [1, .. Enumerable.Repeat<int[]>([0, 0, 1, 1, 0, 0, -10], 6).SelectMany(condition => condition), 1, 1, 1, 1, 1, 0, 0];
 
-    public static bool IsButtonText(string text) => text.Length is > 0 and <= UnreleasedHabboFeatures.ContextMenuButtonTextLength
-        && text.IndexOfAny(['\t', '\r', '\n']) < 0;
+    public bool UserMenu => Ints[0] == 1;
 
-    /// <summary>The rule of an active item; null for an item without a button id.</summary>
+    public static bool IsButtonId(string id) => id.Length is > 0 and <= 32 && id.All(c => char.IsAsciiLetterOrDigit(c) || c == '_');
+
+    /// <summary>The ints and user sources an editor save may hold; the text and the variables are checked on save.</summary>
+    public static bool IsShape(ImmutableArray<int> p, ImmutableArray<int> userSources) =>
+        p.Length == IntCount && p[0] is 0 or 1 && userSources.All(source => source is WiredSources.Trigger or WiredSources.ClickedUser)
+        && Enumerable.Range(0, 6).Select(slot => 1 + 7 * slot).All(at => p[at] is 0 or 1 && p[at + 1] is >= 0 and <= 2 && p[at + 2] is -10 or 0 or 1
+            && p[at + 3] is >= 0 and <= 5 && p[at + 4] is 0 or 1 && p[at + 6] is -10 or 0 or 1)
+        && Enumerable.Range(Restrictions, 5).All(at => p[at] is 0 or 1) && p[48] is >= 0 and <= 4 && p[49] is >= 0 and <= 2;
+
+    /// <summary>The item of an active add-on; null for an add-on without a button id.</summary>
     public static WiredContextMenuRule? Parse(WiredConfiguration config)
     {
-        var parts = config.Text.Split('\t', 2);
+        var (id, text) = Split(config.Text);
 
-        return config.IntParams.Length == IntCount && config.VariableIds.Length == VariableCount && parts.Length == 2 && IsButtonId(parts[0])
-            ? new(parts[0], parts[1], config.IntParams, config.VariableIds) : null;
+        return config.IntParams.Length == IntCount + Slots && config.VariableIds.Length == Slots && IsButtonId(id)
+            ? new(id, text, config.IntParams, config.VariableIds) : null;
     }
 
-    public IEnumerable<WiredContextMenuCondition> Visibility => Conditions(0, Ints[6]);
+    /// <summary>The localization key Habbo refuses the save with, or null.</summary>
+    public static string? Refusal(WiredNativeEditorConfiguration native, IReadOnlyCollection<WiredNativeVariable> catalog)
+    {
+        var (id, text) = Split(native.Text);
 
-    public IEnumerable<WiredContextMenuCondition> Enable => Conditions(UnreleasedHabboFeatures.ContextMenuConditions, Ints[7]);
+        if (id.Length > 0 && !IsButtonId(id)) {
+            return InvalidId;
+        }
 
-    // 0 users is the only target kind; furni (1) is not built yet.
+        if (id.Length > 0 && text.Trim().Length == 0 || text.Length > 100 || text.IndexOfAny(['\t', '\r', '\n']) >= 0) {
+            return InvalidText;
+        }
+
+        if (native.OwnedIntParams.Length != IntCount || native.VariableIds.Length != Slots || native.UserSourceTypes.Length != Slots) {
+            return null;
+        }
+
+        var rule = new WiredContextMenuRule(id, text, [.. native.OwnedIntParams, .. native.UserSourceTypes], native.VariableIds);
+        WiredNativeVariable? Find(string variable, int target) => catalog.FirstOrDefault(found => found.Id == variable && found.Target == target);
+
+        foreach (var condition in rule.Conditions(0).Concat(rule.Conditions(1))) {
+            if (Find(condition.Variable, condition.Target) is not { RequiresExecutionContext: false } variable || condition.Mode == 2 && !variable.HasValue) {
+                return InvalidPredicate;
+            }
+
+            if (condition is { Mode: 2, ReferenceIsVariable: true }
+                && Find(condition.Reference, condition.ReferenceTarget) is not { RequiresExecutionContext: false, HasValue: true }) {
+                return InvalidReference;
+            }
+        }
+
+        return null;
+    }
+
+    public IEnumerable<WiredContextMenuCondition> Visibility => Conditions(0);
+
+    public IEnumerable<WiredContextMenuCondition> Enable => Conditions(1);
+
     public bool Shows(RoomUser viewer, RoomUser unit)
     {
-        if (Ints[0] != (int)WiredContextMenuTarget.RoomUnit) {
+        if (!UserMenu) {
             return false;
         }
 
         if (unit.IsPet) {
-            return Ints[3] == 1 && (Ints[4] == UnreleasedHabboFeatures.AllPets || unit.PetData?.OwnerId == viewer.HabboId);
+            return Ints[46] == 1 && Ints[49] switch
+            {
+                0 => true,
+                1 => unit.PetData?.OwnerId == viewer.HabboId,
+                _ => unit.PetData?.OwnerId != viewer.HabboId
+            };
         }
 
         if (unit.IsBot) {
-            return Ints[5] == 1;
+            return Ints[47] == 1;
         }
 
         var self = ReferenceEquals(unit, viewer);
 
-        return Ints[1] == 1 && Ints[2] switch
+        return Ints[45] == 1 && Ints[48] switch
         {
-            UnreleasedHabboFeatures.Everyone => true,
-            UnreleasedHabboFeatures.EveryoneExceptViewer => !self,
-            UnreleasedHabboFeatures.OnlyViewer => self,
-            _ => false
+            0 => true,
+            1 => viewer.Team != Team.None && unit.Team == viewer.Team,
+            2 => !self,
+            3 => self,
+            _ => unit.Team != Team.None && unit.Team != viewer.Team
         };
     }
 
-    /// <summary>Habbo's comparisons 0 &lt;, 1 =, 2 &gt;, 3 &lt;=, 4 !=, 5 &gt;=, then 6 exists and 7 does not exist.</summary>
-    public static bool Holds(int comparison, long? value, int literal) => comparison switch
-    {
-        UnreleasedHabboFeatures.ContextMenuExists => value != null,
-        UnreleasedHabboFeatures.ContextMenuNotExists => value == null,
-        _ => value is { } held && comparison switch
-        {
-            0 => held < literal,
-            1 => held == literal,
-            2 => held > literal,
-            3 => held <= literal,
-            4 => held != literal,
-            5 => held >= literal,
-            _ => false
-        }
-    };
+    public bool Shows(Item furni) => !UserMenu && Ints[furni.IsWallItem ? 44 : Restrictions] == 1;
 
-    private IEnumerable<WiredContextMenuCondition> Conditions(int first, int count) => Enumerable.Range(first, Math.Clamp(count, 0, UnreleasedHabboFeatures.ContextMenuConditions))
-        .Select(index => new WiredContextMenuCondition(Ints[8 + 2 * index], Ints[9 + 2 * index], Variables[index]));
+    /// <summary>Whether the condition holds. read gives a value by target, variable id and user source, or null when the holder has none.</summary>
+    public static bool Holds(WiredContextMenuCondition condition, Func<int, string, int, long?> read)
+    {
+        var value = read(condition.Target, condition.Variable, condition.UserSource);
+
+        return condition.Mode switch
+        {
+            0 => value != null,
+            1 => value == null,
+            _ => value is { } held && (condition.ReferenceIsVariable
+                ? read(condition.ReferenceTarget, condition.Reference, condition.ReferenceUserSource) : condition.Number) is { } reference
+                && condition.Comparison switch
+                {
+                    0 => held < reference,
+                    1 => held == reference,
+                    2 => held > reference,
+                    3 => held <= reference,
+                    4 => held != reference,
+                    _ => held >= reference
+                }
+        };
+    }
+
+    private static (string Id, string Text) Split(string text)
+    {
+        var parts = text.Split('\t', 2);
+
+        return (parts[0], parts.Length == 2 ? parts[1] : "");
+    }
+
+    // Kind 0 is visibility, 1 enable; the condition slots alternate between them.
+    private IEnumerable<WiredContextMenuCondition> Conditions(int kind) => Enumerable.Range(0, 3).Select(index => 2 * index + kind)
+        .Where(slot => Ints[1 + 7 * slot] == 1).Select(slot =>
+        {
+            var at = 1 + 7 * slot;
+
+            return new WiredContextMenuCondition(Ints[at + 1], Ints[at + 2], Ints[at + 3], Ints[at + 4] == 1, Ints[at + 5], Ints[at + 6],
+                Variables[2 * slot], Variables[2 * slot + 1], Ints[IntCount + 2 * slot], Ints[IntCount + 2 * slot + 1]);
+        });
 }

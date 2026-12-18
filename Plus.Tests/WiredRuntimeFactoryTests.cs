@@ -74,7 +74,7 @@ public sealed class WiredRuntimeFactoryTests
 
             return new { name = descriptor.CanonicalName, support = box?.Descriptor.Support.ToString() ?? "DescriptorOnly" };
         }).ToArray();
-        Assert.Equal(210 + WiredBoxRegistry.All.Count(box => box.ConfigurationReference == nameof(Plus.HabboHotel.Items.Wired.UnreleasedHabboFeatures)),
+        Assert.Equal(212 + WiredBoxRegistry.All.Count(box => box.ConfigurationReference == nameof(Plus.HabboHotel.Items.Wired.UnreleasedHabboFeatures)),
             boxes.Length);
         Assert.Contains(boxes, x => x.name == "wf_act_teleport_to" && x.support == "Implemented");
         Assert.All(boxes, x => Assert.Equal("Implemented", x.support));

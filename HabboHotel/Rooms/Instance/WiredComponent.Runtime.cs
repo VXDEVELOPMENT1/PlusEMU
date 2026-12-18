@@ -94,7 +94,7 @@ public partial class WiredComponent
                 context => WiredSelectorVariableBridge.Create(context, Variables.Module));
         }
         else if (descriptor.Category == WiredBoxCategory.Addon && (WiredOctoberAddonBox.Names.Contains(descriptor.CanonicalName)
-                     || descriptor.CanonicalName == UnreleasedHabboFeatures.ContextMenuItemAddon)) {
+                     || descriptor.CanonicalName == Plus.HabboHotel.Items.Wired.Modern.Addons.WiredContextMenuRule.Addon)) {
             box = new WiredOctoberAddonBox(_room, item, descriptor);
         }
         else if (descriptor.Category == WiredBoxCategory.Addon && WiredAddonModule.Names.Contains(descriptor.CanonicalName)) {

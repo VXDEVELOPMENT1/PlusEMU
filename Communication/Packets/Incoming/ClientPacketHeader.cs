@@ -225,7 +225,8 @@ public static class ClientPacketHeader
     public const uint WiredMenuPermissionsSaveEvent = 65465;
     public const uint WiredRoomUpdateEvent = 1470;
     public const uint ClickFurniEvent = 2324;
-    public const uint ClickUserEvent = 10020;
+    public const uint ClickCharacterEvent = 3507;
+    public const uint WiredClickUserEvent = 1921;
     public const uint WiredUserVariablesRequestEvent = 10024;
     public const uint WiredUserVariableUpdateEvent = 10025;
     public const uint WiredUserVariableManageEvent = 10026;
@@ -526,9 +527,7 @@ public static class ClientPacketHeader
     public const uint WiredLinkGetConnectionsEvent = 1688;
     public const uint GetWiredContractContentsEvent = 2361;
     public const uint UpdateWiredContractEvent = 1639;
-    // The wired context menu of a room unit.
-    public const uint GetWiredContextMenuEvent = UnreleasedHabboFeatures.GetWiredContextMenuEvent;
-    public const uint WiredContextMenuClickEvent = UnreleasedHabboFeatures.WiredContextMenuClickEvent;
+    public const uint WiredContextMenuClickEvent = 1390;
     // Wired monitor. The monitor tab sends both requests together.
     public const uint GetWiredRoomStatsEvent = 283;
     public const uint GetWiredErrorLogsEvent = 47;

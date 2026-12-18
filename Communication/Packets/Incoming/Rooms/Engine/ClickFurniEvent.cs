@@ -18,17 +18,24 @@ public sealed class ClickFurniEvent(IFurnitureUseService furniture) : RoomPacket
             return Task.CompletedTask;
         }
 
-        // The supported AIR client sends [positive floor id, 0]; a negative id with category 0 stays rejected until its wall/temporary meaning is evidenced.
-        var air = category == 0 && wireId > 0;
+        // The AIR client sends [floor id, 0] or [-wall id, 0].
+        var air = category == 0;
 
         if (wireId == 0 || !air && category is not (10 or 20) || packet.HasDataRemaining()) {
             return Task.CompletedTask;
         }
 
-        // WALL uses a negative magnitude; FLOOR uses the id's uint bits, including temporary ids.
-        var id = BuildersClubItemIds.FromWire(category == 20 ? (uint)Math.Abs((long)wireId) : unchecked((uint)wireId));
-        furniture.Click(room, session, new(TemporaryItemIds.FromWire(id, category == 20), category == 20));
+        var wall = category == 20 || air && wireId < 0;
+        furniture.Click(room, session, new(ItemId(wireId, wall), wall));
 
         return Task.CompletedTask;
+    }
+
+    /// <summary>WALL uses a negative magnitude; FLOOR uses the id's uint bits, including temporary ids.</summary>
+    internal static uint ItemId(int wireId, bool wall)
+    {
+        var id = BuildersClubItemIds.FromWire(wall ? (uint)Math.Abs((long)wireId) : unchecked((uint)wireId));
+
+        return TemporaryItemIds.FromWire(id, wall);
     }
 }
