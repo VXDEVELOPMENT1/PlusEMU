@@ -213,7 +213,7 @@ public sealed class MysteryBoxService(IMysteryBoxStore store, IRoomManager? room
         var guestPrize = Pick(prizes);
         var opened = ownerPrize == null || guestPrize == null
             ? null
-            : store.Open(new(box.Id, MysteryBoxColor.Opened(color).ToString(), ownerId, guestId, store.Colors(guestId).Key, ownerPrize, guestPrize));
+            : store.Open(new(box.Id, MysteryBoxColor.Opened(color).ToString(), ownerId, guestId, MysteryBoxColor.Names[color], ownerPrize, guestPrize));
 
         if (opened == null) {
             Relock(box);
