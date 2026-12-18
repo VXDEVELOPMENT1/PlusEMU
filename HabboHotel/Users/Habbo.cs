@@ -484,6 +484,10 @@ public class Habbo
             return false;
         }
 
+        if (RefusedBeforeLoad(Client, id, password, openConnection, arrival)) {
+            return false;
+        }
+
         if (!HotelRooms.TryLoadRoom(id, out var room)) {
             Client.Send(new CloseConnectionComposer());
 
@@ -542,7 +546,7 @@ public class Habbo
             }
 
             if (room.Access == RoomAccess.Password && !Access.Can(PermissionKeys.RoomEnterLocked)) {
-                if (password.ToLower() != room.Password.ToLower() || string.IsNullOrWhiteSpace(password)) {
+                if (WrongPassword(password, room.Password)) {
                     Client.Send(new GenericErrorComposer(GenericError.WrongRoomPassword));
                     Client.Send(new CloseConnectionComposer());
 
@@ -573,6 +577,44 @@ public class Habbo
 
         return true;
     }
+
+    // A room that is not loaded has nobody inside, so its row answers the full, doorbell and password checks without loading it.
+    private bool RefusedBeforeLoad(GameClient client, uint id, string password, bool openConnection, uint arrival)
+    {
+        if (_roomData == null || HotelRooms.TryGetRoom(id, out _) || !_roomData.TryGetData(id, out var data)) {
+            return false;
+        }
+
+        if (data.UsersMax <= 0 && !Access.Can(PermissionKeys.RoomEnterFull) && Id != data.OwnerId) {
+            client.Send(new CantConnectComposer(RoomConnectionError.Full));
+            client.Send(new CloseConnectionComposer());
+
+            return true;
+        }
+
+        var owner = (Id == data.OwnerId && data.Type == "private") || Access.Can(PermissionKeys.RoomOwnerAny);
+
+        if (owner || arrival == id || Access.Can(PermissionKeys.RoomEnterLocked)) {
+            return false;
+        }
+
+        var doorbell = data.Access == RoomAccess.Doorbell;
+
+        if (!doorbell && (data.Access != RoomAccess.Password || !WrongPassword(password, data.Password))) {
+            return false;
+        }
+
+        if (openConnection) {
+            client.Send(new OpenConnectionComposer(id));
+        }
+
+        client.Send(doorbell ? new FlatAccessDeniedComposer(id, "") : new GenericErrorComposer(GenericError.WrongRoomPassword));
+        client.Send(new CloseConnectionComposer());
+
+        return true;
+    }
+
+    private static bool WrongPassword(string given, string password) => given.ToLower() != password.ToLower() || string.IsNullOrWhiteSpace(given);
 
     private void EndTravel()
     {
