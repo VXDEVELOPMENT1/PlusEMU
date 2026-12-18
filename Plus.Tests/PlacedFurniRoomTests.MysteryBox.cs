@@ -113,6 +113,19 @@ public partial class PlacedFurniRoomTests
     }
 
     [Fact]
+    public async Task AGuestWhoseKeyChangedColourWhileWaitingDoesNotOpenTheBox()
+    {
+        var world = PrepareMysteryBox(BlueLocked);
+
+        await world.Use(world.Guest);
+        world.Store.Users[8] = new("", "red");
+        await world.Use(_client);
+
+        Assert.Empty(world.Store.Opened);
+        Assert.Equal(BlueLocked, world.Box.LegacyDataString);
+    }
+
+    [Fact]
     public async Task AGuestWhoCancelsTakesTheKeyOutAgain()
     {
         var world = PrepareMysteryBox(BlueLocked);
