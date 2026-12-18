@@ -82,7 +82,7 @@ public interface IRoomSettingsService
     void Show(GameClient session, uint roomId);
 }
 
-public sealed class RoomSettingsService(IRoomManager _roomManager, IWordFilterManager _wordFilterManager,
+public sealed class RoomSettingsService(IRoomManager _roomManager, IRoomDataLoader _roomData, IWordFilterManager _wordFilterManager,
     INavigatorManager _navigationManager, IAchievementManager _achievementManager, IRoomSettingsStore store,
     ISettingsManager _settings, IBuildersClubService? _buildersClub = null) : IRoomSettingsService
 {

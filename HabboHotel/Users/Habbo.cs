@@ -36,6 +36,7 @@ public class Habbo
     private IRoomManager? _rooms;
     private IBuildersClubService? _buildersClub;
     private IRoomEntryService? _roomEntry;
+    private IRoomDataLoader? _roomData;
     internal uint WiredRoomNetworkDestination { get; set; }
     internal uint WiredRoomEntrySourceRoomId { get; set; }
     internal uint WiredRoomEntryDestinationRoomId { get; set; }
@@ -640,12 +641,13 @@ public class Habbo
     private IGameClientManager HotelClients => _clients ?? throw new InvalidOperationException("The user is not connected to the hotel services.");
     private IRoomManager HotelRooms => _rooms ?? throw new InvalidOperationException("The user is not connected to the hotel services.");
 
-    internal void SetHotelServices(IGameClientManager clients, IRoomManager rooms, IBuildersClubService? buildersClub = null, IRoomEntryService? roomEntry = null)
+    internal void SetHotelServices(IGameClientManager clients, IRoomManager rooms, IBuildersClubService? buildersClub = null, IRoomEntryService? roomEntry = null, IRoomDataLoader? roomData = null)
     {
         _clients = clients;
         _rooms = rooms;
         _buildersClub = buildersClub;
         _roomEntry = roomEntry;
+        _roomData = roomData;
     }
 
     internal void SetRoomVisitRecorder(IRoomVisitRecorder roomVisits, IAchievementManager achievements)
