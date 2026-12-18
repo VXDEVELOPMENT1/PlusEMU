@@ -191,7 +191,7 @@ public sealed class WiredChestTradeItemsComposer(int userId, InventoryItem[] off
         packet.WriteInt(userId);
         WiredChestWire.TradeItems(packet, offer);
         packet.WriteInt(offer.Length);
-        packet.WriteInt(offer.Where(item => item.Definition.InteractionType == InteractionType.Exchange).Sum(item => item.Definition.BehaviourData));
+        packet.WriteInt(offer.Where(item => item.Definition.RedeemableForCredits).Sum(item => item.Definition.BehaviourData));
         packet.WriteInt(0);
         WiredChestWire.TradeItems(packet, reward);
         packet.WriteInt(reward.Length);

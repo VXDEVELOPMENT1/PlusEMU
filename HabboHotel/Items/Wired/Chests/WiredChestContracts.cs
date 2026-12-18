@@ -23,7 +23,7 @@ public static class WiredChestContracts
 
     public static bool CanOffer(WiredChestContract? contract, InventoryItem item) => contract == null
         || contract is { Kind: WiredContractKind.Payment, PaymentMode: 0 }
-        || (contract.Payment ?? []).SelectMany(rule => rule).Any(node => item.Definition.InteractionType == InteractionType.Exchange
+        || (contract.Payment ?? []).SelectMany(rule => rule).Any(node => item.Definition.RedeemableForCredits
             ? node.ItemType == null : node.ItemType == WiredChestItemType.Of(item));
 
     public static int Times(WiredChestContract contract, IEnumerable<InventoryItem> offered, int mode, int cap) => Match(contract, offered.ToArray(), mode, cap).Times;
@@ -34,8 +34,8 @@ public static class WiredChestContracts
             return (null, items.Length > 0 ? 1 : 0);
         }
 
-        var coins = items.Where(item => item.Definition.InteractionType == InteractionType.Exchange).Sum(item => (long)item.Definition.BehaviourData);
-        var counts = items.Where(item => item.Definition.InteractionType != InteractionType.Exchange)
+        var coins = items.Where(item => item.Definition.RedeemableForCredits).Sum(item => (long)item.Definition.BehaviourData);
+        var counts = items.Where(item => !item.Definition.RedeemableForCredits)
             .GroupBy(WiredChestItemType.Of).ToDictionary(group => group.Key, group => (long)group.Count());
         WiredChestNode[]? best = null;
         long bestTimes = 0;
@@ -77,7 +77,7 @@ public static class WiredChestContracts
         var result = new List<uint>();
         var neededCoins = match.Rule.Where(node => node.ItemType == null).Sum(node => (long)node.Amount) * match.Times;
 
-        foreach (var item in offered.Where(item => item.Definition.InteractionType == InteractionType.Exchange)) {
+        foreach (var item in offered.Where(item => item.Definition.RedeemableForCredits)) {
             if (neededCoins <= 0) {
                 break;
             }
@@ -88,7 +88,7 @@ public static class WiredChestContracts
 
         foreach (var group in match.Rule.Where(node => node.ItemType != null).GroupBy(node => node.ItemType!.Value)) {
             var needed = checked((int)(group.Sum(node => (long)node.Amount) * match.Times));
-            result.AddRange(offered.Where(item => item.Definition.InteractionType != InteractionType.Exchange
+            result.AddRange(offered.Where(item => !item.Definition.RedeemableForCredits
                 && WiredChestItemType.Of(item) == group.Key).Take(needed).Select(item => item.Id));
         }
 
