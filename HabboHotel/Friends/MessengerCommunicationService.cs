@@ -2,6 +2,7 @@ using Plus.HabboHotel.GameClients;
 using Plus.HabboHotel.Quests;
 using Plus.HabboHotel.Rooms.Chat.Filter;
 using Plus.HabboHotel.Users.Messenger;
+using Plus.Utilities;
 
 namespace Plus.HabboHotel.Friends;
 
@@ -27,17 +28,21 @@ public sealed class MessengerCommunicationService(
     IMessengerFriendMutationService friends,
     IGameClientManager clients) : IMessengerCommunicationService
 {
+    // `messenger_offline_messages.message` holds 255 characters.
+    private const int MaxMessageLength = 255;
+
     public async Task SendMessage(GameClient session, int friendId, string text)
     {
         var habbo = session.GetHabbo();
-        var messenger = habbo.Messenger;
-        var friend = messenger?.GetFriend(friendId);
 
-        if (friend == null) {
+        if (habbo.Messenger is not { } messenger || messenger.GetFriend(friendId) is not { } friend) {
             output.InstantMessageError(session, MessengerMessageErrors.NotFriends, friendId);
+
+            return;
         }
 
-        var message = wordFilter.CheckMessage(text);
+        var message = StringCharFilter.Escape(text);
+        message = wordFilter.CheckMessage(message.Length > MaxMessageLength ? message[..MaxMessageLength] : message);
 
         if (string.IsNullOrWhiteSpace(message)) {
             return;
@@ -46,11 +51,6 @@ public sealed class MessengerCommunicationService(
         if (habbo.TimeMuted > 0) {
             output.Notice(session, "Oops, you're currently muted - you cannot send messages.");
 
-            return;
-        }
-
-        // Without a friend there is nothing to deliver to, so the messenger is never asked to send.
-        if (messenger == null || friend == null) {
             return;
         }
 
