@@ -166,6 +166,8 @@ public sealed class ConnectionAdmission
     /// </summary>
     internal static IPAddress LimitKey(IPAddress address)
     {
+        address = Normalize(address);
+
         if (address.AddressFamily != AddressFamily.InterNetworkV6) {
             return address;
         }
