@@ -347,6 +347,16 @@ public sealed class WiredWebApiTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ABatchRefusesAKeyOfABoxThatIsNoLongerAnAddon()
+    {
+        _store.Keys[RoomId] = [new(AddonId, DatabaseWiredWebApiStore.Hash(_readKey), null, false), new(8, null, DatabaseWiredWebApiStore.Hash(_writeKey), false)];
+        var request = """{"requests":[{"method":"PUT","path":"users/44","body":{"value":"5"}}]}""";
+
+        await AssertError("POST", "/api/public/rooms/1/variables/user/score/batch", request, 403, WiredWebApiErrors.ApiDisabled, read: _readKey, write: _writeKey);
+        Assert.Equal(7, _room.Get(Score, 44));
+    }
+
+    [Fact]
     public async Task GlobalVariablesAreReadAndPatched()
     {
         Assert.Equal("2", (await Call("GET", "/api/public/rooms/1/variables/global/round", read: _readKey)).Body.GetProperty("value").GetString());
