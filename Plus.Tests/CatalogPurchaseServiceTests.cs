@@ -717,6 +717,7 @@ public sealed class CatalogPurchaseServiceTests
             forums ?? Proxy<IGroupForumStore, EmptyProxy>(),
             new CatalogFurniExtraData(groups, WordFilter(),
                 NullLogger<CatalogFurniExtraData>.Instance),
+            WordFilter(),
             new FixedClock(new DateTimeOffset(2040, 2, 3, 4, 5, 6, TimeSpan.Zero)),
             NullLogger<CatalogPurchaseService>.Instance,
             buildersClub,

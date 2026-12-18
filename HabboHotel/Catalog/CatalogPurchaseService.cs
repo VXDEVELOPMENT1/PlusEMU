@@ -21,6 +21,7 @@ using Plus.HabboHotel.Groups;
 using Plus.HabboHotel.Groups.Forums;
 using Plus.HabboHotel.Items;
 using Plus.HabboHotel.Quests;
+using Plus.HabboHotel.Rooms.Chat.Filter;
 using Plus.HabboHotel.Users;
 using Plus.HabboHotel.Users.Effects;
 using Plus.HabboHotel.Habbicons;
@@ -59,6 +60,7 @@ public sealed class CatalogPurchaseService : ICatalogPurchaseService
     private readonly IGroupManager _groups;
     private readonly IGroupForumStore _forums;
     private readonly ICatalogFurniExtraData _furniExtraData;
+    private readonly IWordFilterManager _wordFilter;
     private readonly TimeProvider _clock;
     private readonly ILogger<CatalogPurchaseService> _logger;
     private readonly IBuildersClubService? _buildersClub;
@@ -75,7 +77,7 @@ public sealed class CatalogPurchaseService : ICatalogPurchaseService
         ICatalogBotPurchaseStore botPurchases,
         IHabbiconService habbicons,
         IClubMembershipService clubMemberships, IClubRewards clubRewards, IRewardTrackManager rewardTracks, IAvatarEffectStore avatarEffects,
-        IGroupManager groups, IGroupForumStore forums, ICatalogFurniExtraData furniExtraData,
+        IGroupManager groups, IGroupForumStore forums, ICatalogFurniExtraData furniExtraData, IWordFilterManager wordFilter,
         TimeProvider clock, ILogger<CatalogPurchaseService> logger, IBuildersClubService? buildersClub = null,
         IPlannedShutdown? plannedShutdown = null, IHabbiconAchievementService? habbiconAchievements = null, IGamePlugins? plugins = null)
     {
@@ -98,6 +100,7 @@ public sealed class CatalogPurchaseService : ICatalogPurchaseService
         _groups = groups;
         _forums = forums;
         _furniExtraData = furniExtraData;
+        _wordFilter = wordFilter;
         _clock = clock;
         _logger = logger;
     }

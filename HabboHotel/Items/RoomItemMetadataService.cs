@@ -11,6 +11,7 @@ using Plus.Communication.Packets.Outgoing.Rooms.Engine;
 using Plus.Database;
 using Plus.HabboHotel.GameClients;
 using Plus.HabboHotel.Rooms;
+using Plus.HabboHotel.Rooms.Chat.Filter;
 
 namespace Plus.HabboHotel.Items;
 
@@ -186,7 +187,8 @@ public interface IRoomItemMetadataService
     void SetBranding(GameClient session, BrandingRequest request);
 }
 
-public sealed class RoomItemMetadataService(IRoomItemMetadataStore store, IFigureDataManager figures, ISettingsManager? settings = null) : IRoomItemMetadataService
+public sealed class RoomItemMetadataService(IRoomItemMetadataStore store, IFigureDataManager figures, ISettingsManager? settings = null,
+    IWordFilterManager? wordFilter = null) : IRoomItemMetadataService
 {
     public void SetMannequinFigure(GameClient session, uint itemId)
     {
