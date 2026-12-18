@@ -2060,6 +2060,19 @@ public partial class ModernWiredRuntimeTests
         Assert.Equal("wiredprobe-username-sol-rbobba B<$(clickprobeuser)>E", Assert.Single(f.Store.Saves).Text);
     }
 
+    [Fact]
+    public async Task BotTalkSaveStoresWordFilteredTextCutToTheChatLimit()
+    {
+        var f = new MovementOracleSession("wf_act_bot_talk");
+        var filter = new ReplacingFilter("badword", "bobba");
+        object[] body = [100, 3, 0, -1, 0, "Bobby\tbadword " + new string('a', 300), 0, 0, 0, 1, 100, 0, 0];
+        f.Client.Packets.Clear();
+        await new SaveWiredEffectConfigEvent(new WiredConfigurationService(f.Store, null!, filter, TestLogging.For<WiredConfigurationService>()))
+            .Parse(f.Client, Request(body));
+        Assert.Equal("Bobby\t" + ("bobba " + new string('a', 300))[..Plus.HabboHotel.Rooms.Chat.RoomChatService.MaxMessageLength],
+            Assert.Single(f.Store.Saves).Text);
+    }
+
     private sealed class ReplacingFilter(string word, string replacement) : Plus.HabboHotel.Rooms.Chat.Filter.IWordFilterManager
     {
         public void Init() { }
