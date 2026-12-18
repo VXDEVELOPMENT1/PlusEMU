@@ -29,6 +29,21 @@ public sealed class RoomSettingsServiceTests
         Assert.Empty(sent);
     }
 
+    [Fact]
+    public void NonOwnerSettingsRequestsDoNotLoadTheRoom()
+    {
+        var room = Room();
+        var (client, sent) = HabbiconTestSupport.Client(new Habbo { Id = 8, Username = "visitor", Access = EditorTestSupport.Access([]) });
+        var calls = new List<string>();
+        var service = new RoomSettingsService(Proxy<IRoomManager>((method, _) => { calls.Add(method); return false; }), Data(room), null!, null!, null!, new Store(), null!);
+
+        service.Show(client, room.Id);
+        service.Save(client, Request());
+
+        Assert.Empty(calls);
+        Assert.Empty(sent);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
