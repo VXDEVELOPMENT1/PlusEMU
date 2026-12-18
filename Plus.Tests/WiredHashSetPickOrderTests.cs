@@ -92,6 +92,7 @@ public class WiredHashSetPickOrderTests
         "wf_xtra_var_leaderboard", "wf_xtra_var_web_api",
         "wf_act_close_ui", "wf_act_open_ui", "wf_cnd_ui_is_open",
         "wf_cnd_ui_not_open", "wf_trg_ui_closed", "wf_trg_ui_input", "wf_trg_click_context_menu", "wf_xtra_context_menu_item",
+        "wf_act_pet_move",
         // Habbo has not shipped the boxes Plus added for its unreleased features, so their order is not known either.
         .. WiredBoxRegistry.All.Where(box => box.ConfigurationReference == nameof(Plus.HabboHotel.Items.Wired.UnreleasedHabboFeatures))
             .Select(box => box.CanonicalName).Order(StringComparer.Ordinal)

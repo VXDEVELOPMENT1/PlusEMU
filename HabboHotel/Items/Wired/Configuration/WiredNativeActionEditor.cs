@@ -22,6 +22,7 @@ internal static class WiredNativeActionEditor
     private static readonly int[] Users = [0, 200, 201];
     private static readonly int[] SignalUsers = [0, 200, 201];
     private static readonly int[] BotCodes = [0, 100, 200, 201];
+    private static readonly int[] PetCodes = [0, 102, 200, 201];
     // freeze.effect.0..4 localize to fx_218, fx_12, fx_11, fx_53, fx_163. The dropdown stores the index.
     private static readonly int[] FreezeEffects = [218, 12, 11, 53, 163];
 
@@ -40,6 +41,7 @@ internal static class WiredNativeActionEditor
         ["wf_act_leave_team"] = Meta([], [SignalUsers], [], [0], []),
         ["wf_act_bot_teleport"] = Meta([Furni], [BotCodes], [100], [100], []),
         ["wf_act_bot_move"] = Meta([Furni], [BotCodes], [100], [100], []),
+        ["wf_act_pet_move"] = Meta([Furni], [PetCodes], [100], [102], []),
         // The bots slot opens on 100 and the users slot on 0.
         ["wf_act_bot_follow_avatar"] = Meta([], [BotCodes, SignalUsers], [], [100, 0], [1]),
         ["wf_act_bot_give_handitem"] = Meta([], [BotCodes, SignalUsers], [], [100, 0], [2]),
@@ -175,6 +177,15 @@ internal static class WiredNativeActionEditor
                 parameters = [Source(native, 0), User(native, 0)];
                 furni["items"] = Source(native, 0);
                 users["bots"] = User(native, 0);
+                break;
+            case "wf_act_pet_move":
+                if (p.Length != 0 || !BotName(text)) {
+                    return false;
+                }
+
+                parameters = [Source(native, 0), User(native, 0)];
+                furni["items"] = Source(native, 0);
+                users["pets"] = User(native, 0);
                 break;
             case "wf_act_bot_follow_avatar":
                 if (p.Length != 1 || p[0] is < 0 or > 1 || !BotName(text)) {
@@ -427,7 +438,7 @@ internal static class WiredNativeActionEditor
 
     private static bool HideBotName(ImmutableArray<int> p) => p.Length < 3 || p[2] is 0 or 1;
 
-    // The bot name box of every bot editor takes 32 characters (AS3 TextInputParam("", 32, ...)).
+    // The name box of every bot and pet editor takes 32 characters (AS3 TextInputParam("", 32, ...)).
     private static bool BotName(string text) => text.Split('\t', 2)[0].Length <= WiredBotActions.NameEditorLength;
 
     // Spawn is always a furni variable. The operand uses the owned domain target. Ids stay opaque catalog strings.

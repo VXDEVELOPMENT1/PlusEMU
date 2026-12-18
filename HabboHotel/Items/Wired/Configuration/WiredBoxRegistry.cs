@@ -56,6 +56,7 @@ public static partial class WiredBoxRegistry
         new(Ui.WiredUiRules.NotOpenCondition, WiredBoxCategory.Condition, 50, "wired_setup/conditions/UIIsOpen.as"),
         new(Ui.WiredUiRules.OpenAction, WiredBoxCategory.Action, 67, "wired_setup/actiontypes/class_4252.as"),
         new(Ui.WiredUiRules.CloseAction, WiredBoxCategory.Action, 68, "wired_setup/actiontypes/class_4137.as"),
+        new("wf_act_pet_move", WiredBoxCategory.Action, 77, "wired_setup/actiontypes/class_4375.as"),
         new("wf_act_adjust_clock", WiredBoxCategory.Action, 38, "habbohotel/items/interactions/wired/effects/WiredEffectAdjustClock.java"),
         new("wf_act_bot_clothes", WiredBoxCategory.Action, 26, "habbohotel/items/interactions/wired/effects/WiredEffectBotClothes.java"),
         new("wf_act_bot_follow_avatar", WiredBoxCategory.Action, 25, "habbohotel/items/interactions/wired/effects/WiredEffectBotFollowHabbo.java"),

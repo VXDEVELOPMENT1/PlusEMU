@@ -10,6 +10,7 @@ public static class WiredSources
     public const int BotByName = 100;
     public const int Snapshot = 101;
     public const int UserByName = 101;
+    public const int PetByName = 102;
     public const int Selector = 200;
     public const int Signal = 201;
     public const int AllRoom = 900;

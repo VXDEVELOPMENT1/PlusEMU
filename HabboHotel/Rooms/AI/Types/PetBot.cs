@@ -20,6 +20,7 @@ public class PetBot : BotAi
     private uint _visitId;
     private Point _targetPosition;
     private Point _visitSpot;
+    private bool _sentByWired;
     private int _speechTimer;
     private readonly IPetLocale _locale;
     private readonly IPetCommandManager _commands;
@@ -168,10 +169,11 @@ public class PetBot : BotAi
 
         if (_actionTimer <= 0) {
             try {
+                _sentByWired = false;
                 RemovePetStatus();
                 _actionTimer = Random.Shared.Next(15, 40 + petData.VirtualId + 1);
 
-                if (!botUser.RidingHorse) {
+                if (!botUser.RidingHorse && !ConfigurationItemStates.PetMovementDisabled(botRoom)) {
                     // Remove Status
                     RemovePetStatus();
 
@@ -196,7 +198,8 @@ public class PetBot : BotAi
                 ExceptionLogger.LogException(e);
             }
         }
-        else {
+        // A pet that Wired sent to a furni waits until it gets there before it acts on its own again.
+        else if (!_sentByWired || !pet.Movement.HasIntent) {
             _actionTimer--;
         }
 
@@ -206,6 +209,32 @@ public class PetBot : BotAi
             _rest -= RefillTime;
             petData.PetEnergy(true);
         }
+    }
+
+    /// <summary>
+    /// Stops what the pet does and walks it to the tile, as Pet walks to Furni does. A pet with no route there, or with an avatar on
+    /// the tile, stays as it is. The pet looks around for one to three seconds after it arrives.
+    /// </summary>
+    public void WalkTo(Point tile)
+    {
+        if (GetRoom() is not { } room || GetRoomUser() is not { RidingHorse: false } pet) {
+            return;
+        }
+
+        var navigation = room.GetGameMap().Navigation;
+        navigation.RunOwner(pet, (actor, _) =>
+        {
+            if (!navigation.HasRoute(actor, tile.X, tile.Y)) {
+                return;
+            }
+
+            RemovePetStatus();
+            actor.UpdateNeeded = true;
+            _visitId = 0;
+            _sentByWired = true;
+            _actionTimer = _random.Next(2, 7);
+            actor.MoveTo(tile);
+        });
     }
 
     public override void OnUserSay(RoomUser user, string message)

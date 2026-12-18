@@ -9,6 +9,7 @@ public sealed class ConfigurationFurniInteractionTests
     [InlineData("handitem_block", InteractionType.HandItemBlocker)]
     [InlineData("wired_disable", InteractionType.WiredDisabler)]
     [InlineData("queue_speed", InteractionType.RollerSpeedController)]
+    [InlineData("pet_movement_disable", InteractionType.PetMovementDisabler)]
     public void TheConfigurationFurniHaveTheirOwnInteractions(string name, InteractionType expected) =>
         Assert.Equal(expected, InteractionTypes.GetTypeFromString(name));
 

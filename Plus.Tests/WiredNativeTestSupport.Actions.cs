@@ -73,6 +73,11 @@ internal static partial class WiredNativeTestSupport
                 furni = [At(0, FurniRole("items", 100))];
                 users = [At(1, UserRole("bots", 100))];
                 break;
+            case "wf_act_pet_move":
+                owned = [];
+                furni = [At(0, FurniRole("items", 100))];
+                users = [At(1, UserRole("pets", 102))];
+                break;
             case "wf_act_bot_follow_avatar":
             case "wf_act_bot_give_handitem":
                 owned = [At(0)];
@@ -204,7 +209,7 @@ internal static partial class WiredNativeTestSupport
     }
 
     private static bool KeepsText(string name) => name is "wf_act_kick_user" or "wf_act_mute_triggerer"
-        or "wf_act_bot_teleport" or "wf_act_bot_move" or "wf_act_bot_follow_avatar" or "wf_act_bot_give_handitem"
+        or "wf_act_bot_teleport" or "wf_act_bot_move" or "wf_act_pet_move" or "wf_act_bot_follow_avatar" or "wf_act_bot_give_handitem"
         or "wf_act_bot_talk" or "wf_act_bot_talk_to_avatar" or "wf_act_bot_clothes" or "wf_act_give_reward"
         or "wf_act_log" or "wf_act_neg_log" or "wf_act_teleport_to_room";
 

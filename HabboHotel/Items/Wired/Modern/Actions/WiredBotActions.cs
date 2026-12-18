@@ -4,6 +4,7 @@ using Plus.HabboHotel.Items.Wired.Configuration;
 using Plus.HabboHotel.Items.Wired.Runtime;
 using Plus.HabboHotel.Rooms;
 using Plus.HabboHotel.Rooms.AI;
+using Plus.HabboHotel.Rooms.AI.Types;
 
 namespace Plus.HabboHotel.Items.Wired.Modern.Actions;
 
@@ -12,7 +13,7 @@ public static class WiredBotActions
     /// <summary>The bot name box of every bot editor takes 32 characters (AS3 TextInputParam("", 32, ...)).</summary>
     public const int NameEditorLength = 32;
     public static readonly IReadOnlySet<string> Names = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-    { "wf_act_bot_teleport", "wf_act_bot_move", "wf_act_bot_follow_avatar", "wf_act_bot_give_handitem", "wf_act_bot_talk", "wf_act_bot_talk_to_avatar", "wf_act_bot_clothes" };
+    { "wf_act_bot_teleport", "wf_act_bot_move", "wf_act_bot_follow_avatar", "wf_act_bot_give_handitem", "wf_act_bot_talk", "wf_act_bot_talk_to_avatar", "wf_act_bot_clothes", "wf_act_pet_move" };
     public static WiredConfiguration Defaults(string name) => new()
     {
         IntParams = name switch
@@ -23,6 +24,7 @@ public static class WiredBotActions
             "wf_act_bot_talk" => [0, 100, -1],
             "wf_act_bot_talk_to_avatar" => [0, 0, 100, -1],
             "wf_act_bot_clothes" => [100],
+            "wf_act_pet_move" => [100, WiredSources.PetByName],
             _ => throw new ArgumentException("Unknown bot action.", nameof(name))
         },
         Text = name is "wf_act_bot_talk" or "wf_act_bot_talk_to_avatar" or "wf_act_bot_clothes" ? "\t" : ""
@@ -51,6 +53,14 @@ public static class WiredBotActions
 
                 f["items"] = p[0];
                 u["bots"] = p[1];
+                break;
+            case "wf_act_pet_move":
+                if (p.Length != 2 || !Source(0) || p[1] is not (0 or WiredSources.PetByName or 200 or 201)) {
+                    return false;
+                }
+
+                f["items"] = p[0];
+                u["pets"] = p[1];
                 break;
             case "wf_act_bot_follow_avatar":
             case "wf_act_bot_give_handitem":
@@ -126,6 +136,10 @@ public static class WiredBotActions
     {
         if (!TryValidate(name, config, out config, out _)) {
             return false;
+        }
+
+        if (name == "wf_act_pet_move") {
+            return MovePets(context, config);
         }
 
         var parts = config.Text.Split('\t', 2);
@@ -324,6 +338,23 @@ public static class WiredBotActions
                 throw new InvalidOperationException("No bot executor.");
         }
     }
+    // Each pet walks to one random furni.
+    private static bool MovePets(WiredRuntimeContext context, WiredConfiguration config)
+    {
+        var items = context.Targets.ResolveFurni(context, config.SelectedItems, config.FurniSources["items"]);
+        var pets = context.Targets.ResolveUsers(context, [], config.UserSources["pets"], config.Text).Where(user => user.IsPet).ToArray();
+
+        if (items.Length == 0 || pets.Length == 0) {
+            return false;
+        }
+
+        foreach (var pet in pets) {
+            (pet.BotAi as PetBot)?.WalkTo(items[Random.Shared.Next(items.Length)].Coordinate);
+        }
+
+        return true;
+    }
+
     public static bool FigureWellFormed(string figure) => figure.Length is > 0 and <= 512 && figure.Split('.').All(part =>
     {
         var fields = part.Split('-');

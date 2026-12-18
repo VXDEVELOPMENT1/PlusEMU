@@ -66,6 +66,8 @@ public sealed class WiredTargetResolver(Func<IEnumerable<Item>> furni, Func<IEnu
                 && (string.IsNullOrEmpty(name) || string.Equals(x.BotData.Name, name, StringComparison.OrdinalIgnoreCase))).Select(x => x.VirtualId),
             WiredSources.UserByName => roomUsers.Where(x => !x.IsBot
                 && string.Equals(x.GetClient()?.GetHabbo()?.Username, name, StringComparison.OrdinalIgnoreCase)).Select(x => x.VirtualId),
+            WiredSources.PetByName => roomUsers.Where(x => x.IsPet
+                && string.Equals(x.PetData?.Name, name, StringComparison.OrdinalIgnoreCase)).Select(x => x.VirtualId),
             WiredSources.Selector => context.SelectorPool.UserIds,
             WiredSources.Signal => context.Signal?.Selection.UserIds ?? [],
             WiredSources.AllRoom => roomUsers.Select(x => x.VirtualId),

@@ -10,6 +10,7 @@ namespace Plus.HabboHotel.Items;
 /// The room-wide switches of ConfigurationItemStates. Invisible furniture are hidden from the clients while an Invisible Furni Controller is on.
 /// The hand item drop is blocked while a hand item blocker is on.
 /// The :chooser command is disabled for visitors without rights while a :chooser disabler is on.
+/// Pets do not walk around by themselves while a pet movement disabler is on.
 /// </summary>
 public static class ConfigurationItemStates
 {
@@ -17,6 +18,7 @@ public static class ConfigurationItemStates
     public static bool ChooserDisabled(Room room, Item? except = null) => IsOn(room, InteractionType.ChooserDisabler, except);
     public static bool HandItemBlocked(Room room, Item? except = null) => IsOn(room, InteractionType.HandItemBlocker, except);
     public static bool WiredDisabled(Room room) => IsOn(room, InteractionType.WiredDisabler, null);
+    public static bool PetMovementDisabled(Room room) => IsOn(room, InteractionType.PetMovementDisabler, null);
     public const int DefaultRollerStepMilliseconds = 2000;
     public static Item? RollerSpeedController(Room room) => room.GetRoomItemHandler()?
         .FindFloor(item => item.Definition.InteractionType == InteractionType.RollerSpeedController);

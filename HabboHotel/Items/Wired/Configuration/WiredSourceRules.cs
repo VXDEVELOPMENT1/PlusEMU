@@ -20,14 +20,15 @@ internal static class WiredSourceRules
     public static readonly FrozenSet<int> KnownUser = new[]
     {
         WiredSources.Trigger, WiredSources.ReachedUser, WiredSources.ClickedUser, WiredSources.Selected, WiredSources.Snapshot,
-        WiredSources.Selector, WiredSources.Signal, WiredSources.AllRoom
+        WiredSources.PetByName, WiredSources.Selector, WiredSources.Signal, WiredSources.AllRoom
     }.ToFrozenSet();
 
-    // The furni source values Habbo knows: the user values without the two trigger users, 110, the snapshot Place Furni opens on, and 901,
-    // the furni a stack moved.
+    // The furni source values Habbo knows: the user values without the two trigger users and the pet name, 110, the snapshot Place Furni
+    // opens on, and 901, the furni a stack moved.
     private const int PlaceSnapshot = 110;
 
-    private static readonly FrozenSet<int> KnownFurni = KnownUser.Where(source => source is not (WiredSources.ReachedUser or WiredSources.ClickedUser))
+    private static readonly FrozenSet<int> KnownFurni = KnownUser
+        .Where(source => source is not (WiredSources.ReachedUser or WiredSources.ClickedUser or WiredSources.PetByName))
         .Append(PlaceSnapshot).Append(Modern.Addons.WiredProjectilePolicy.StackMovedSource).ToFrozenSet();
 
     /// <summary>What Habbo answers: nothing (<see cref="Dropped"/>), a key, or null when the sources are fine.</summary>

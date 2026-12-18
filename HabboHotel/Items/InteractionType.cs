@@ -144,5 +144,6 @@ public enum InteractionType
     SnowboardJump,
     CraftingTable,
     MysteryBox,
-    StandingEffect
+    StandingEffect,
+    PetMovementDisabler
 }

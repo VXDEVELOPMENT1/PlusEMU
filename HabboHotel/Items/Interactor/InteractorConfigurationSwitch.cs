@@ -4,7 +4,7 @@ using Plus.HabboHotel.Rooms;
 namespace Plus.HabboHotel.Items.Interactor;
 
 /// <summary>
-/// Room-wide configuration switches (Invisible Furni Controller, :chooser disabler, hand item blocker, wired disabler): a rights holder
+/// Room-wide configuration switches (Invisible Furni Controller, :chooser disabler, hand item blocker, wired disabler, pet movement disabler): a rights holder
 /// or a wired toggle flips the state between "0" and "1". The first three are room flags, so every change re-announces the flags.
 /// </summary>
 public sealed class InteractorConfigurationSwitch(TimeProvider? clock = null) : IFurniInteractor
