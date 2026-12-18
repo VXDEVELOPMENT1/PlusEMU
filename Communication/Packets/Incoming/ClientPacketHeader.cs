@@ -41,6 +41,12 @@ public static class ClientPacketHeader
     public const uint SetKeyboardLayoutPreferenceEvent = 1564;
     public const uint SetChatPreferenceEvent = 65476;
 
+    // Wired UI furni
+    public const uint WiredUiGetConfigurationEvent = 3257;
+    public const uint WiredUiUpdateConfigurationEvent = 2196;
+    public const uint WiredUiInputEvent = 1372;
+    public const uint WiredUiCloseEvent = 727;
+
     // Catalog
     public const uint GetCatalogPageEvent = 1557;
     public const uint GetProductOfferEvent = 3515;

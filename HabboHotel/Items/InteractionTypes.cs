@@ -54,6 +54,8 @@ public static class InteractionTypes
                 return InteractionType.WiredLabel;
             case "wired_link":
                 return InteractionType.WiredLink;
+            case "wired_ui":
+                return InteractionType.WiredUi;
             case "":
             case "default":
                 return InteractionType.None;

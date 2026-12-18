@@ -137,6 +137,7 @@ public enum InteractionType
     WiredRoomLinker,
     WiredLabel,
     WiredLink,
+    WiredUi,
     Recolorable,
     EffectBox,
     SnowboardSlope,

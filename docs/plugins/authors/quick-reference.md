@@ -7,7 +7,7 @@ The most used commands, names and rules on one page. Each line links to the page
 | What | Command |
 |---|---|
 | Make the packages (until they are on NuGet.org) | `scripts/pack-plugin-packages.sh ~/plus-packages` |
-| Install the template | `dotnet new install ~/plus-packages/Plus.Plugin.Templates.1.4.0.nupkg` |
+| Install the template | `dotnet new install ~/plus-packages/Plus.Plugin.Templates.1.5.0.nupkg` |
 | Make a plugin | `dotnet new plus-plugin -n Greeter` |
 | Build, with the [build checks](build-checks.md) as errors | `dotnet build -warnaserror` |
 | Test in the [fake hotel](testing.md) | `dotnet test` |

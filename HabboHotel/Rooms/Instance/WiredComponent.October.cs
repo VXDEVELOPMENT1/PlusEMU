@@ -5,6 +5,7 @@ using Plus.HabboHotel.Items.Wired;
 using Plus.HabboHotel.Items.Wired.Configuration;
 using Plus.HabboHotel.Items.Wired.Links;
 using Plus.HabboHotel.Items.Wired.Runtime;
+using Plus.HabboHotel.Items.Wired.Ui;
 
 namespace Plus.HabboHotel.Rooms.Instance;
 
@@ -98,6 +99,10 @@ public partial class WiredComponent
 
         // The editors of Progress Achievement list the enabled achievements from the environment packet.
         if (box is IWiredConfiguredItem { Descriptor.CanonicalName: "wf_xtra_achievement_enabler" }) {
+            PublishEnvironment();
+        }
+
+        if (box is IWiredConfiguredItem { Descriptor.CanonicalName: WiredUiRules.InputTrigger }) {
             PublishEnvironment();
         }
     }

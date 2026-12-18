@@ -197,6 +197,12 @@ public sealed class WiredConfigurationService(
                 return;
             }
 
+            if (room.GetWired().UiSaveRefusal(descriptor.CanonicalName, native) is { } uiKey) {
+                session.Send(new WiredValidationErrorComposer(uiKey));
+
+                return;
+            }
+
             if (WiredLinkSaveRules.Refusal(descriptor.CanonicalName, native) is var (linkKey, linkParameters)) {
                 session.Send(new WiredValidationErrorComposer(linkKey, linkParameters));
 

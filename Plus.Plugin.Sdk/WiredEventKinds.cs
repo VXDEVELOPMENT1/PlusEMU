@@ -33,6 +33,8 @@ public static class WiredEventKinds
     public const string ReceivesData = "receives_data";
     public const string GroupMembershipChanges = "group_membership_changes";
     public const string ClicksContextMenu = "clicks_context_menu";
+    public const string UiInput = "ui_input";
+    public const string UiClosed = "ui_closed";
 
     /// <summary>A trigger of a plugin started the stack. <see cref="WiredEventInfo.PluginTrigger"/> holds its name.</summary>
     public const string PluginTrigger = "plugin_trigger";

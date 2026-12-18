@@ -27,6 +27,9 @@ public sealed record WiredEditorSnapshot(
     /// <summary>Editor context 900 of User Clicks Context Menu: the room's button ids; null for every other form.</summary>
     public ImmutableArray<string>? ContextMenuButtons { get; init; }
 
+    /// <summary>Editor context 10 of UI Input: the room's input names; null for every other form.</summary>
+    public ImmutableArray<string>? UiInputOptions { get; init; }
+
     /// <summary>The user sources the stack's trigger adds to every user slot (10 under Bot Reaches User, 11 under Click User).</summary>
     public ImmutableArray<int> TriggerContextSources { get; init; } = [];
 
@@ -61,7 +64,8 @@ public sealed record WiredEditorSnapshot(
             VariableBox = box.Instance.GetWired().VariableBoxContext(box),
             TriggerContextSources = TriggerContext(box),
             ContextMenuButtons = box.Descriptor.CanonicalName == UnreleasedHabboFeatures.ClickContextMenuTrigger
-                ? box.Instance.GetWired().ContextMenuButtonIds() : null
+                ? box.Instance.GetWired().ContextMenuButtonIds() : null,
+            UiInputOptions = box.Descriptor.CanonicalName == Ui.WiredUiRules.InputTrigger ? box.Instance.GetWired().UiInputOptions() : null
         };
     }
 

@@ -50,6 +50,7 @@ public sealed class ItemInteractorFactory(
             InteractionType.IceSkates or InteractionType.IceTagPole => new InteractorIceTag(),
             InteractionType.AreaHide => new InteractorAreaHide(),
             InteractionType.WiredLink => new InteractorWiredLink(),
+            InteractionType.WiredUi => new InteractorWiredUi(),
             InteractionType.WiredLabel => new InteractorWiredLabel(),
             InteractionType.InvisibleFurniControl or InteractionType.ChooserDisabler or InteractionType.HandItemBlocker
                 or InteractionType.WiredDisabler => new InteractorConfigurationSwitch(timeProvider),

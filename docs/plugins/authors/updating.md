@@ -42,6 +42,7 @@ What happens during the reload:
 
 | SDK | What is new |
 |---|---|
+| `1.5` | `WiredEventKinds.UiInput` (`ui_input`) and `WiredEventKinds.UiClosed` (`ui_closed`) name the Wired UI events: a player used a Wired UI window, or closed it. A plugin that uses them needs `"sdk": "1.5"`. |
 | `1.4` | `IRooms` adds, removes and orders temporary avatars: `AddTemporaryAvatarsAsync`, `RemoveTemporaryAvatarsAsync` and `OrderTemporaryAvatarsAsync`. `FakeRoom.TemporaryAvatars` shows them in the fake hotel. A plugin that uses them needs `"sdk": "1.4"`. |
 | `1.3` | `IPlayerActions.ShowEffectAsync` shows an effect on the avatar in its room, and `FakePlayer.ShownEffect` shows it in the fake hotel. `GiveCurrencyAsync` and `TakeCurrencyAsync` take every currency of the hotel, such as a seasonal currency. A plugin that uses them needs `"sdk": "1.3"`. |
 | `1.2` | `IPlayer.CommandsAsync()` lists the chat commands that a player may use, and the fake hotel has `AddHotelCommand`. A plugin that uses them needs `"sdk": "1.2"`. |

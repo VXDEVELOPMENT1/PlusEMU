@@ -21,7 +21,7 @@ The manifest is the file `plugin.json` next to the project file of the plugin. I
 | `id` | yes | 3 to 24 lower-case letters and digits. It starts with a letter. `plus`, `admin`, `core`, `volt` and `system` are not allowed. |
 | `name` | yes | 1 to 64 characters. The owner sees it in `plugins list`. |
 | `version` | yes | A semantic version, such as `1.2.0`. |
-| `sdk` | yes | The SDK version that you built against, such as `1.4`. The emulator refuses a plugin that needs a newer SDK. |
+| `sdk` | yes | The SDK version that you built against, such as `1.5`. The emulator refuses a plugin that needs a newer SDK. |
 | `authors` | no | A list of names. |
 | `messages` | no | A whole number for a plugin with a client part. See [Messages to the client part](client-messages.md). |
 
@@ -62,7 +62,7 @@ A plugin project is a normal class library with one package:
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Plus.Plugin.Sdk" Version="1.4.0" />
+    <PackageReference Include="Plus.Plugin.Sdk" Version="1.5.0" />
   </ItemGroup>
 
 </Project>

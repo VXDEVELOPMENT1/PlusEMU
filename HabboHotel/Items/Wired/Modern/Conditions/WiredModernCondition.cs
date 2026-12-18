@@ -84,6 +84,8 @@ public sealed class WiredModernCondition : WiredModernBox
             case "wf_cnd_user_level":
                 return Quantify(user => !user.IsBot && WiredUserLevel.Of(user) is int level
                     && (Param(config, 1) == 0 ? level < Param(config, 0) : Param(config, 1) == 1 ? level == Param(config, 0) : level > Param(config, 0)), 2);
+            case Ui.WiredUiRules.IsOpenCondition or Ui.WiredUiRules.NotOpenCondition:
+                return WiredUiBoxes.Evaluate(name, context, config, WiredUiBoxes.Picks(config, Items), Avatars());
             case "wf_cnd_wearing_badge":
                 return Quantify(user => user.GetClient()?.GetHabbo()?.Inventory?.Badges.EquippedBadges.Any(badge =>
                 string.Equals(badge.Code, config.Text, StringComparison.OrdinalIgnoreCase)) == true, 1);

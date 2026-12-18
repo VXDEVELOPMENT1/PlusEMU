@@ -13,11 +13,11 @@ public class SoundSettingsComposer : IServerPacket
     private readonly int _friendBarState;
     private readonly WiredAccountPreferences _wired;
     private readonly ChatDisplayPreferences _display;
-    private readonly int _keyboardLayout;
+    private readonly KeyboardLayout _keyboardLayout;
 
     public uint MessageId => ServerPacketHeader.SoundSettingsComposer;
 
-    public SoundSettingsComposer(IEnumerable<int> volumes, bool chatPreference, bool invitesStatus, bool focusPreference, int friendBarState, WiredAccountPreferences wired, ChatDisplayPreferences display, int keyboardLayout)
+    public SoundSettingsComposer(IEnumerable<int> volumes, bool chatPreference, bool invitesStatus, bool focusPreference, int friendBarState, WiredAccountPreferences wired, ChatDisplayPreferences display, KeyboardLayout keyboardLayout)
     {
         _volumes = volumes.ToArray();
         _chatPreference = chatPreference;
@@ -57,7 +57,7 @@ public class SoundSettingsComposer : IServerPacket
         packet.WriteInteger(_display.BubbleWidth);
         packet.WriteInteger(_display.ScrollSpeed);
         packet.WriteInteger(_display.OnlineIndicator);
-        packet.WriteInteger(_keyboardLayout);
+        packet.WriteInteger((int)_keyboardLayout);
         // A wired volume below zero leaves the client's own value.
         packet.WriteInteger(_volumes.Length > 3 ? _volumes[3] : -1);
     }

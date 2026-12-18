@@ -10,7 +10,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Plus.Plugin.Sdk" Version="1.4.0" />
+    <PackageReference Include="Plus.Plugin.Sdk" Version="1.5.0" />
   </ItemGroup>
 
 </Project>

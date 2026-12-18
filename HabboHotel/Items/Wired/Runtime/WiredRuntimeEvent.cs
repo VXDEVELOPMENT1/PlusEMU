@@ -16,6 +16,8 @@ public enum WiredEventKind
     RoomInitialized, LinkMessage, LinkDataframe,
     GroupMembership,
     ContextMenu,
+    UiInput,
+    UiClosed,
 
     /// <summary>A named trigger of a plugin. <see cref="WiredRuntimeEvent.PluginEvent"/> holds the name, <see cref="WiredRuntimeEvent.Code"/> the key.</summary>
     Plugin

@@ -3,5 +3,5 @@
   "name": "MyPlugin",
   "version": "1.0.0",
   "authors": ["Your name"],
-  "sdk": "1.4"
+  "sdk": "1.5"
 }

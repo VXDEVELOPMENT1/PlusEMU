@@ -151,6 +151,7 @@ public partial class WiredComponent
         WiredBotTargets.For(_room).Forget(actor);
         WiredGameState.For(_room).Forget(actor);
         ForgetUserVisualization(actor.VirtualId);
+        _ui.Leave(actor.HabboId);
 
         return true;
     });
@@ -309,6 +310,8 @@ public partial class WiredComponent
             LabelAttached(item);
         }
 
+        UiFurniAttached(item);
+
         if (WiredCounterController.Recognizes(item) && ReferenceEquals(_room.GetRoomItemHandler().GetItem(item.Id), item)
             && (!_counterItems.TryGetValue(item.Id, out var previous) || !ReferenceEquals(previous, item))) {
             _counterItems[item.Id] = item;
@@ -343,6 +346,7 @@ public partial class WiredComponent
 
         _counters.Forget(item);
         WiredProjectileFlights.For(_room).Forget(item);
+        UiFurniDetached(item);
 
         if (_counterItems.TryGetValue(item.Id, out var attached) && ReferenceEquals(attached, item)) {
             _counterItems.Remove(item.Id);

@@ -37,6 +37,8 @@ internal static class WiredEventNames
         WiredEventKind.LinkDataframe => "receives_data",
         WiredEventKind.GroupMembership => "group_membership_changes",
         WiredEventKind.ContextMenu => "clicks_context_menu",
+        WiredEventKind.UiInput => "ui_input",
+        WiredEventKind.UiClosed => "ui_closed",
         WiredEventKind.Plugin => "plugin_trigger",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "A Wired event kind without a name for plugins."),
     };

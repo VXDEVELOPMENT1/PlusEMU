@@ -30,7 +30,7 @@ public static class WiredConditionConfiguration
         "wf_cnd_slc_quantity", "wf_cnd_stuff_is", "wf_cnd_team_has_rank", "wf_cnd_team_has_score",
         "wf_cnd_time_less_than", "wf_cnd_time_more_than", "wf_cnd_trggrer_on_frn", "wf_cnd_triggerer_match",
         "wf_cnd_user_count_in", "wf_cnd_user_performs_action", "wf_cnd_valid_moves", "wf_cnd_wearing_badge", "wf_cnd_wearing_effect",
-        "wf_cnd_user_level"
+        "wf_cnd_user_level", Ui.WiredUiRules.IsOpenCondition, Ui.WiredUiRules.NotOpenCondition
     };
     public static bool Supports(string name) => PositiveNames.Contains(name) || NegativeNames.ContainsKey(name);
 
@@ -61,6 +61,7 @@ public static class WiredConditionConfiguration
             "wf_cnd_match_time" => [0, 0, 0, 0, 0, 0, 0, 0, 0],
             "wf_cnd_match_date" => [127, 0, 1, 31, 4095, 0, 0, 0],
             "wf_cnd_user_level" => [1, 1, 0],
+            Ui.WiredUiRules.IsOpenCondition or Ui.WiredUiRules.NotOpenCondition => [0, 0],
             _ => throw new ArgumentException("Unknown condition.", nameof(name))
         };
 
@@ -121,6 +122,16 @@ public static class WiredConditionConfiguration
                     return false;
                 }
 
+                users["users"] = WiredSources.Trigger;
+                break;
+            case Ui.WiredUiRules.IsOpenCondition:
+            case Ui.WiredUiRules.NotOpenCondition:
+                // Same window group 0/1, then the quantifier.
+                if (p.Length != 2 || !Q(0) || !Q(1)) {
+                    return false;
+                }
+
+                furni["items"] = WiredSources.Selected;
                 users["users"] = WiredSources.Trigger;
                 break;
             case "wf_cnd_wearing_badge":

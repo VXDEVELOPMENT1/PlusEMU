@@ -23,7 +23,7 @@ A plugin uses three packages: `Plus.Plugin.Sdk` to build, `Plus.Plugin.Testing` 
 2. Install the template from its package:
 
    ```sh
-   dotnet new install ~/plus-packages/Plus.Plugin.Templates.1.4.0.nupkg
+   dotnet new install ~/plus-packages/Plus.Plugin.Templates.1.5.0.nupkg
    ```
 
 ## 2. Make the plugin

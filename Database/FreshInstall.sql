@@ -22151,6 +22151,16 @@ INSERT INTO `catalog_offer_products` VALUES
 (35513,0,'furni',1000012488,NULL,NULL,NULL,NULL,NULL,1,''),
 (35541,0,'badge',NULL,NULL,'X2606',NULL,NULL,NULL,1,''),
 (35541,1,'furni',1000012456,NULL,NULL,NULL,NULL,NULL,1,''),
+(35645,0,'furni',1000012624,NULL,NULL,NULL,NULL,NULL,1,''),
+(35650,0,'furni',1000012625,NULL,NULL,NULL,NULL,NULL,1,''),
+(35659,0,'furni',1000012626,NULL,NULL,NULL,NULL,NULL,1,''),
+(35660,0,'furni',1000012627,NULL,NULL,NULL,NULL,NULL,1,''),
+(35665,0,'furni',1000012628,NULL,NULL,NULL,NULL,NULL,1,''),
+(35666,0,'furni',1000012629,NULL,NULL,NULL,NULL,NULL,1,''),
+(35667,0,'furni',1000012630,NULL,NULL,NULL,NULL,NULL,1,''),
+(35669,0,'furni',1000012631,NULL,NULL,NULL,NULL,NULL,1,''),
+(35670,0,'furni',1000012632,NULL,NULL,NULL,NULL,NULL,1,''),
+(35671,0,'furni',1000012633,NULL,NULL,NULL,NULL,NULL,1,''),
 (1800000022,0,'furni',8,NULL,NULL,NULL,NULL,NULL,1,''),
 (1800000023,0,'furni',9,NULL,NULL,NULL,NULL,NULL,1,''),
 (1800000024,0,'furni',10,NULL,NULL,NULL,NULL,NULL,1,''),
@@ -30818,7 +30828,8 @@ INSERT INTO `catalog_offer_products` VALUES
 (1800017601,0,'furni',1000010842,NULL,NULL,NULL,NULL,NULL,1,''),
 (1800017602,0,'furni',1000011324,NULL,NULL,NULL,NULL,NULL,1,''),
 (1800017603,0,'furni',1000011327,NULL,NULL,NULL,NULL,NULL,1,''),
-(1800017604,0,'furni',1000011322,NULL,NULL,NULL,NULL,NULL,1,''),
+(1800017604,0,'furni',1000011322,NULL,NULL,NULL,NULL,NULL,1,'');
+INSERT INTO `catalog_offer_products` VALUES
 (1800017605,0,'furni',1000011325,NULL,NULL,NULL,NULL,NULL,1,''),
 (1800017606,0,'furni',1000011326,NULL,NULL,NULL,NULL,NULL,1,''),
 (1800017607,0,'furni',1000011320,NULL,NULL,NULL,NULL,NULL,1,''),
@@ -30827,8 +30838,7 @@ INSERT INTO `catalog_offer_products` VALUES
 (1800017610,0,'furni',1000011861,NULL,NULL,NULL,NULL,NULL,1,''),
 (1800017611,0,'furni',1000011865,NULL,NULL,NULL,NULL,NULL,1,''),
 (1800017612,0,'furni',1000011860,NULL,NULL,NULL,NULL,NULL,1,''),
-(1800017613,0,'furni',1000011867,NULL,NULL,NULL,NULL,NULL,1,'');
-INSERT INTO `catalog_offer_products` VALUES
+(1800017613,0,'furni',1000011867,NULL,NULL,NULL,NULL,NULL,1,''),
 (1800017614,0,'furni',1000011864,NULL,NULL,NULL,NULL,NULL,1,''),
 (1800017615,0,'furni',1000011862,NULL,NULL,NULL,NULL,NULL,1,''),
 (1800017616,0,'furni',1000011866,NULL,NULL,NULL,NULL,NULL,1,''),
@@ -41675,6 +41685,16 @@ INSERT INTO `catalog_offers` VALUES
 (35512,'dia_c26_birdfeeder',0,3,5,0,0,1,''),
 (35513,'dia_c26_plantpot',0,2,5,0,0,1,''),
 (35541,'xmas_cl_c26_shortshag_bd',15,15,5,0,0,1,''),
+(35645,'wf_act_close_ui',6,0,0,0,1,1,''),
+(35650,'wf_act_open_ui',6,0,0,0,1,1,''),
+(35659,'wf_cnd_ui_is_open',4,0,0,0,1,1,''),
+(35660,'wf_cnd_ui_not_open',4,0,0,0,1,1,''),
+(35665,'wf_trg_ui_closed',4,0,0,0,1,1,''),
+(35666,'wf_trg_ui_input',4,0,0,0,1,1,''),
+(35667,'wf_ui_confirmation',4,0,0,0,1,1,''),
+(35669,'wf_ui_keyboard',8,0,0,0,1,1,''),
+(35670,'wf_ui_notification',4,0,0,0,1,1,''),
+(35671,'wf_ui_warning',4,0,0,0,1,1,''),
 (1800000022,'table_plasto_4leg',0,0,0,0,1,1,''),
 (1800000023,'table_plasto_round',0,0,0,0,1,1,''),
 (1800000024,'table_plasto_bigsquare',0,0,0,0,1,1,''),
@@ -54497,7 +54517,13 @@ INSERT INTO `catalog_page_images` VALUES
 (2100000120,2,''),
 (2100000121,0,'catalog_decorative_header_dyn'),
 (2100000121,1,''),
-(2100000121,2,'');
+(2100000121,2,''),
+(2100000122,0,'catalog_wired_header1'),
+(2100000122,1,'catalog_teaser_new'),
+(2100000122,2,''),
+(2100000123,0,'catalog_wired_header1'),
+(2100000123,1,'catalog_teaser_new'),
+(2100000123,2,'');
 /*!40000 ALTER TABLE `catalog_page_images` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -83905,7 +83931,27 @@ INSERT INTO `catalog_page_offers` VALUES
 (2100000120,1900000491,9),
 (2100000120,1900000492,10),
 (2100000120,1900000493,11),
-(2100000121,1900000494,0);
+(2100000121,1900000494,0),
+(2100000122,35666,0),
+(2100000122,35665,1),
+(2100000122,35659,2),
+(2100000122,35660,3),
+(2100000122,35650,4),
+(2100000122,35645,5),
+(2100000122,35670,6),
+(2100000122,35671,7),
+(2100000122,35667,8),
+(2100000122,35669,9),
+(2100000123,35666,0),
+(2100000123,35665,1),
+(2100000123,35659,2),
+(2100000123,35660,3),
+(2100000123,35650,4),
+(2100000123,35645,5),
+(2100000123,35670,6),
+(2100000123,35671,7),
+(2100000123,35667,8),
+(2100000123,35669,9);
 /*!40000 ALTER TABLE `catalog_page_offers` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -85558,7 +85604,13 @@ INSERT INTO `catalog_page_texts` VALUES
 (2100000120,0,''),
 (2100000120,1,''),
 (2100000121,0,''),
-(2100000121,1,'');
+(2100000121,1,''),
+(2100000122,0,''),
+(2100000122,1,''),
+(2100000122,2,''),
+(2100000123,0,''),
+(2100000123,1,''),
+(2100000123,2,'');
 /*!40000 ALTER TABLE `catalog_page_texts` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -85765,7 +85817,7 @@ INSERT INTO `catalog_pages` VALUES
 (2124197,2000000009,'Chests',360,NULL,0,'wired_chests','default_3x3','NORMAL',1,1,0),
 (2124198,2000000009,'Chest Wired',80,NULL,1,'wired_chests_wired','default_3x3','NORMAL',1,1,0),
 (2124199,2000000009,'Contracts',361,NULL,2,'wired_chests_contracts','default_3x3','NORMAL',1,1,0),
-(2124200,2000000008,'Extras',324,NULL,8,'wired_extras','default_3x3','NORMAL',1,1,0),
+(2124200,2000000008,'Extras',324,NULL,9,'wired_extras','default_3x3','NORMAL',1,1,0),
 (2124201,2000000007,'Leaderboards',256,NULL,6,'wired_leaderboard','default_3x3','NORMAL',1,1,0),
 (2124203,2000000010,'Room modification',125,NULL,0,'set_blackhole','default_3x3','NORMAL',1,1,0),
 (2124204,2000000010,'Invisible Furnis',326,NULL,1,'invisiblefurni','default_3x3','NORMAL',1,1,0),
@@ -85987,8 +86039,8 @@ INSERT INTO `catalog_pages` VALUES
 (2129316,2129312,'Variable FX',370,NULL,3,'sept26variable','default_3x3','BUILDERS_CLUB',1,1,0),
 (2129319,2100000007,'Chest Wired',80,NULL,0,'wired_chests_wired','default_3x3','BUILDERS_CLUB',1,1,0),
 (2129320,2100000007,'Contracts',361,NULL,1,'wired_chests_contracts','default_3x3','BUILDERS_CLUB',1,1,0),
-(2129321,2100000006,'Extras',324,NULL,8,'wired_extras','default_3x3','BUILDERS_CLUB',1,1,0),
-(2129322,2100000006,'Wired Archive',80,NULL,9,'wired_archive','default_3x3','BUILDERS_CLUB',1,1,0),
+(2129321,2100000006,'Extras',324,NULL,9,'wired_extras','default_3x3','BUILDERS_CLUB',1,1,0),
+(2129322,2100000006,'Wired Archive',80,NULL,10,'wired_archive','default_3x3','BUILDERS_CLUB',1,1,0),
 (2129324,2100000008,'Room modification',125,NULL,0,'set_blackhole','default_3x3','BUILDERS_CLUB',1,1,0),
 (2129325,2100000008,'Invisible Furnis',326,NULL,1,'invisiblefurni','default_3x3','BUILDERS_CLUB',1,1,0),
 (2129326,2100000008,'Configuration Items',325,NULL,2,'configitems','default_3x3','BUILDERS_CLUB',1,1,0),
@@ -86152,8 +86204,8 @@ INSERT INTO `catalog_pages` VALUES
 (2000000013,NULL,'Pets',24,NULL,3,'pets_new','default_3x3','NORMAL',1,0,0),
 (2000000014,2000000013,'Pet Equipment',226,NULL,2,'pets_pet_equipment','default_3x3','NORMAL',1,0,0),
 (2000000015,NULL,'Memberships',172,NULL,4,'habbo_club_desktop','default_3x3','NORMAL',1,0,0),
-(2000000016,2000000008,'Wired Archive',80,NULL,9,'wired_archive','default_3x3','NORMAL',1,1,0),
-(2000000017,2000000008,'More Wired',80,NULL,10,'plus_wired_more','default_3x3','NORMAL',1,0,0),
+(2000000016,2000000008,'Wired Archive',80,NULL,10,'wired_archive','default_3x3','NORMAL',1,1,0),
+(2000000017,2000000008,'More Wired',80,NULL,11,'plus_wired_more','default_3x3','NORMAL',1,0,0),
 (2000000018,2123951,'Recolorable Blocks',28,NULL,16,'bc_blocks_recolorable','recolorable_furniture','NORMAL',1,1,0),
 (2000000019,2123951,'Recolorable Alphabet Blocks',101,NULL,17,'bc_alphabet_recolorable','recolorable_furniture','NORMAL',1,1,0),
 (2000000023,2000000015,'Builders Club',193,NULL,2,'builders_club_frontpage','builders_club_frontpage','NORMAL',1,1,0),
@@ -86189,7 +86241,9 @@ INSERT INTO `catalog_pages` VALUES
 (2100000118,1700000014,'Hygge',1,'catalog.pages.administrator',110,NULL,'default_3x3','NORMAL',1,1,0),
 (2100000119,1700000014,'Newyear_2027',1,'catalog.pages.administrator',110,NULL,'default_3x3','NORMAL',1,1,0),
 (2100000120,1700000014,'Nft2027',1,'catalog.pages.administrator',110,NULL,'default_3x3','NORMAL',1,1,0),
-(2100000121,1700000014,'Nftmerch',1,'catalog.pages.administrator',110,NULL,'default_3x3','NORMAL',1,1,0);
+(2100000121,1700000014,'Nftmerch',1,'catalog.pages.administrator',110,NULL,'default_3x3','NORMAL',1,1,0),
+(2100000122,2000000008,'Wired UI',376,NULL,8,'wired_ui','default_3x3','NORMAL',1,1,0),
+(2100000123,2100000006,'Wired UI',376,NULL,8,'wired_ui','default_3x3','BUILDERS_CLUB',1,1,0);
 /*!40000 ALTER TABLE `catalog_pages` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -105909,7 +105963,18 @@ INSERT INTO `furniture` VALUES
 (1000012620,'crystal_r26_vase','crystal_r26_vase name','s',1,1,1.5,0,0,0,19652,1,1,1,1,1,'default',0,3,'0','0',0,0,0,0,1,76342,'other',0,1,1,NULL,'crystal_r26_vase name','crystal_r26_vase desc',NULL,0,NULL,1,0,0,0,0,1.5,'crystal',NULL,0,1,1,19652,'crystal_r26_vase'),
 (1000012621,'year2027','year2027 name','i',1,1,0,1,0,0,4951,1,1,1,1,1,'default',0,2,'0','0',0,0,0,0,1,76254,'wall_decoration',0,1,1,NULL,'year2027 name','year2027 desc',NULL,0,NULL,1,0,0,0,NULL,NULL,'newyear_2027',NULL,0,1,1,4951,'year2027'),
 (1000012622,'hygge_c27_wallpaper1','hygge_c27_wallpaper1 name','i',1,1,0,1,0,0,4952,1,1,1,1,1,'default',0,5,'0','0',0,0,0,0,1,76325,'other',0,1,1,NULL,'hygge_c27_wallpaper1 name','hygge_c27_wallpaper1 desc',NULL,0,NULL,1,0,0,0,NULL,NULL,'hygge',NULL,0,1,1,4952,'hygge_c27_wallpaper1'),
-(1000012623,'hygge_c27_wallpaper2','hygge_c27_wallpaper2 name','i',1,1,0,1,0,0,4953,1,1,1,1,1,'default',0,4,'0','0',0,0,0,0,1,76325,'other',0,1,1,NULL,'hygge_c27_wallpaper2 name','hygge_c27_wallpaper2 desc',NULL,0,NULL,1,0,0,0,NULL,NULL,'hygge',NULL,0,1,1,4953,'hygge_c27_wallpaper2');
+(1000012623,'hygge_c27_wallpaper2','hygge_c27_wallpaper2 name','i',1,1,0,1,0,0,4953,1,1,1,1,1,'default',0,4,'0','0',0,0,0,0,1,76325,'other',0,1,1,NULL,'hygge_c27_wallpaper2 name','hygge_c27_wallpaper2 desc',NULL,0,NULL,1,0,0,0,NULL,NULL,'hygge',NULL,0,1,1,4953,'hygge_c27_wallpaper2'),
+(1000012624,'wf_act_close_ui','WIRED Effect: Close UI','s',1,1,0.65,1,0,1,19667,1,1,1,1,1,'wired_effect',0,1,'0','0',0,0,0,0,1,76351,'wired',0,1,1,NULL,'WIRED Effect: Close UI','wf_act_close_ui desc',NULL,0,'68',1,1,0,0,1,0.65,'wired',NULL,0,1,1,19667,'wf_act_close_ui'),
+(1000012625,'wf_act_open_ui','WIRED Effect: Open UI','s',1,1,0.65,1,0,1,19672,1,1,1,1,1,'wired_effect',0,1,'0','0',0,0,0,0,1,76351,'wired',0,1,1,NULL,'WIRED Effect: Open UI','wf_act_open_ui desc',NULL,0,'67',1,1,0,0,1,0.65,'wired',NULL,0,1,1,19672,'wf_act_open_ui'),
+(1000012626,'wf_cnd_ui_is_open','WIRED Condition: UI is open','s',1,1,0.65,1,0,1,19681,1,1,1,1,1,'wired_condition',0,1,'0','0',0,0,0,0,1,76351,'wired',0,1,1,NULL,'WIRED Condition: UI is open','wf_cnd_ui_is_open desc',NULL,0,'47',1,1,0,0,1,0.65,'wired',NULL,0,1,1,19681,'wf_cnd_ui_is_open'),
+(1000012627,'wf_cnd_ui_not_open','WIRED Negative Condition: UI Is Not Open','s',1,1,0.65,1,0,1,19682,1,1,1,1,1,'wired_condition',0,1,'0','0',0,0,0,0,1,76351,'wired',0,1,1,NULL,'WIRED Negative Condition: UI Is Not Open','wf_cnd_ui_not_open desc',NULL,0,'50',1,1,0,0,1,0.65,'wired',NULL,0,1,1,19682,'wf_cnd_ui_not_open'),
+(1000012628,'wf_trg_ui_closed','WIRED Trigger: UI Closed','s',1,1,0.65,1,0,1,19687,1,1,1,1,1,'wired_trigger',0,1,'0','0',0,0,0,0,1,76351,'wired',0,1,1,NULL,'WIRED Trigger: UI Closed','wf_trg_ui_closed desc',NULL,0,'32',1,1,0,0,1,0.65,'wired',NULL,0,1,1,19687,'wf_trg_ui_closed'),
+(1000012629,'wf_trg_ui_input','WIRED Trigger: UI Input received','s',1,1,0.65,1,0,1,19688,1,1,1,1,1,'wired_trigger',0,1,'0','0',0,0,0,0,1,76351,'wired',0,1,1,NULL,'WIRED Trigger: UI Input received','wf_trg_ui_input desc',NULL,0,'33',1,1,0,0,1,0.65,'wired',NULL,0,1,1,19688,'wf_trg_ui_input'),
+(1000012630,'wf_ui_confirmation','WIRED UI: Confirmation','s',1,1,0.25,1,0,0,19689,1,1,1,1,1,'wired_ui',0,1,'0','0',0,0,0,0,1,76351,'wired',0,1,1,NULL,'WIRED UI: Confirmation','wf_ui_confirmation desc',NULL,0,NULL,1,0,0,0,1,0.25,'wired',NULL,0,1,1,19689,'wf_ui_confirmation'),
+(1000012631,'wf_ui_keyboard','WIRED UI: Keyboard','s',1,1,0.25,1,0,0,19691,1,1,1,1,1,'wired_ui',0,1,'0','0',0,0,0,0,1,76351,'wired',0,1,1,NULL,'WIRED UI: Keyboard','wf_ui_keyboard desc',NULL,0,NULL,1,0,0,0,1,0.25,'wired',NULL,0,1,1,19691,'wf_ui_keyboard'),
+(1000012632,'wf_ui_notification','WIRED UI: Notification','s',1,1,0.25,1,0,0,19692,1,1,1,1,1,'wired_ui',0,1,'0','0',0,0,0,0,1,76351,'wired',0,1,1,NULL,'WIRED UI: Notification','wf_ui_notification desc',NULL,0,NULL,1,0,0,0,1,0.25,'wired',NULL,0,1,1,19692,'wf_ui_notification'),
+(1000012633,'wf_ui_warning','WIRED UI: Warning','s',1,1,0.25,1,0,0,19693,1,1,1,1,1,'wired_ui',0,1,'0','0',0,0,0,0,1,76351,'wired',0,1,1,NULL,'WIRED UI: Warning','wf_ui_warning desc',NULL,0,NULL,1,0,0,0,1,0.25,'wired',NULL,0,1,1,19693,'wf_ui_warning'),
+(1000012634,'wf_ui_cutscene_options','WIRED UI: Cutscene Options','s',1,1,0.25,1,0,0,19690,1,1,1,1,1,'wired_ui',0,1,'0','0',0,0,0,0,1,76351,'wired',0,1,1,NULL,'WIRED UI: Cutscene Options','wf_ui_cutscene_options desc',NULL,0,NULL,1,0,0,0,1,0.25,'wired',NULL,0,1,1,19690,'wf_ui_cutscene_options');
 /*!40000 ALTER TABLE `furniture` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;

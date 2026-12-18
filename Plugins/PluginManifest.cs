@@ -15,7 +15,7 @@ public sealed class PluginRejectedException : Exception
 public sealed partial record PluginManifest(string Id, string Name, string Version, IReadOnlyList<string> Authors, string Sdk, int Messages)
 {
     /// <summary>The SDK version of this emulator. A plugin built for a newer one is refused.</summary>
-    public const string HostSdk = "1.4";
+    public const string HostSdk = "1.5";
 
     public const int LargestFile = 64 * 1024;
 

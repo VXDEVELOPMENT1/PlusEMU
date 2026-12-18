@@ -42,13 +42,13 @@ public sealed class AirPackage44LayoutTests
         Assert.Equal(new object[] { 5, true, 0 }, Writes(new WiredClickUserResponseComposer(5, true)));
 
     [Theory]
-    [InlineData(0)]
-    [InlineData(2)]
-    public void AccountSettingsEndWithTheKeyboardLayoutAndTheWiredVolume(int layout)
+    [InlineData(KeyboardLayout.Qwerty)]
+    [InlineData(KeyboardLayout.Qwertz)]
+    public void AccountSettingsEndWithTheKeyboardLayoutAndTheWiredVolume(KeyboardLayout layout)
     {
         var writes = Writes(new SoundSettingsComposer([10, 20, 30, 40], false, false, false, 1, WiredAccountPreferences.Default, ChatDisplayPreferences.Default, layout));
 
-        Assert.Equal(new object[] { layout, 40 }, writes[^2..]);
+        Assert.Equal(new object[] { (int)layout, 40 }, writes[^2..]);
         Assert.Equal(new object[] { 10, 20, 30 }, writes[..3]);
     }
 
@@ -73,23 +73,24 @@ public sealed class AirPackage44LayoutTests
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => handler.Parse(session, HabbiconTestSupport.Incoming(layout)));
 
-        Assert.Equal(0, habbo.KeyboardLayout);
+        Assert.Equal(KeyboardLayout.Qwerty, habbo.KeyboardLayout);
         Assert.Empty(sent);
     }
 
     [Theory]
     [InlineData(3)]
     [InlineData(-1)]
+    [InlineData(256)]
     public async Task AnUnknownKeyboardLayoutIsIgnored(int layout)
     {
-        var habbo = new Habbo { Id = 7, KeyboardLayout = 1 };
+        var habbo = new Habbo { Id = 7, KeyboardLayout = KeyboardLayout.Azerty };
         var (session, sent) = HabbiconTestSupport.Client(habbo);
         var handler = new SetKeyboardLayoutPreferenceEvent(Profiles(new FailingDatabase()));
 
         await handler.Parse(session, HabbiconTestSupport.Incoming(layout));
         await handler.Parse(session, HabbiconTestSupport.Incoming());
 
-        Assert.Equal(1, habbo.KeyboardLayout);
+        Assert.Equal(KeyboardLayout.Azerty, habbo.KeyboardLayout);
         Assert.Empty(sent);
     }
 
@@ -125,7 +126,7 @@ public sealed class AirPackage44LayoutTests
             await new SetSoundSettingsEvent(profiles).Parse(session, HabbiconTestSupport.Incoming(10, 20, 30, 40));
             await new SetSoundSettingsEvent(profiles).Parse(session, HabbiconTestSupport.Incoming(50, 60, 70));
 
-            Assert.Equal(2, habbo.KeyboardLayout);
+            Assert.Equal(KeyboardLayout.Qwertz, habbo.KeyboardLayout);
             Assert.Equal(new[] { 50, 60, 70, 40 }, habbo.ClientVolume);
             Assert.Equal((2, "50,60,70,40"), connection.QuerySingle<(int, string)>("SELECT keyboard_layout, volume FROM users_settings WHERE user_id = 7"));
             Assert.Equal((0, "100,100,100"), connection.QuerySingle<(int, string)>("SELECT keyboard_layout, volume FROM users_settings WHERE user_id = 8"));

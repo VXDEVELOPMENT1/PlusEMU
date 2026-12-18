@@ -471,6 +471,12 @@ public static class ServerPacketHeader
     public const uint CampaignCalendarDataComposer = 3682;
     public const uint WiredVariableInspectionDataComposer = 9483;
     public const uint WiredEnvironmentComposer = 3941;
+    public const uint WiredUiOpenConfigurationComposer = 2991;
+    public const uint WiredUiConfigurationComposer = 56;
+    public const uint WiredUiUpdateResultComposer = 3596;
+    public const uint WiredUiShowComposer = 1271;
+    public const uint WiredUiCloseComposer = 1873;
+    public const uint WiredUiInputResultComposer = 3271;
     public const uint AreaHideComposer = 3924;
     public const uint ConfigurationItemStatesComposer = 3650;
     public const uint UserNftChatStylesComposer = 2339;

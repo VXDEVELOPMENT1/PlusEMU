@@ -5,7 +5,7 @@
     <TargetFramework>net11.0</TargetFramework>
     <PackageType>Template</PackageType>
     <PackageId>Plus.Plugin.Templates</PackageId>
-    <Version>1.4.0</Version>
+    <Version>1.5.0</Version>
     <Title>Plus plugin templates</Title>
     <Description>The `dotnet new plus-plugin` template: a plugin for the Plus emulator with tests on the fake hotel.</Description>
     <PackageTags>plus;habbo;emulator;plugin;template</PackageTags>

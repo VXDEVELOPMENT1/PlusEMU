@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Globalization;
 using Plus.HabboHotel.Items.Wired.Modern.Actions;
+using Plus.HabboHotel.Items.Wired.Ui;
 
 namespace Plus.HabboHotel.Items.Wired.Configuration;
 
@@ -50,7 +51,9 @@ public static class WiredNativeEditorProjection
         "wf_xtra_var_fx_status", "wf_xtra_var_leaderboard", "wf_xtra_var_web_api", "wf_xtra_text_output_username", "wf_var_dailytask",
         "wf_var_echo", "wf_var_pointer", "wf_var_quest", "wf_var_quest_chain", "wf_var_reference",
         UnreleasedHabboFeatures.InviteToGroupAction, UnreleasedHabboFeatures.RemoveFromGroupAction, UnreleasedHabboFeatures.GroupMembershipTrigger,
-        UnreleasedHabboFeatures.ContextMenuItemAddon, UnreleasedHabboFeatures.ClickContextMenuTrigger
+        UnreleasedHabboFeatures.ContextMenuItemAddon, UnreleasedHabboFeatures.ClickContextMenuTrigger,
+        WiredUiRules.InputTrigger, WiredUiRules.ClosedTrigger, WiredUiRules.IsOpenCondition, WiredUiRules.NotOpenCondition,
+        WiredUiRules.OpenAction, WiredUiRules.CloseAction
     };
 
     public static WiredNativeEditorMetadata Metadata(string name)

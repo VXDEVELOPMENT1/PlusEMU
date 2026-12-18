@@ -151,13 +151,16 @@ public static class WiredLegacyProtocol
     private static IEnumerable<int> Padded(ImmutableArray<int> sources, ImmutableArray<int> defaults) =>
         sources.Length > 0 && sources.Length < defaults.Length ? sources.Concat(defaults.Skip(sources.Length)) : sources;
 
+    private const int UiInputOptionsContext = 10;
+
     public static void Write(IOutgoingPacket packet, uint itemId, int spriteId, WiredBoxDescriptor descriptor,
         WiredConfiguration configuration, int furniLimit, IReadOnlyList<int> blockedItems,
         WiredNativeEditorConfiguration? editor = null, int? catalogHash = null,
         IReadOnlyList<Plus.HabboHotel.Items.Wired.Variables.WiredNativeSharedVariable>? sharedVariables = null,
         Plus.HabboHotel.Items.Wired.Runtime.WiredTextPlaceholders? textPlaceholders = null,
         Plus.HabboHotel.Items.Wired.Leaderboard.WiredLeaderboardContext? leaderboard = null, ImmutableArray<int> contextSources = default,
-        Plus.HabboHotel.Items.Wired.Variables.WiredVariableBoxContext? variableBox = null, IReadOnlyList<string>? contextMenuButtons = null)
+        Plus.HabboHotel.Items.Wired.Variables.WiredVariableBoxContext? variableBox = null, IReadOnlyList<string>? contextMenuButtons = null,
+        IReadOnlyList<string>? uiInputOptions = null)
     {
         editor ??= configuration.Origin?.Native;
 
@@ -215,7 +218,7 @@ public static class WiredLegacyProtocol
         // One context entry (type 0, the room's variable catalog) carries its hash; the client synchronizes the catalog by it.
         // Zero is the "unknown, request it" hint and is also what a failed capture sends. Cards without pickers carry no context.
         packet.WriteInteger((catalogHash is null ? 0 : 1) + (sharedVariables is null ? 0 : 1) + (textPlaceholders is null ? 0 : 1)
-            + (leaderboard is null ? 0 : 1) + (variableBox is null ? 0 : 1) + (contextMenuButtons is null ? 0 : 1));
+            + (leaderboard is null ? 0 : 1) + (variableBox is null ? 0 : 1) + (contextMenuButtons is null ? 0 : 1) + (uiInputOptions is null ? 0 : 1));
 
         if (catalogHash is { } hash) {
             packet.WriteInteger(0);
@@ -284,6 +287,16 @@ public static class WiredLegacyProtocol
                 packet.WriteBoolean(choice.Persistent);
                 packet.WriteBoolean(choice.Description.HasValue);
                 packet.WriteInteger(choice.LevelSystem is null ? 0 : 1);
+            }
+        }
+
+        // Context 10 (UI Input): the room's input names.
+        if (uiInputOptions is not null) {
+            packet.WriteInteger(UiInputOptionsContext);
+            packet.WriteInteger(uiInputOptions.Count);
+
+            foreach (var input in uiInputOptions) {
+                packet.WriteString(input);
             }
         }
 

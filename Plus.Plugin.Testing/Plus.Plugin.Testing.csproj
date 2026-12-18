@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Plus.Plugin.Testing</RootNamespace>
     <AssemblyName>Plus.Plugin.Testing</AssemblyName>
-    <Version>1.4.0</Version>
+    <Version>1.5.0</Version>
     <PackageId>Plus.Plugin.Testing</PackageId>
     <Description>A small fake emulator for unit tests of Plus plugins.</Description>
     <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>

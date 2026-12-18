@@ -143,6 +143,7 @@ public class WiredModernTrigger : WiredModernBox, IWiredClickTrigger
             "wf_trg_game_starts" or "wf_trg_game_ends" => true,
             "wf_trg_room_initializes" => true,
             UnreleasedHabboFeatures.GroupMembershipTrigger => evt.Actor != null && WiredGroupActions.MatchesMembership(context, config),
+            Ui.WiredUiRules.InputTrigger or Ui.WiredUiRules.ClosedTrigger => WiredUiBoxes.Matches(name, evt, config, deferItems ? null : WiredUiBoxes.Picks(config, Items)),
             UnreleasedHabboFeatures.ClickContextMenuTrigger => evt.Actor != null && evt.TargetUser != null && config.Text.Length > 0
                 && evt.Message == config.Text,
             "wf_trg_receive_message" or "wf_trg_receive_dataframe" => evt.Link != null && evt.EventItem is { } endpoint

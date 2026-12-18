@@ -46,7 +46,7 @@ public partial class WiredComponent
     // Room entry sends the Wired environment after the configuration item states.
     internal void SendEnvironment(GameClient session) => _engine.Mutate(() =>
     {
-        session.Send(new Plus.Communication.Packets.Outgoing.Rooms.Furni.Wired.WiredEnvironmentComposer(_clickUserTriggers.Count != 0, EnabledAchievements()));
+        session.Send(Environment());
 
         return true;
     });

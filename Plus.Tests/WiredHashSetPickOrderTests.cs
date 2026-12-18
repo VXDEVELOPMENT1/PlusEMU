@@ -70,8 +70,8 @@ public class WiredHashSetPickOrderTests
 
     // Unproven cards: the card has no Builders Club offer, or it cannot take a valid save with picks (chests, coin chests, room
     // linker, dataframes, custom contract, Or Evaluation, the text outputs and inputs, a leaderboard, a variable box, a card
-    // that takes only a selector as its furni source), or it has no pick source (Link Speaker). Their reopen order stays as
-    // saved.
+    // that takes only a selector as its furni source), it has no pick source (Link Speaker), or it is a Wired UI box. Their reopen
+    // order stays as saved.
     private static readonly string[] UnprovenCards =
     [
         "wf_act_give_currency", "wf_act_give_effect", "wf_act_give_furni",
@@ -90,6 +90,8 @@ public class WiredHashSetPickOrderTests
         "wf_xtra_var_fx_boss", "wf_xtra_var_fx_health", "wf_xtra_var_fx_level",
         "wf_xtra_var_fx_number", "wf_xtra_var_fx_progress", "wf_xtra_var_fx_status",
         "wf_xtra_var_leaderboard", "wf_xtra_var_web_api",
+        "wf_act_close_ui", "wf_act_open_ui", "wf_cnd_ui_is_open",
+        "wf_cnd_ui_not_open", "wf_trg_ui_closed", "wf_trg_ui_input",
         // Habbo has not shipped the boxes Plus added for its unreleased features, so their order is not known either.
         .. WiredBoxRegistry.All.Where(box => box.ConfigurationReference == nameof(Plus.HabboHotel.Items.Wired.UnreleasedHabboFeatures))
             .Select(box => box.CanonicalName).Order(StringComparer.Ordinal)
