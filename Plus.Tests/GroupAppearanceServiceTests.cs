@@ -40,7 +40,7 @@ public sealed class GroupAppearanceServiceTests
     }
 
     [Fact]
-    public async Task IdentityFilteringPrecedesGroupValidation()
+    public async Task IdentityOfAGroupTheUserDoesNotOwnIsNeverFiltered()
     {
         var order = new List<string>();
         var service = new GroupAppearanceService(
@@ -52,7 +52,7 @@ public sealed class GroupAppearanceServiceTests
 
         await service.UpdateIdentity(client, new(9, "name", "description"));
 
-        Assert.Equal(["filter:name", "filter:description", "lookup"], order);
+        Assert.Equal(["lookup"], order);
         Assert.Empty(sent);
     }
 

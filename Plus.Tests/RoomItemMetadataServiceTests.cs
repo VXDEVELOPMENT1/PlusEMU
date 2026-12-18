@@ -6,6 +6,7 @@ using Plus.HabboHotel.Items;
 using Plus.HabboHotel.Items.DataFormat;
 using Plus.HabboHotel.Items.Data.Toner;
 using Plus.HabboHotel.Rooms;
+using Plus.HabboHotel.Rooms.Chat.Filter;
 using Plus.HabboHotel.Users;
 using Xunit;
 
@@ -151,6 +152,21 @@ public sealed class RoomItemMetadataServiceTests
 
         Assert.Equal($"f{(char)5}figure{(char)5}old", item.LegacyDataString);
         Assert.Equal(1, store.Writes);
+    }
+
+    [Fact]
+    public void MannequinNameLosesControlCharactersIsCutAndIsFiltered()
+    {
+        var (room, client) = Context();
+        var item = AddItem(room, InteractionType.Mannequin);
+        item.LegacyDataString = $"f{(char)5}figure{(char)5}old";
+        var store = new RecordingStore();
+        var filter = CatalogSnapshotTestSupport.Proxy<IWordFilterManager>((method, args) =>
+            method == nameof(IWordFilterManager.CheckMessage) ? ((string)args[0]!).Replace("badword", "bobba") : throw new InvalidOperationException(method));
+
+        new RoomItemMetadataService(store, null!, wordFilter: filter).SetMannequinName(client, new(item.Id, $"badword{(char)5}x" + new string('y', 300)));
+
+        Assert.Equal($"f{(char)5}figure{(char)5}bobbax{new string('y', 192)}", store.Data);
     }
 
     [Fact]
