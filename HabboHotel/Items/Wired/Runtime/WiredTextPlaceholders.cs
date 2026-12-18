@@ -14,6 +14,9 @@ public sealed record WiredTextPlaceholders(ImmutableArray<string> PlaceholderNam
     /// <summary>The placeholder a "user says keyword" trigger brings to its stack, filled with what was said.</summary>
     public const string TriggerTextName = "trigger_text";
 
+    /// <summary>A filled text is at most as long as the longest message a Wired box sends.</summary>
+    public const int MaxLength = Plus.HabboHotel.Items.Wired.Links.WiredLinkDataframeCodec.MaxLinkMessageBytes;
+
     private static readonly string TriggerTextToken = "$(" + TriggerTextName + ")";
 
     /// <summary>Whether a box text inserts $(trigger_text).</summary>
