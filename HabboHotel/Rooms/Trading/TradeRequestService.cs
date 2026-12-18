@@ -48,7 +48,7 @@ public sealed class TradeRequestService(ITradingLockService tradingLocks, IPlann
 
         var targetUser = room.GetRoomUserManager().GetRoomUserByVirtualId(userId);
 
-        if (targetUser == null) {
+        if (targetUser == null || targetUser == roomUser) {
             return;
         }
 
@@ -84,13 +84,13 @@ public sealed class TradeRequestService(ITradingLockService tradingLocks, IPlann
             }
         }
 
-        if (roomUser.IsTrading && roomUser.TradePartner != targetUser.UserId) {
+        if (roomUser.IsTrading) {
             session.Send(new TradingErrorComposer(TradingError.AlreadyTrading, targetUser.GetUsername()));
 
             return;
         }
 
-        if (targetUser.IsTrading && targetUser.TradePartner != roomUser.UserId) {
+        if (targetUser.IsTrading) {
             session.Send(new TradingErrorComposer(TradingError.PartnerAlreadyTrading, targetUser.GetUsername()));
 
             return;
@@ -143,17 +143,19 @@ public sealed class TradeRequestService(ITradingLockService tradingLocks, IPlann
             return;
         }
 
-        if (!TryGetTradeUser(trade, roomUser, out var tradeUser)) {
-            return;
-        }
+        lock (trade.Sync) {
+            if (!trade.CanChange || !TryGetTradeUser(trade, roomUser, out var tradeUser)) {
+                return;
+            }
 
-        tradeUser.HasAccepted = true;
-        trade.SendPacket(new TradingAcceptComposer(habbo.Id, true));
+            tradeUser.HasAccepted = true;
+            trade.SendPacket(new TradingAcceptComposer(habbo.Id, true));
 
-        if (trade.AllAccepted) {
-            trade.SendPacket(new TradingCompleteComposer());
-            trade.CanChange = false;
-            trade.RemoveAccepted();
+            if (trade.AllAccepted) {
+                trade.SendPacket(new TradingCompleteComposer());
+                trade.CanChange = false;
+                trade.RemoveAccepted();
+            }
         }
     }
 
@@ -169,19 +171,17 @@ public sealed class TradeRequestService(ITradingLockService tradingLocks, IPlann
             return;
         }
 
-        if (!TryGetTradeUser(trade, roomUser, out var tradeUser)) {
-            return;
-        }
+        lock (trade.Sync) {
+            if (trade.CanChange || !TryGetTradeUser(trade, roomUser, out var tradeUser)) {
+                return;
+            }
 
-        if (trade.CanChange) {
-            return;
-        }
+            tradeUser.HasAccepted = true;
+            trade.SendPacket(new TradingAcceptComposer(habbo.Id, true));
 
-        tradeUser.HasAccepted = true;
-        trade.SendPacket(new TradingAcceptComposer(habbo.Id, true));
-
-        if (trade.AllAccepted) {
-            trade.Finish();
+            if (trade.AllAccepted) {
+                trade.Finish();
+            }
         }
     }
 
@@ -197,16 +197,14 @@ public sealed class TradeRequestService(ITradingLockService tradingLocks, IPlann
             return;
         }
 
-        if (!TryGetTradeUser(trade, roomUser, out var tradeUser)) {
-            return;
-        }
+        lock (trade.Sync) {
+            if (!trade.CanChange || !TryGetTradeUser(trade, roomUser, out var tradeUser)) {
+                return;
+            }
 
-        if (!trade.CanChange) {
-            return;
+            tradeUser.HasAccepted = false;
+            trade.SendPacket(new TradingAcceptComposer(habbo.Id, false));
         }
-
-        tradeUser.HasAccepted = false;
-        trade.SendPacket(new TradingAcceptComposer(habbo.Id, false));
     }
 
     public void Cancel(GameClient session)
@@ -221,11 +219,13 @@ public sealed class TradeRequestService(ITradingLockService tradingLocks, IPlann
             return;
         }
 
-        if (!TryGetTradeUser(trade, roomUser, out _)) {
-            return;
-        }
+        lock (trade.Sync) {
+            if (!TryGetTradeUser(trade, roomUser, out _)) {
+                return;
+            }
 
-        trade.EndTrade(habbo.Id);
+            trade.EndTrade(habbo.Id);
+        }
     }
 
     public void CancelConfirmation(GameClient session)
@@ -238,11 +238,13 @@ public sealed class TradeRequestService(ITradingLockService tradingLocks, IPlann
             return;
         }
 
-        if (!TryGetTradeUser(trade, roomUser, out _)) {
-            return;
-        }
+        lock (trade.Sync) {
+            if (!TryGetTradeUser(trade, roomUser, out _)) {
+                return;
+            }
 
-        trade.EndTrade(habbo.Id);
+            trade.EndTrade(habbo.Id);
+        }
     }
 
     public void OfferItem(GameClient session, uint itemId) => OfferItems(session, [itemId]);
@@ -266,48 +268,49 @@ public sealed class TradeRequestService(ITradingLockService tradingLocks, IPlann
             return;
         }
 
-        lock (habbo.InventoryMutationSync) {
-            if (!trade.CanChange) {
-                return;
-            }
-
-            if (!TryGetTradeUser(trade, roomUser, out var tradeUser)) {
-                return;
-            }
-
-            if (itemIds.Count == 0 || tradeUser.OfferedItems.Count + itemIds.Count > MaxOfferedItems) {
-                return;
-            }
-
-            var selected = new List<InventoryItem>(itemIds.Count);
-            var seen = new HashSet<uint>();
-
-            foreach (var itemId in itemIds) {
-                if (!seen.Add(itemId) || tradeUser.OfferedItems.ContainsKey(itemId)) {
+        lock (trade.Sync)
+            lock (habbo.InventoryMutationSync) {
+                if (!trade.CanChange) {
                     return;
                 }
 
-                var item = habbo.Inventory?.Furniture.GetItem(itemId);
-
-                if (item == null || !item.Definition.AllowTrade) {
+                if (!TryGetTradeUser(trade, roomUser, out var tradeUser)) {
                     return;
                 }
 
-                selected.Add(item);
+                if (itemIds.Count == 0 || tradeUser.OfferedItems.Count + itemIds.Count > MaxOfferedItems) {
+                    return;
+                }
+
+                var selected = new List<InventoryItem>(itemIds.Count);
+                var seen = new HashSet<uint>();
+
+                foreach (var itemId in itemIds) {
+                    if (!seen.Add(itemId) || tradeUser.OfferedItems.ContainsKey(itemId)) {
+                        return;
+                    }
+
+                    var item = habbo.Inventory?.Furniture.GetItem(itemId);
+
+                    if (item == null || !item.Definition.AllowTrade) {
+                        return;
+                    }
+
+                    selected.Add(item);
+                }
+
+                if (tradeUser.OfferedItems.Values.Concat(selected).Count(item => item.UniqueNumber > 0) > MaxOfferedLtds) {
+                    return;
+                }
+
+                trade.RemoveAccepted();
+
+                foreach (var item in selected) {
+                    tradeUser.OfferedItems.Add(item.Id, item);
+                }
+
+                trade.SendPacket(new TradingUpdateComposer(TradeOfferSnapshot.Capture(trade)));
             }
-
-            if (tradeUser.OfferedItems.Values.Concat(selected).Count(item => item.UniqueNumber > 0) > MaxOfferedLtds) {
-                return;
-            }
-
-            trade.RemoveAccepted();
-
-            foreach (var item in selected) {
-                tradeUser.OfferedItems.Add(item.Id, item);
-            }
-
-            trade.SendPacket(new TradingUpdateComposer(TradeOfferSnapshot.Capture(trade)));
-        }
     }
 
     public void RemoveItem(GameClient session, uint itemId)
@@ -322,29 +325,30 @@ public sealed class TradeRequestService(ITradingLockService tradingLocks, IPlann
             return;
         }
 
-        lock (habbo.InventoryMutationSync) {
-            var item = habbo.Inventory?.Furniture.GetItem(itemId);
+        lock (trade.Sync)
+            lock (habbo.InventoryMutationSync) {
+                var item = habbo.Inventory?.Furniture.GetItem(itemId);
 
-            if (item == null) {
-                return;
+                if (item == null) {
+                    return;
+                }
+
+                if (!trade.CanChange) {
+                    return;
+                }
+
+                if (!TryGetTradeUser(trade, roomUser, out var tradeUser)) {
+                    return;
+                }
+
+                if (!tradeUser.OfferedItems.ContainsKey(item.Id)) {
+                    return;
+                }
+
+                trade.RemoveAccepted();
+                tradeUser.OfferedItems.Remove(item.Id);
+                trade.SendPacket(new TradingUpdateComposer(TradeOfferSnapshot.Capture(trade)));
             }
-
-            if (!trade.CanChange) {
-                return;
-            }
-
-            if (!TryGetTradeUser(trade, roomUser, out var tradeUser)) {
-                return;
-            }
-
-            if (!tradeUser.OfferedItems.ContainsKey(item.Id)) {
-                return;
-            }
-
-            trade.RemoveAccepted();
-            tradeUser.OfferedItems.Remove(item.Id);
-            trade.SendPacket(new TradingUpdateComposer(TradeOfferSnapshot.Capture(trade)));
-        }
     }
 
     private static bool TryGetRoomUser(GameClient session, out Room room, out RoomUser roomUser, out Habbo habbo)
@@ -373,7 +377,7 @@ public sealed class TradeRequestService(ITradingLockService tradingLocks, IPlann
     private static bool TryGetTradeUser(Trade trade, RoomUser roomUser, out TradeUser tradeUser)
     {
         foreach (var user in trade.Users) {
-            if (user?.RoomUser != roomUser) {
+            if (user?.RoomUser != roomUser || roomUser.TradeId != trade.Id) {
                 continue;
             }
 
