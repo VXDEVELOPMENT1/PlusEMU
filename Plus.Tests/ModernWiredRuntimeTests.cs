@@ -2061,15 +2061,15 @@ public partial class ModernWiredRuntimeTests
     }
 
     [Fact]
-    public async Task BotTalkSaveStoresWordFilteredTextCutToTheChatLimit()
+    public async Task BotTalkSaveFiltersAndCutsTheMessageAndKeepsTheBotName()
     {
         var f = new MovementOracleSession("wf_act_bot_talk");
         var filter = new ReplacingFilter("badword", "bobba");
-        object[] body = [100, 3, 0, -1, 0, "Bobby\tbadword " + new string('a', 300), 0, 0, 0, 1, 100, 0, 0];
+        object[] body = [100, 3, 0, -1, 0, "badword\tbadword " + new string('a', 300), 0, 0, 0, 1, 100, 0, 0];
         f.Client.Packets.Clear();
         await new SaveWiredEffectConfigEvent(new WiredConfigurationService(f.Store, null!, filter, TestLogging.For<WiredConfigurationService>()))
             .Parse(f.Client, Request(body));
-        Assert.Equal("Bobby\t" + ("bobba " + new string('a', 300))[..Plus.HabboHotel.Rooms.Chat.RoomChatService.MaxMessageLength],
+        Assert.Equal("badword\t" + ("bobba " + new string('a', 300))[..Plus.HabboHotel.Rooms.Chat.RoomChatService.MaxMessageLength],
             Assert.Single(f.Store.Saves).Text);
     }
 
