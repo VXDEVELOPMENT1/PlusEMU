@@ -330,6 +330,32 @@ public sealed class ConnectionAdmissionTests
     }
 
     [Fact]
+    public async Task ADirectWebSocketConnectionCountsBeforeItUpgrades()
+    {
+        using var server = new RecordingServer(Admission(new() { TrustedProxies = [], MaxConnectionsPerIp = 1 }));
+        Assert.True(server.Start());
+
+        try {
+            using var idle = new TcpClient();
+            await idle.ConnectAsync(IPAddress.Loopback, ((IPEndPoint)server.Endpoint).Port);
+
+            using var refused = await Connect(server, null);
+            Assert.False(refused.Upgraded);
+
+            idle.Dispose();
+            Assert.True(await Eventually(async () =>
+            {
+                using var retry = await Connect(server, null);
+
+                return retry.Upgraded;
+            }));
+        }
+        finally {
+            server.Stop();
+        }
+    }
+
+    [Fact]
     public async Task TheSessionKnowsTheForwardedVisitorAddress()
     {
         using var server = new RecordingServer(Admission());
