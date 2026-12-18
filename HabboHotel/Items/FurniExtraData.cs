@@ -50,6 +50,13 @@ internal static class FurniExtraData
 
     private const int MaxBackgroundAddressLength = 500;
 
+    // The client loads a background with its general asset loader. That loader reads a path ending in .hab or .nitro as an asset bundle,
+    // and .json or .jsonc before the query, the fragment or the end of the address as asset data. Only image addresses may reach it.
+    private static readonly Regex BackgroundImagePath = new(@"\.(?:a?png|jpe?g|jfif|gif|webp|avif|svg|bmp|dib)$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+    private static readonly Regex AssetDataAddress = new(@"\.jsonc?(?:[?#]|$)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
     // A room background keeps imageUrl, offsetX, offsetY and offsetZ; scale and alpha are the Volt image position editor's own settings.
     private static readonly Dictionary<string, (int Min, int Max)> BackgroundNumbers = new(StringComparer.Ordinal)
     {
@@ -62,7 +69,7 @@ internal static class FurniExtraData
 
     /// <summary>
     /// Turns the client's flat key,value list into the data a background keeps: the known keys only, numbers clamped to their range
-    /// and the image address checked against the host list. Returns null when a value cannot be kept. Run after <see cref="RejectsBackground"/>.
+    /// and the image address checked to be an image from the host list. Returns null when a value cannot be kept. Run after <see cref="RejectsBackground"/>.
     /// </summary>
     public static Dictionary<string, string>? NormalizeBackground(IReadOnlyList<string> values, IReadOnlyCollection<string> allowedHosts)
     {
@@ -73,7 +80,7 @@ internal static class FurniExtraData
             var value = (values[index + 1] ?? "").Trim();
 
             if (key is "imageUrl" or "clickUrl") {
-                if (value.Length > MaxBackgroundAddressLength || key == "imageUrl" && !IsAllowedHost(value, allowedHosts)) {
+                if (value.Length > MaxBackgroundAddressLength || key == "imageUrl" && (!IsImageAddress(value) || !IsAllowedHost(value, allowedHosts))) {
                     return null;
                 }
 
@@ -107,6 +114,9 @@ internal static class FurniExtraData
             .Where(entry => entry.Length > 0)
             .Distinct()
             .ToArray();
+
+    private static bool IsImageAddress(string address) => address.Length == 0
+        || Uri.TryCreate(address, UriKind.Absolute, out var uri) && BackgroundImagePath.IsMatch(uri.AbsolutePath) && !AssetDataAddress.IsMatch(address);
 
     private static bool IsAllowedHost(string address, IReadOnlyCollection<string> allowedHosts)
     {
