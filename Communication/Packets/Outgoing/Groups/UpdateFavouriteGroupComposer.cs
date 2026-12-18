@@ -12,9 +12,9 @@ public class UpdateFavouriteGroupComposer : IServerPacket
 
     public void Compose(IOutgoingPacket packet)
     {
-        packet.WriteInteger(_snapshot.VirtualId); //Sends 0 on .COM
+        packet.WriteInteger(_snapshot.VirtualId);
         packet.WriteInteger(_snapshot.GroupId);
-        packet.WriteInteger(3);
+        packet.WriteInteger(_snapshot.Status);
         packet.WriteString(_snapshot.Name);
     }
 }

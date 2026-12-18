@@ -203,6 +203,17 @@ public sealed class ModeratorTicketSnapshotTests
     }
 
     [Fact]
+    public void AReportThatNamesItsUserReachesStaffWhenThatUserIsOffline()
+    {
+        var world = new TicketWorld();
+        world.Rooms[42] = new RoomData { Id = 42 };
+        var (sender, _, _) = Connect(Person(1, "Sender"));
+        world.Service.Submit(sender, new("rude post", 6, 8, 42, ["post"], "Bob"));
+        var ticket = Assert.Single(world.Tickets);
+        Assert.Equal((8, "Bob", 42u), (ticket.Reported?.Id, ticket.Reported?.Username, ticket.Room?.Id));
+    }
+
+    [Fact]
     public async Task UserReportDispatchAllowsANullRoomAndDoesNotUseCurrentRoom()
     {
         var problems = new List<string>();

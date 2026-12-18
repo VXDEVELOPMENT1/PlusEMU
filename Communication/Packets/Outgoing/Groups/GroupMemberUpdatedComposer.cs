@@ -18,6 +18,6 @@ public class GroupMemberUpdatedComposer : IServerPacket
         packet.WriteInteger(_snapshot.UserId);
         packet.WriteString(_snapshot.Username);
         packet.WriteString(_snapshot.Look);
-        packet.WriteString(string.Empty);
+        packet.WriteString(_snapshot.MemberSince);
     }
 }

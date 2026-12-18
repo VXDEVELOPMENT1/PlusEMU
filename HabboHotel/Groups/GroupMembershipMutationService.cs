@@ -8,7 +8,7 @@ using Plus.Utilities.DependencyInjection;
 
 namespace Plus.HabboHotel.Groups;
 
-public sealed record GroupMemberUpdateSnapshot(int GroupId, int Role, int UserId, string Username, string Look);
+public sealed record GroupMemberUpdateSnapshot(int GroupId, int Role, int UserId, string Username, string Look, string MemberSince = "");
 
 [Singleton]
 public interface IGroupMemberIdentityLookup
@@ -48,7 +48,8 @@ public sealed class GroupMembershipMutationService(
     IRoomManager rooms,
     IGroupMemberIdentityLookup identities,
     IGroupMembershipMutationStore store,
-    IGroupMembershipEvents? membership = null) : IGroupMembershipMutationService
+    IGroupMembershipEvents? membership = null,
+    IGroupInvitationService? invitations = null) : IGroupMembershipMutationService
 {
     public Task Accept(GameClient session, int groupId, int userId)
     {
@@ -63,8 +64,13 @@ public sealed class GroupMembershipMutationService(
 
             var actor = session.GetHabbo();
 
-            if ((actor.Id != group.CreatorId && !group.IsAdmin(actor.Id) && !actor.Access.Can(PermissionKeys.GroupAcceptAny)) ||
-                !group.HasRequest(userId)) {
+            if (actor.Id != group.CreatorId && !group.IsAdmin(actor.Id) && !actor.Access.Can(PermissionKeys.GroupAcceptAny)) {
+                return Task.CompletedTask;
+            }
+
+            if (!group.HasRequest(userId)) {
+                SendNoRequest(session, group, userId);
+
                 return Task.CompletedTask;
             }
 
@@ -78,6 +84,7 @@ public sealed class GroupMembershipMutationService(
             PublishController(group, userId);
             SendMemberUpdate(session, group, userId, 2, identity);
             membership?.Changed(group.Id, userId, true);
+            invitations?.Cancel(group.Id, userId);
 
             return Task.CompletedTask;
         }
@@ -99,8 +106,17 @@ public sealed class GroupMembershipMutationService(
 
             var actor = session.GetHabbo();
 
-            if ((actor.Id != group.CreatorId && !group.IsAdmin(actor.Id)) ||
-                !group.HasRequest(userId) || !store.Decline(group.Id, userId)) {
+            if (actor.Id != group.CreatorId && !group.IsAdmin(actor.Id)) {
+                return Task.CompletedTask;
+            }
+
+            if (!group.HasRequest(userId)) {
+                SendNoRequest(session, group, userId);
+
+                return Task.CompletedTask;
+            }
+
+            if (!store.Decline(group.Id, userId)) {
                 return Task.CompletedTask;
             }
 
@@ -127,7 +143,13 @@ public sealed class GroupMembershipMutationService(
 
             var actor = session.GetHabbo();
 
-            if (actor.Id != group.CreatorId || userId == group.CreatorId || !group.IsMember(userId)) {
+            if (actor.Id != group.CreatorId || userId == group.CreatorId) {
+                return Task.CompletedTask;
+            }
+
+            if (!group.IsMember(userId)) {
+                session.Send(new GuildMemberMgmtFailedComposer(group.Id, GuildMemberMgmtFailedComposer.NotMember));
+
                 return Task.CompletedTask;
             }
 
@@ -151,6 +173,11 @@ public sealed class GroupMembershipMutationService(
         }
     }
 
+    private static void SendNoRequest(GameClient session, Group group, int userId) =>
+        session.Send(new GuildMemberMgmtFailedComposer(group.Id, group.IsMember(userId)
+            ? GuildMemberMgmtFailedComposer.AlreadyAccepted
+            : GuildMemberMgmtFailedComposer.AlreadyRejected));
+
     private void PublishController(Group group, int userId)
     {
         if (!rooms.TryGetRoom(group.RoomId, out var room)) {
@@ -168,7 +195,7 @@ public sealed class GroupMembershipMutationService(
         }
     }
 
-    private static void SendMemberUpdate(
+    private void SendMemberUpdate(
         GameClient session,
         Group group,
         int userId,
@@ -182,6 +209,6 @@ public sealed class GroupMembershipMutationService(
         }
 
         session.Send(new GroupMemberUpdatedComposer(new(
-            group.Id, role, identity.Id, identity.Username, identity.Look)));
+            group.Id, role, identity.Id, identity.Username, identity.Look, GroupMemberPresentation.Since(store.JoinedAt(group.Id, userId)))));
     }
 }

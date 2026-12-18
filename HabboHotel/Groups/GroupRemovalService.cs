@@ -25,7 +25,8 @@ public sealed class GroupRemovalService(
     IGroupInfoSnapshotService _groupInfo,
     IGroupRemovalStore _store,
     IAccountSessionGate _sessions,
-    IGroupMembershipEvents? _membership = null) : IGroupRemovalService
+    IGroupMembershipEvents? _membership = null,
+    IGroupInvitationStore? _invitations = null) : IGroupRemovalService
 {
     public Task Delete(GameClient session, int groupId)
     {
@@ -42,6 +43,7 @@ public sealed class GroupRemovalService(
         }
 
         List<int> memberIds;
+        IReadOnlyList<GroupInvitation> invitations;
 
         lock (group) {
             if (!_groupManager.TryGetGroup(group.Id, out var current) || !ReferenceEquals(current, group)) {
@@ -57,6 +59,7 @@ public sealed class GroupRemovalService(
             }
 
             memberIds = group.GetAllMembers.Append(session.GetHabbo().Id).Distinct().ToList();
+            invitations = _invitations?.ForGroup(group.Id) ?? [];
 
             if (!_store.Delete(group.Id)) {
                 return Task.CompletedTask;
@@ -92,6 +95,10 @@ public sealed class GroupRemovalService(
             client.Send(new GroupDeactivatedComposer(group.Id));
         }
 
+        foreach (var invitation in invitations) {
+            _clients.GetClientByUserId(invitation.UserId)?.Send(GroupInvitationChangedComposer.Removed(invitation.Id, group.Id, _invitations!.Count(invitation.UserId)));
+        }
+
         session.SendNotification("You have successfully deleted your group.");
 
         return Task.CompletedTask;
@@ -121,11 +128,13 @@ public sealed class GroupRemovalService(
         }
 
         if (!group.IsMember(userId)) {
+            session.Send(new GuildMemberMgmtFailedComposer(group.Id, GuildMemberMgmtFailedComposer.NotMember));
+
             return Task.CompletedTask;
         }
 
         var furnitureCount = _store.CountFurniture(userId, group.RoomId);
-        session.Send(new GroupConfirmRemoveMemberComposer(userId, furnitureCount));
+        session.Send(new GuildMemberFurniCountInHQComposer(userId, furnitureCount));
 
         return Task.CompletedTask;
     }
@@ -178,7 +187,7 @@ public sealed class GroupRemovalService(
 
                         if (user != null) {
                             currentRoom
-                                .SendPacket(new UpdateFavouriteGroupComposer(FavouriteGroupSnapshot.Capture(group, user.VirtualId)));
+                                .SendPacket(new UpdateFavouriteGroupComposer(FavouriteGroupSnapshot.Cleared(user.VirtualId)));
                         }
 
                         currentRoom
@@ -194,6 +203,8 @@ public sealed class GroupRemovalService(
 
             if (group.CreatorId == session.GetHabbo().Id || group.IsAdmin(session.GetHabbo().Id)) {
                 if (!group.IsMember(userId)) {
+                    session.Send(new GuildMemberMgmtFailedComposer(group.Id, GuildMemberMgmtFailedComposer.NotMember));
+
                     return Task.CompletedTask;
                 }
 
@@ -232,7 +243,7 @@ public sealed class GroupRemovalService(
                             var favouriteUser = habbo.CurrentRoom.GetRoomUserManager().GetRoomUserByHabbo(userId);
 
                             if (favouriteUser != null) {
-                                habbo.CurrentRoom.SendPacket(new UpdateFavouriteGroupComposer(FavouriteGroupSnapshot.Capture(null, favouriteUser.VirtualId)));
+                                habbo.CurrentRoom.SendPacket(new UpdateFavouriteGroupComposer(FavouriteGroupSnapshot.Cleared(favouriteUser.VirtualId)));
                             }
 
                             habbo.CurrentRoom.SendPacket(new RefreshFavouriteGroupComposer(userId));

@@ -11,7 +11,8 @@ using Plus.Utilities;
 
 namespace Plus.HabboHotel.Moderation;
 
-public sealed record SubmitTicketRequest(string Message, int Category, int ReportedUserId, int ReportedRoomId, ImmutableArray<string> Chats);
+public sealed record SubmitTicketRequest(string Message, int Category, int ReportedUserId, int ReportedRoomId, ImmutableArray<string> Chats,
+    string? ReportedName = null);
 public sealed record ModeratorTicketSnapshot(int Id, ModerationTicketStatus Status, int Type, int Category, int AgeMilliseconds,
     int Priority, int SenderId, string SenderName, int ReportedId, string ReportedName, int ModeratorId, string ModeratorName,
     string Issue, uint RoomId, DateTimeOffset CreatedAt);
@@ -117,7 +118,8 @@ public sealed class ModeratorTicketService(IModerationManager moderation, IGameC
                 type = 7;
             }
             else {
-                reported = users.GetById(request.ReportedUserId);
+                reported = users.GetById(request.ReportedUserId) ??
+                    (request.ReportedName is { } name ? new Habbo { Id = request.ReportedUserId, Username = name } : null);
 
                 if (reported == null) {
                     return;

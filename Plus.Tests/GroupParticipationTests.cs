@@ -163,7 +163,6 @@ public class GroupParticipationTests
         var settings = new GroupSettingsService(
             Manager(new Dictionary<int, Group> { [group.Id] = group }, null, () => settingsResolved.Set()),
             CatalogSnapshotTestSupport.Proxy<IRoomManager>((_, args) => { args[1] = null; return false; }),
-            snapshots,
             CatalogSnapshotTestSupport.Proxy<IGroupSettingsStore>((_, args) =>
             {
                 Interlocked.Increment(ref settingsWrites);
@@ -180,7 +179,7 @@ public class GroupParticipationTests
 
         try {
             Assert.True(capturing.Wait(TimeSpan.FromSeconds(5)));
-            update = Task.Run(() => settings.Update(owner, new(group.Id, 0, 0, false)));
+            update = Task.Run(() => settings.Update(owner, new(group.Id, 0, 0)));
             Assert.True(settingsResolved.Wait(TimeSpan.FromSeconds(5)));
             Assert.Equal(0, Volatile.Read(ref settingsWrites));
         }
@@ -193,7 +192,7 @@ public class GroupParticipationTests
             }
         }
 
-        Assert.Equal(new[] { GroupType.Locked, GroupType.Open }, capturedTypes);
+        Assert.Equal(new[] { GroupType.Locked }, capturedTypes);
         Assert.False(group.HasRequest(8));
         Assert.Equal(GroupType.Open, group.Type);
         Assert.Equal(1, settingsWrites);
@@ -242,7 +241,7 @@ public class GroupParticipationTests
     }
 
     [Fact]
-    public async Task LocalLimitSendsOnlyTheNoticeAndNeverReachesTheStore()
+    public async Task LocalLimitSendsOnlyTheJoinFailureAndNeverReachesTheStore()
     {
         var group = NewGroup();
         var store = new FakeParticipationStore();
@@ -251,12 +250,14 @@ public class GroupParticipationTests
         await Service(store, group, memberships: Enumerable.Repeat(group, 1500).ToList()).Join(client, group.Id);
 
         Assert.Empty(store.Joins);
-        Assert.Equal(new[] { ServerPacketHeader.BroadcastMessageAlertComposer }, sent.Select(packet => packet.Header));
+        var (header, payload) = Assert.Single(sent);
+        Assert.Equal(ServerPacketHeader.HabboGroupJoinFailedComposer, header);
+        Assert.Equal(new byte[] { 0, 0, 0, 1 }, payload);
         Assert.False(group.IsMember(8));
     }
 
     [Fact]
-    public async Task StoreLimitSendsOnlyTheNoticeAndPublishesNothing()
+    public async Task StoreLimitSendsOnlyTheJoinFailureAndPublishesNothing()
     {
         var group = NewGroup();
         var store = new FakeParticipationStore { OnJoin = (_, _, _, _) => GroupJoinOutcome.LimitReached };
@@ -264,7 +265,9 @@ public class GroupParticipationTests
 
         await Service(store, group).Join(client, group.Id);
 
-        Assert.Equal(new[] { ServerPacketHeader.BroadcastMessageAlertComposer }, sent.Select(packet => packet.Header));
+        var (header, payload) = Assert.Single(sent);
+        Assert.Equal(ServerPacketHeader.HabboGroupJoinFailedComposer, header);
+        Assert.Equal(new byte[] { 0, 0, 0, 1 }, payload);
         Assert.False(group.IsMember(8));
     }
 
@@ -333,7 +336,7 @@ public class GroupParticipationTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task PrivateGroupJoinWritesNothingAndPublishesNothing(bool pendingRequest)
+    public async Task PrivateGroupJoinWritesNothingAndSendsTheClosedFailure(bool pendingRequest)
     {
         var group = NewGroup();
         group.Type = GroupType.Locked;
@@ -351,7 +354,9 @@ public class GroupParticipationTests
         Assert.Empty(store.Joins);
         Assert.False(group.IsMember(8));
         Assert.Equal(pendingRequest, group.HasRequest(8));
-        Assert.Empty(sent);
+        var (header, payload) = Assert.Single(sent);
+        Assert.Equal(ServerPacketHeader.HabboGroupJoinFailedComposer, header);
+        Assert.Equal(new byte[] { 0, 0, 0, 2 }, payload);
     }
 
     [Fact]
@@ -627,7 +632,7 @@ public class GroupParticipationTests
 
             return Task.CompletedTask;
         }
-        public Task AcceptInvitation(GameClient session, int groupId) => Task.CompletedTask;
+        public Task<GroupJoinOutcome> AcceptInvitation(GameClient session, int groupId) => Task.FromResult(GroupJoinOutcome.Refused);
         public Task SetFavourite(GameClient session, int groupId)
         {
             Favourites.Add(new object[] { groupId });

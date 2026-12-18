@@ -6,8 +6,6 @@ using Plus.Communication.Packets;
 using Plus.Communication.Packets.Incoming.Groups;
 using Plus.Communication.Packets.Outgoing;
 using Plus.Communication.Packets.Outgoing.Groups;
-using Plus.HabboHotel.Cache;
-using Plus.HabboHotel.Cache.Type;
 using Plus.HabboHotel.GameClients;
 using Plus.HabboHotel.Groups;
 using Plus.HabboHotel.Users;
@@ -37,7 +35,7 @@ public sealed class GroupPresentationServiceTests
     public void MissingGroupDoesNotPublish()
     {
         var (client, sent) = Client(1);
-        var service = new GroupPresentationService(GroupSource(null), Cache(), Rooms(), Settings(), NoGroupInfo());
+        var service = Service(GroupSource(null), new RecordingMemberStore());
 
         service.ShowMembers(client, new GroupMembersRequest(99, 0, "", 0));
 
@@ -45,76 +43,64 @@ public sealed class GroupPresentationServiceTests
     }
 
     [Fact]
-    public void RolesFilteringAndRequestAuthorizationMatchLegacyBehavior()
+    public void MembersShowTheStorePageWithTheJoinDateAndTheInvitationId()
     {
-        var group = Group(new GroupMembershipSnapshot([3], [1, 2], [4]));
-        var users = new Dictionary<int, CachedUser>
+        var group = Group(new GroupMembershipSnapshot([3], [1, 2], []));
+        var joined = new DateTimeOffset(2026, 11, 19, 10, 0, 0, TimeSpan.Zero);
+        var store = new RecordingMemberStore
         {
-            [1] = User(1, "Creator"),
-            [2] = User(2, "Admin"),
-            [3] = User(3, "Member"),
-            [4] = User(4, "Pending")
+            Rows = [new GroupMemberRow(0, 1, "Creator", "hd-1", joined, 0), new GroupMemberRow(5, 4, "Invited", "hd-2", joined, 33)]
         };
-        var service = new GroupPresentationService(GroupSource(group), Cache(users), Rooms(), Settings(), NoGroupInfo());
+        var service = Service(GroupSource(group), store);
         var (owner, ownerSent) = Client(1);
 
-        service.ShowMembers(owner, new GroupMembersRequest(group.Id, 0, "", 0));
+        service.ShowMembers(owner, new GroupMembersRequest(group.Id, 1, "CrE" + new string('x', 40), 4));
 
+        var search = "cre" + new string('x', 27);
+        Assert.Equal((group.Id, 1, 4, search, 14L, 14), Assert.Single(store.Calls));
         var members = DecodeMembers(Assert.Single(ownerSent).Payload);
-        Assert.Equal(new[] { 0, 1, 2 }, members.Roles);
-        Assert.Equal(new[] { "Creator", "Admin", "Member" }, members.Names);
-
-        ownerSent.Clear();
-        service.ShowMembers(owner, new GroupMembersRequest(group.Id, 0, "pen", 2));
-        var requests = DecodeMembers(Assert.Single(ownerSent).Payload);
-        Assert.Equal(new[] { 3 }, requests.Roles);
-        Assert.Equal(new[] { "Pending" }, requests.Names);
-        Assert.Equal(2, requests.RequestType);
-
-        var (member, memberSent) = Client(3);
-        service.ShowMembers(member, new GroupMembersRequest(group.Id, 0, "ad", 2));
-        var fallback = DecodeMembers(Assert.Single(memberSent).Payload);
-        Assert.Equal(0, fallback.RequestType);
-        Assert.Equal(new[] { "Admin" }, fallback.Names);
+        Assert.Equal(new[] { 0, 5 }, members.Roles);
+        Assert.Equal(new[] { "Nov 19, 2026", "Nov 19, 2026" }, members.Dates);
+        Assert.Equal(33, members.InvitationId);
+        Assert.Equal((1, 4, search), (members.Page, members.RequestType, members.Search));
     }
 
     [Fact]
-    public void PagingKeepsNegativeWirePageAndCannotOverflow()
+    public void OnlyManagersSeeRequestsAndInvitedUsers()
     {
-        var ids = Enumerable.Range(1, 20).ToImmutableArray();
-        var group = Group(new GroupMembershipSnapshot(ids, [], []), creatorId: 99);
-        var users = ids.ToDictionary(id => id, id => User(id, $"Member{id:D2}"));
-        var service = new GroupPresentationService(GroupSource(group), Cache(users), Rooms(), Settings(), NoGroupInfo());
-        var (client, sent) = Client(99);
+        var group = Group(new GroupMembershipSnapshot([3], [1, 2], []));
+        var store = new RecordingMemberStore();
+        var service = Service(GroupSource(group), store);
+
+        service.ShowMembers(Client(3).Client, new GroupMembersRequest(group.Id, 0, "", 2));
+        service.ShowMembers(Client(2).Client, new GroupMembersRequest(group.Id, 0, "", 2));
+        service.ShowMembers(Client(3).Client, new GroupMembersRequest(group.Id, 0, "", 4));
+
+        Assert.Equal(new[] { 0, 2, 0 }, store.Calls.Select(call => call.Type));
+    }
+
+    [Fact]
+    public void ANegativePageAsksForTheFirstPageAndAHugePageCannotOverflow()
+    {
+        var group = Group(new GroupMembershipSnapshot([3], [1], []));
+        var store = new RecordingMemberStore();
+        var service = Service(GroupSource(group), store);
+        var (client, sent) = Client(1);
 
         service.ShowMembers(client, new GroupMembersRequest(group.Id, -1, "", 0));
-        var negative = DecodeMembers(Assert.Single(sent).Payload);
-        Assert.Equal(-1, negative.Page);
-        Assert.Equal(14, negative.Names.Count);
-        Assert.Equal("Member01", negative.Names[0]);
-
-        sent.Clear();
-        service.ShowMembers(client, new GroupMembersRequest(group.Id, 1, "", 0));
-        var second = DecodeMembers(Assert.Single(sent).Payload);
-        Assert.Equal(6, second.Names.Count);
-        Assert.Equal("Member15", second.Names[0]);
-
-        sent.Clear();
         service.ShowMembers(client, new GroupMembersRequest(group.Id, int.MaxValue, "", 0));
-        var overflowSafe = DecodeMembers(Assert.Single(sent).Payload);
-        Assert.Empty(overflowSafe.Names);
-        Assert.Equal(20, overflowSafe.Total);
-        Assert.Equal(int.MaxValue, overflowSafe.Page);
+
+        Assert.Equal(new[] { 0L, int.MaxValue * 14L }, store.Calls.Select(call => call.Offset));
+        Assert.Equal(new[] { -1, int.MaxValue }, sent.Select(packet => DecodeMembers(packet.Payload).Page));
     }
 
     [Fact]
     public void GroupMembersComposerWritesExactCapturedFieldsAfterSourceMutation()
     {
         var group = Group(new GroupMembershipSnapshot([3], [1], []));
-        var user = User(1, "Creator");
         var presentation = new GroupMembersPresentation(
             group.Id, group.Name, group.RoomId, group.Badge, 1,
-            [new GroupMemberPresentation(0, user.Id, user.Username, user.Look)],
+            [new GroupMemberPresentation(0, 1, "Creator", "hd-1")],
             true, -2, 1, "Cre");
         var first = Compose(new GroupMembersComposer(presentation));
 
@@ -142,7 +128,7 @@ public sealed class GroupPresentationServiceTests
         var symbolColours = new List<GroupColours> { new(4, "00AA00") };
         var backgrounds = new List<GroupColours> { new(5, "0000AA") };
         var groups = GroupSource(null, bases, symbols, baseColours, symbolColours, backgrounds);
-        var service = new GroupPresentationService(groups, Cache(), Rooms(), Settings(), NoGroupInfo());
+        var service = Service(groups, new RecordingMemberStore());
         var (client, sent) = Client(1);
 
         service.ShowBadgeEditor(client);
@@ -178,20 +164,11 @@ public sealed class GroupPresentationServiceTests
         7, "Group", "Description", "b01014", 42, creatorId,
         DateTimeOffset.UnixEpoch, 0, 1, 2, 0, false, membership);
 
-    private static CachedUser User(int id, string username) => new()
-    {
-        Id = id,
-        Username = username,
-        Look = "hd-1"
-    };
-
     private static (GameClient Client, List<(uint Header, byte[] Payload)> Sent) Client(int id) =>
         HabbiconTestSupport.Client(new Habbo { Id = id, Username = $"User{id}" });
 
-    private static ICacheManager Cache(IReadOnlyDictionary<int, CachedUser>? users = null) =>
-        Proxy<ICacheManager>((method, args) => method == nameof(ICacheManager.GenerateUser)
-            ? users?.GetValueOrDefault((int)args[0]!)
-            : throw new NotSupportedException(method));
+    private static GroupPresentationService Service(IGroupManager groups, IGroupMemberStore members) =>
+        new(groups, members, Proxy<IGroupListStore>((_, _) => throw new NotSupportedException()), Rooms(), Settings(), NoGroupInfo(), TimeProvider.System);
 
     private static IGroupManager GroupSource(
         Group? group,
@@ -237,22 +214,28 @@ public sealed class GroupPresentationServiceTests
         var count = reader.ReadInt();
         var roles = new List<int>();
         var names = new List<string>();
+        var dates = new List<string>();
+        var invitationId = 0;
 
         for (var index = 0; index < count; index++) {
             roles.Add(reader.ReadInt());
             reader.ReadInt();
             names.Add(reader.ReadString());
             reader.ReadString();
-            reader.ReadString();
+            dates.Add(reader.ReadString());
+
+            if (roles[^1] == GroupMembersPresentation.Invited) {
+                invitationId = reader.ReadInt();
+            }
         }
 
         reader.ReadBool();
         reader.ReadInt();
         var page = reader.ReadInt();
         var requestType = reader.ReadInt();
-        reader.ReadString();
+        var search = reader.ReadString();
 
-        return new MembersPayload(total, page, requestType, roles, names);
+        return new MembersPayload(total, page, requestType, search, roles, names, dates, invitationId);
     }
 
     private static IRoomDataLoader Rooms() => Proxy<IRoomDataLoader>((_, _) => throw new NotSupportedException());
@@ -277,8 +260,24 @@ public sealed class GroupPresentationServiceTests
         int Total,
         int Page,
         int RequestType,
+        string Search,
         List<int> Roles,
-        List<string> Names);
+        List<string> Names,
+        List<string> Dates,
+        int InvitationId);
+
+    private sealed class RecordingMemberStore : IGroupMemberStore
+    {
+        public List<(int GroupId, int OwnerId, int Type, string Filter, long Offset, int Limit)> Calls { get; } = [];
+        public ImmutableArray<GroupMemberRow> Rows { get; init; } = [];
+
+        public (int Total, ImmutableArray<GroupMemberRow> Rows) Page(int groupId, int ownerId, int searchType, string filter, long offset, int limit)
+        {
+            Calls.Add((groupId, ownerId, searchType, filter, offset, limit));
+
+            return (Rows.Length, Rows);
+        }
+    }
 
     private static IGroupInfoSnapshotService NoGroupInfo() =>
         Proxy<IGroupInfoSnapshotService>((method, _) => throw new NotSupportedException(method));
@@ -293,6 +292,7 @@ public sealed class GroupPresentationServiceTests
         public void ShowInfo(GameClient session, int groupId, bool newWindow) => throw new NotSupportedException();
         public void ShowFurnitureSettings(GameClient session, uint itemId, int groupId) => throw new NotSupportedException();
         public void ShowCatalogFurnitureConfiguration(GameClient session) => throw new NotSupportedException();
+        public void ShowGroupList(GameClient session, GroupListRequest request) => throw new NotSupportedException();
     }
 
     private sealed class PacketReader(byte[] payload)

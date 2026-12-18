@@ -77,6 +77,9 @@ public class Group
 
     public bool HasRequest(int id) => _requests.Contains(id);
 
+    /// <summary>The role in Users, UserUpdate and FavoriteMembershipUpdate: 1 owner, 2 admin, 3 member, 0 none.</summary>
+    public int RoomRole(int id) => id == CreatorId ? 1 : IsAdmin(id) ? 2 : IsMember(id) ? 3 : 0;
+
     public void MakeAdmin(int id)
     {
         if (_members.Contains(id)) {

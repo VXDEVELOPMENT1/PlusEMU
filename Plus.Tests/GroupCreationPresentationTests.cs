@@ -4,7 +4,6 @@ using System.Runtime.CompilerServices;
 using Plus.Communication.Packets.Incoming.Groups;
 using Plus.Communication.Packets.Outgoing.Groups;
 using Plus.Core.Settings;
-using Plus.HabboHotel.Cache;
 using Plus.HabboHotel.GameClients;
 using Plus.HabboHotel.Groups;
 using Plus.HabboHotel.Rooms;
@@ -49,8 +48,9 @@ public sealed class GroupCreationPresentationTests
             CatalogSnapshotTestSupport.Proxy<IGroupManager>((method, _) => method == "get_BadgePartIds"
                 ? GroupBadgeTestIds.Habbo
                 : throw new NotSupportedException(method)),
-            CatalogSnapshotTestSupport.Proxy<ICacheManager>((_, _) => throw new NotSupportedException()), loader, settings,
-            CatalogSnapshotTestSupport.Proxy<IGroupInfoSnapshotService>((_, _) => throw new NotSupportedException()));
+            CatalogSnapshotTestSupport.Proxy<IGroupMemberStore>((_, _) => throw new NotSupportedException()),
+            CatalogSnapshotTestSupport.Proxy<IGroupListStore>((_, _) => throw new NotSupportedException()), loader, settings,
+            CatalogSnapshotTestSupport.Proxy<IGroupInfoSnapshotService>((_, _) => throw new NotSupportedException()), TimeProvider.System);
         var (client, sent) = HabbiconTestSupport.Client(new Habbo { Id = 7 });
 
         service.ShowCreationWindow(client);
@@ -94,5 +94,6 @@ public sealed class GroupCreationPresentationTests
         public void ShowInfo(GameClient session, int groupId, bool newWindow) => throw new NotSupportedException();
         public void ShowFurnitureSettings(GameClient session, uint itemId, int groupId) => throw new NotSupportedException();
         public void ShowCatalogFurnitureConfiguration(GameClient session) => throw new NotSupportedException();
+        public void ShowGroupList(GameClient session, GroupListRequest request) => throw new NotSupportedException();
     }
 }

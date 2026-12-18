@@ -19,7 +19,7 @@ namespace Plus.Tests;
 public class GroupInfoSnapshotTests : IDisposable
 {
     // SHA-256 of the 120 pre-migration GroupInfoComposer payloads (type x viewer x newWindow x forum x adminOnlyDeco).
-    private const string BaselineSha256 = "96fa677aa7e8916372c09fe40690bc7e38001506b36af1f73bab88b2cfd053de";
+    private const string BaselineSha256 = "e349761a0b5d427697a50e222bfed159ff4d3b2cf3be82c48e3216430526407e";
 
     private static readonly FieldInfo DatabaseField = typeof(PlusEnvironment).GetField("_database", BindingFlags.Static | BindingFlags.NonPublic)!;
     private static readonly FieldInfo GameField = typeof(PlusEnvironment).GetField("_game", BindingFlags.Static | BindingFlags.NonPublic)!;

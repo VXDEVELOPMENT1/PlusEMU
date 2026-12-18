@@ -12,7 +12,7 @@ namespace Plus.Communication.Packets.Outgoing.Groups.Forums
             packet.WriteString(forum.Description);
             packet.WriteString(forum.Badge);
             packet.WriteInteger(forum.Threads);
-            packet.WriteInteger(0);
+            packet.WriteInteger(forum.Score);
             packet.WriteInteger(forum.Messages);
             packet.WriteInteger(forum.Unread);
             packet.WriteInteger(forum.LastMessageId);

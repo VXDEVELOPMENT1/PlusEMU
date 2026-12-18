@@ -18,5 +18,6 @@ namespace Plus.HabboHotel.Groups.Forums
         void ModerateMessage(GameClient session, int groupId, int threadId, int messageId, int state);
         void MarkRead(GameClient session, IReadOnlyList<ForumReadMarker> markers);
         void ShowUnread(GameClient session);
+        void Report(GameClient session, int groupId, int threadId, int messageId, int topic, string message);
     }
 }

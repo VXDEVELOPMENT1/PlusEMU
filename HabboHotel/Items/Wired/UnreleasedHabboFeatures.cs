@@ -10,10 +10,6 @@ public static class UnreleasedHabboFeatures
     public const uint PacketRangeStart = 10300;
     public const uint PacketRangeEnd = 10399;
 
-    // Group invitations.
-    public const uint GroupInvitationReplyEvent = 10302;
-    public const uint GroupInvitationComposer = 10301;
-
     // Group wired boxes. Codes count per category, from 9000.
     public const string InviteToGroupAction = "wf_act_invite_to_group";
     public const int InviteToGroupCode = 9000;
@@ -36,12 +32,4 @@ public static class UnreleasedHabboFeatures
         [RemoveFromGroupAction] = "wf_test_26secret4",
         [GroupMembershipTrigger] = "wf_test_26secret5"
     };
-}
-
-/// <summary>The answer of a <c>GroupInvitationReply</c>.</summary>
-public enum GroupInvitationAnswer
-{
-    Accept = 0,
-    Reject = 1,
-    DecideLater = 2
 }

@@ -7,7 +7,7 @@ namespace Plus.Communication.Packets.Incoming.Moderation;
 
 internal sealed class SubmitNewTicketEvent(IModeratorTicketService tickets) : IPacketEvent
 {
-    private const int MaxMessageLength = 253;
+    internal const int MaxMessageLength = 253;
     private const int MaxChats = 100;
 
     // The web client sends each chat line as HTML. Its largest growth is a 3-character `[a]` table tab that becomes 79 characters.
@@ -32,7 +32,7 @@ internal sealed class SubmitNewTicketEvent(IModeratorTicketService tickets) : IP
         return Task.CompletedTask;
     }
 
-    private static string Cut(string text, int length)
+    internal static string Cut(string text, int length)
     {
         if (text.Length <= length) {
             return text;

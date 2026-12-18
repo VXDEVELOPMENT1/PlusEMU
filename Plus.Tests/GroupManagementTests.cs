@@ -58,7 +58,7 @@ public class GroupManagementTests : IDisposable
     }
 
     [Fact]
-    public void SettingsPacketIncludesHomeroomAndEndsAtMemberCount()
+    public void SettingsPacketIncludesHomeroomAndEndsWithAByteAfterTheMemberCount()
     {
         var group = NewGroup(hasForum: true);
         var packet = new HabbiconTestSupport.RecordingPacket();
@@ -92,7 +92,16 @@ public class GroupManagementTests : IDisposable
 
         Assert.Equal(group.Badge, reader.ReadString());
         Assert.Equal(group.MemberCount, reader.ReadInt());
+        Assert.Equal((byte)0, reader.ReadByte());
         Assert.True(reader.End);
+    }
+
+    [Fact]
+    public void RoomRoleIsOneForTheOwnerTwoForAnAdminAndThreeForAMember()
+    {
+        var group = new Group(9, "Crew", "", "b01014s02024", 42, 1, null, 0, 1, 1, 0, false, new([3], [1, 2], [4]));
+
+        Assert.Equal(new[] { 1, 2, 3, 0, 0 }, new[] { 1, 2, 3, 4, 5 }.Select(group.RoomRole));
     }
 
     [Fact]
@@ -113,7 +122,7 @@ public class GroupManagementTests : IDisposable
 
         Assert.Equal("b01014s02024", group.Badge);
         Assert.Contains("UPDATE `groups` SET `badge`", string.Join("\n", _database.Statements));
-        Assert.Contains(ServerPacketHeader.GroupInfoComposer, sent.Select(item => item.Header));
+        Assert.Empty(sent);
 
         group.Badge = "b05114s06114";
         var written = _database.Statements.Count;
@@ -128,7 +137,7 @@ public class GroupManagementTests : IDisposable
     }
 
     [Fact]
-    public async Task PreferencesSaveForumAndAckWhenRoomIsUnloaded()
+    public async Task SettingsIgnoreTheOldForumFlagAndSendNoGroupDetails()
     {
         var group = NewGroup(hasForum: false);
         var (client, sent) = Client(Owner());
@@ -139,67 +148,14 @@ public class GroupManagementTests : IDisposable
 
             return false;
         });
-        var settings = new GroupSettingsService(GroupSource(group), rooms, GroupInfo(), new GroupSettingsStore(_database));
+        var settings = new GroupSettingsService(GroupSource(group), rooms, new GroupSettingsStore(_database));
         await new UpdateGroupSettingsEvent(settings).Parse(client, Packet(group.Id, 1, 0, true));
 
         Assert.Equal(GroupType.Locked, group.Type);
         Assert.Equal(0, group.AdminOnlyDeco);
-        Assert.True(group.ForumEnabled);
-        Assert.True(group.HasForum);
-        Assert.Contains("forum_enabled", string.Join("\n", _database.Statements));
-        var headers = sent.Select(item => item.Header).ToList();
-        var info = headers.IndexOf(ServerPacketHeader.GroupInfoComposer);
-        Assert.True(info >= 0);
-        Assert.DoesNotContain(ServerPacketHeader.ManageGroupComposer, headers);
-    }
-
-    [Fact]
-    public async Task MemberPagesAreFourteenAndPendingStaysWithAdmins()
-    {
-        var group = NewGroup(hasForum: false);
-
-        for (var id = 2; id <= 21; id++) {
-            group.PublishJoin(id);
-        }
-
-        group.Type = GroupType.Locked;
-        group.PublishJoin(30);
-        var cache = Proxy<ICacheManager>((method, args) =>
-        {
-            var id = (int)args[0]!;
-
-            return new CachedUser { Id = id, Username = id == 30 ? "Pending" : "Member" + id, Look = "hr-1" };
-        });
-        var handler = new GetGroupMembersEvent(new GroupPresentationService(GroupSource(group), cache, Proxy<IRoomDataLoader>((_, _) => throw new NotSupportedException()), Proxy<ISettingsManager>((_, _) => throw new NotSupportedException()), GroupInfo()));
-        var (member, memberSent) = Client(new Habbo { Id = 2, Username = "Member2", Access = Rights() });
-        await handler.Parse(member, Packet(group.Id, 0, "", 0));
-        var firstPage = DecodeMembers(memberSent[0].Payload);
-        Assert.Equal(14, firstPage.Count);
-        Assert.Equal(20, firstPage.Total);
-        Assert.Equal(14, firstPage.PageSize);
-        Assert.Equal(0, firstPage.Page);
-        Assert.DoesNotContain(firstPage.Names, name => name == "Pending");
-
-        memberSent.Clear();
-        await handler.Parse(member, Packet(group.Id, 0, "member3", 2));
-        var hiddenPending = DecodeMembers(memberSent[0].Payload);
-        Assert.Equal(0, hiddenPending.Level);
-        Assert.DoesNotContain(hiddenPending.Names, name => name == "Pending");
-        Assert.Contains(hiddenPending.Names, name => name == "Member3");
-
-        memberSent.Clear();
-        await handler.Parse(member, Packet(group.Id, 1, "", 0));
-        var secondPage = DecodeMembers(memberSent[0].Payload);
-        Assert.Equal(6, secondPage.Count);
-        Assert.Equal(20, secondPage.Total);
-        Assert.Equal(1, secondPage.Page);
-        Assert.DoesNotContain(secondPage.Names, name => name == "Pending");
-
-        var (owner, ownerSent) = Client(Owner());
-        await handler.Parse(owner, Packet(group.Id, 0, "pen", 2));
-        var pending = DecodeMembers(ownerSent[0].Payload);
-        Assert.Equal(2, pending.Level);
-        Assert.Equal(new[] { "Pending" }, pending.Names);
+        Assert.False(group.ForumEnabled);
+        Assert.DoesNotContain("forum_enabled", string.Join("\n", _database.Statements));
+        Assert.Empty(sent);
     }
 
     [Fact]
@@ -285,7 +241,7 @@ public class GroupManagementTests : IDisposable
 
         Assert.True(group.IsMember(8));
         Assert.Contains("SELECT COUNT(*) FROM `items`", string.Join("\n", _database.Statements));
-        var body = sent.Single(item => item.Header == ServerPacketHeader.GroupConfirmRemoveMemberComposer).Payload;
+        var body = sent.Single(item => item.Header == ServerPacketHeader.GuildMemberFurniCountInHQComposer).Payload;
         Assert.Equal(8, BinaryPrimitives.ReadInt32BigEndian(body));
         Assert.Equal(4, BinaryPrimitives.ReadInt32BigEndian(body.AsSpan(4)));
     }
@@ -347,7 +303,7 @@ public class GroupManagementTests : IDisposable
         Assert.Contains(ServerPacketHeader.YouAreControllerComposer, targetHeaders);
         var favouriteUpdate = targetSent.Single(item => item.Header == ServerPacketHeader.UpdateFavouriteGroupComposer).Payload;
         Assert.Equal(roomUser.VirtualId, BinaryPrimitives.ReadInt32BigEndian(favouriteUpdate));
-        Assert.Equal(0, BinaryPrimitives.ReadInt32BigEndian(favouriteUpdate.AsSpan(4)));
+        Assert.Equal(-1, BinaryPrimitives.ReadInt32BigEndian(favouriteUpdate.AsSpan(4)));
         Assert.Contains(ServerPacketHeader.RefreshFavouriteGroupComposer, targetHeaders);
         Assert.Contains(ServerPacketHeader.GroupInfoComposer, targetHeaders);
         var refresh = sent.Single(item => item.Header == ServerPacketHeader.UnknownGroupComposer).Payload;
@@ -384,7 +340,7 @@ public class GroupManagementTests : IDisposable
         await new ConfirmRemoveGroupMemberEvent(Removal(groups, UnloadedRooms())).Parse(admin, Packet(group.Id, 5));
         await new RemoveGroupMemberEvent(Removal(groups, rooms)).Parse(admin, Packet(group.Id, 7));
         await new RemoveGroupMemberEvent(Removal(groups, rooms)).Parse(admin, Packet(group.Id, 5));
-        Assert.DoesNotContain(adminSent, item => item.Header == ServerPacketHeader.GroupConfirmRemoveMemberComposer || item.Header == ServerPacketHeader.UnknownGroupComposer);
+        Assert.DoesNotContain(adminSent, item => item.Header == ServerPacketHeader.GuildMemberFurniCountInHQComposer || item.Header == ServerPacketHeader.UnknownGroupComposer);
         Assert.True(group.IsMember(7));
         Assert.True(group.IsAdmin(5));
 
@@ -520,35 +476,7 @@ public class GroupManagementTests : IDisposable
     private IGroupAppearanceService Appearance(Group group) => new GroupAppearanceService(
         GroupSource(group),
         Proxy<IWordFilterManager>((method, args) => method == nameof(IWordFilterManager.CheckMessage) ? args[0] : throw new InvalidOperationException(method)),
-        GroupInfo(),
         new GroupAppearanceStore(_database));
-
-    private static MembersPage DecodeMembers(byte[] body)
-    {
-        var reader = new BodyReader(body);
-        reader.ReadInt();
-        reader.ReadString();
-        reader.ReadInt();
-        reader.ReadString();
-        var total = reader.ReadInt();
-        var count = reader.ReadInt();
-        var names = new List<string>();
-
-        for (var i = 0; i < count; i++) {
-            reader.ReadInt();
-            reader.ReadInt();
-            names.Add(reader.ReadString());
-            reader.ReadString();
-            reader.ReadString();
-        }
-
-        reader.ReadBool();
-        var pageSize = reader.ReadInt();
-        var page = reader.ReadInt();
-        var level = reader.ReadInt();
-
-        return new MembersPage(total, count, pageSize, page, level, names);
-    }
 
     private static FlashIncomingPacket Packet(params object[] values)
     {
@@ -603,13 +531,13 @@ public class GroupManagementTests : IDisposable
         protected override object? Invoke(MethodInfo? method, object?[]? args) => Call(method!.Name, args!);
     }
 
-    private sealed record MembersPage(int Total, int Count, int PageSize, int Page, int Level, List<string> Names);
 
     private sealed class SuccessfulMutationStore : IGroupMembershipMutationStore
     {
         public bool Accept(int groupId, int userId) => true;
         public bool Decline(int groupId, int userId) => true;
         public bool SetAdmin(int groupId, int userId, bool isAdmin) => true;
+        public DateTimeOffset? JoinedAt(int groupId, int userId) => null;
     }
 
     private sealed class ValueReader(List<object> values)
@@ -619,6 +547,7 @@ public class GroupManagementTests : IDisposable
         public int ReadInt() => (int)values[_index++];
         public string ReadString() => (string)values[_index++];
         public bool ReadBool() => (bool)values[_index++];
+        public byte ReadByte() => (byte)values[_index++];
     }
 
     private sealed class BodyReader(byte[] body)

@@ -236,6 +236,7 @@ public class GroupParticipationDatabaseTests
             }
 
             connection.Execute("CREATE TABLE group_invitations(user_id INT NOT NULL, group_id INT NOT NULL, PRIMARY KEY(group_id, user_id))");
+            connection.Execute("ALTER TABLE group_memberships ADD COLUMN joined_at datetime(6) NULL");
             connection.Execute("ALTER TABLE user_stats RENAME TO user_statistics");
             connection.Execute("INSERT INTO users (id, username, auth_ticket) VALUES (7, 'member', ''), (8, 'no_stats', '')");
             connection.Execute("INSERT INTO user_statistics (id) VALUES (7)");

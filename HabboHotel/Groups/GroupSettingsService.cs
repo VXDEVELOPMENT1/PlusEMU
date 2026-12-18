@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using Plus.Communication.Packets.Outgoing.Groups;
 using Plus.Communication.Packets.Outgoing.Rooms.Permissions;
 using Plus.HabboHotel.GameClients;
 using Plus.HabboHotel.Rooms;
@@ -7,7 +6,7 @@ using Plus.Utilities.DependencyInjection;
 
 namespace Plus.HabboHotel.Groups;
 
-public readonly record struct GroupSettingsRequest(int GroupId, int Type, int FurniOptions, bool? ForumEnabled);
+public readonly record struct GroupSettingsRequest(int GroupId, int Type, int FurniOptions);
 
 [Singleton]
 public interface IGroupSettingsService
@@ -18,7 +17,6 @@ public interface IGroupSettingsService
 public sealed class GroupSettingsService(
     IGroupManager groups,
     IRoomManager rooms,
-    IGroupInfoSnapshotService groupInfo,
     IGroupSettingsStore store) : IGroupSettingsService
 {
     public Task Update(GameClient session, GroupSettingsRequest request)
@@ -43,9 +41,7 @@ public sealed class GroupSettingsService(
                 ? ImmutableArray<int>.Empty
                 : group.GetRequests.ToImmutableArray();
 
-            var forumEnabled = request.ForumEnabled ?? group.ForumEnabled;
-
-            if (!store.Update(group.Id, type, request.FurniOptions == 1, forumEnabled, requests)) {
+            if (!store.Update(group.Id, type, request.FurniOptions == 1, requests)) {
                 return Task.CompletedTask;
             }
 
@@ -56,10 +52,7 @@ public sealed class GroupSettingsService(
             }
 
             group.AdminOnlyDeco = request.FurniOptions;
-            group.ForumEnabled = forumEnabled;
-            group.HasForum = forumEnabled;
             PublishRoomRights(group);
-            session.Send(new GroupInfoComposer(groupInfo.Capture(group, session.GetHabbo().Id)));
 
             return Task.CompletedTask;
         }

@@ -1,11 +1,10 @@
+using System.Globalization;
 using System.Collections.Immutable;
 using Plus.Communication.Packets.Outgoing.Groups;
 using Plus.Communication.Packets.Outgoing.Catalog;
 using Plus.Core.Settings;
 using Plus.HabboHotel.Items;
 using Plus.HabboHotel.Rooms;
-using Plus.HabboHotel.Cache;
-using Plus.HabboHotel.Cache.Type;
 using Plus.HabboHotel.GameClients;
 using Plus.Utilities.DependencyInjection;
 
@@ -13,7 +12,10 @@ namespace Plus.HabboHotel.Groups;
 
 public sealed record GroupMembersRequest(int GroupId, int Page, string Search, int RequestType);
 
-public sealed record GroupMemberPresentation(int Role, int Id, string Username, string Look);
+public sealed record GroupMemberPresentation(int Role, int Id, string Username, string Look, string MemberSince = "", int InvitationId = 0)
+{
+    public static string Since(DateTimeOffset? date) => date?.ToString("MMM d, yyyy", CultureInfo.InvariantCulture) ?? "";
+}
 
 public sealed record GroupMembersPresentation(
     int GroupId,
@@ -25,7 +27,11 @@ public sealed record GroupMembersPresentation(
     bool CanManage,
     int Page,
     int RequestType,
-    string Search);
+    string Search)
+{
+    public const int PageSize = 14;
+    public const int Invited = 5;
+}
 
 public sealed record BadgePartPresentation(int EditorId, int CodeId, string AssetOne, string AssetTwo);
 
@@ -46,6 +52,7 @@ public sealed record GroupCreationPresentation(int Price, ImmutableArray<GroupCr
 public interface IGroupPresentationService
 {
     void ShowMembers(GameClient session, GroupMembersRequest request);
+    void ShowGroupList(GameClient session, GroupListRequest request);
     void ShowBadgeEditor(GameClient session);
     void ShowCreationWindow(GameClient session);
     void ShowInfo(GameClient session, int groupId, bool newWindow);
@@ -53,9 +60,10 @@ public interface IGroupPresentationService
     void ShowCatalogFurnitureConfiguration(GameClient session);
 }
 
-public sealed class GroupPresentationService(IGroupManager groups, ICacheManager cache, IRoomDataLoader rooms, ISettingsManager settings, IGroupInfoSnapshotService groupInfo) : IGroupPresentationService
+public sealed class GroupPresentationService(IGroupManager groups, IGroupMemberStore members, IGroupListStore lists, IRoomDataLoader rooms, ISettingsManager settings,
+    IGroupInfoSnapshotService groupInfo, TimeProvider time) : IGroupPresentationService
 {
-    private const int PageSize = 14;
+    private const int MaxQueryLength = 30;
 
     public void ShowCatalogFurnitureConfiguration(GameClient session)
     {
@@ -96,10 +104,7 @@ public sealed class GroupPresentationService(IGroupManager groups, ICacheManager
             return;
         }
 
-        var settings = GroupFurniSettingsSnapshot.Capture(group, itemId, habbo.Id);
-        var info = groupInfo.Capture(group, habbo.Id);
-        session.Send(new GroupFurniSettingsComposer(settings));
-        session.Send(new GroupInfoComposer(info));
+        session.Send(new GroupFurniSettingsComposer(GroupFurniSettingsSnapshot.Capture(group, itemId, habbo.Id)));
     }
 
     public void ShowMembers(GameClient session, GroupMembersRequest request)
@@ -111,31 +116,27 @@ public sealed class GroupPresentationService(IGroupManager groups, ICacheManager
         var actorId = session.GetHabbo().Id;
         var canManage = group.CreatorId == actorId || group.IsAdmin(actorId);
         var requestType = !canManage && request.RequestType >= 2 ? 0 : request.RequestType;
-        var users = ResolveUsers(group, requestType);
+        var filter = Query(request.Search).ToLowerInvariant();
+        var (total, rows) = members.Page(group.Id, group.CreatorId, requestType, filter, Math.Max(0L, (long)request.Page * GroupMembersPresentation.PageSize), GroupMembersPresentation.PageSize);
+        var page = rows.Select(row => new GroupMemberPresentation(row.Rank, row.UserId, row.Username, row.Look,
+            GroupMemberPresentation.Since(row.Since), row.InvitationId)).ToImmutableArray();
+        session.Send(new GroupMembersComposer(new GroupMembersPresentation(group.Id, group.Name, group.RoomId, group.Badge, total, page, canManage,
+            request.Page, requestType, filter)));
+    }
 
-        if (!string.IsNullOrEmpty(request.Search)) {
-            users = users
-                .Where(user => user.Username.StartsWith(request.Search, StringComparison.OrdinalIgnoreCase))
-                .ToList();
+    public void ShowGroupList(GameClient session, GroupListRequest request)
+    {
+        var query = Query(request.Query);
+        var offset = (long)request.ChunkIndex * request.PageSize;
+
+        if (request.ListType is < GroupListRequest.All or > GroupListRequest.New || request.PageSize is < 1 or > 100 || offset is < 0 or > int.MaxValue) {
+            session.Send(new GroupListResultComposer(request, (int)GroupInvitationResult.Invalid, query, GroupListPage.Empty));
+
+            return;
         }
 
-        var total = users.Count;
-        var offset = request.Page <= 0 ? 0L : (long)request.Page * PageSize;
-        var page = offset >= total
-            ? []
-            : users.Skip((int)offset).Take(PageSize).Select(user => CaptureMember(group, user)).ToImmutableArray();
-        var presentation = new GroupMembersPresentation(
-            group.Id,
-            group.Name,
-            group.RoomId,
-            group.Badge,
-            total,
-            page,
-            canManage,
-            request.Page,
-            requestType,
-            request.Search);
-        session.Send(new GroupMembersComposer(presentation));
+        var page = lists.List(session.GetHabbo().Id, request.ListType, query, (int)offset, request.PageSize, time.GetUtcNow());
+        session.Send(new GroupListResultComposer(request, 0, query, page));
     }
 
     public void ShowBadgeEditor(GameClient session)
@@ -161,33 +162,12 @@ public sealed class GroupPresentationService(IGroupManager groups, ICacheManager
             groups.BadgePartIds.ToEditorIds(defaultBadge))));
     }
 
-    private List<CachedUser> ResolveUsers(Group group, int requestType)
+    private static string Query(string text)
     {
-        var ids = requestType switch
-        {
-            0 => group.GetAllMembers,
-            1 => group.GetAdministrators,
-            2 => group.GetRequests,
-            _ => []
-        };
-        var users = new List<CachedUser>();
+        text = text.Trim();
 
-        foreach (var id in ids) {
-            var user = cache.GenerateUser(id);
-
-            if (user != null && !users.Contains(user)) {
-                users.Add(user);
-            }
-        }
-
-        return users;
+        return text.Length > MaxQueryLength ? text[..MaxQueryLength] : text;
     }
-
-    private static GroupMemberPresentation CaptureMember(Group group, CachedUser user) => new(
-        group.CreatorId == user.Id ? 0 : group.IsAdmin(user.Id) ? 1 : group.IsMember(user.Id) ? 2 : 3,
-        user.Id,
-        user.Username,
-        user.Look);
 
     private static BadgePartPresentation CapturePart(GroupBadgeParts part) =>
         new(part.EditorId, part.Id, part.AssetOne, part.AssetTwo);

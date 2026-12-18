@@ -12,7 +12,7 @@ namespace Plus.HabboHotel.Groups.Forums
     public sealed record GroupForumSnapshot(int Id, string Name, string Description, string Badge, int Threads,
         int Messages, int Unread, int LastMessageId, int LastAuthorId, string LastAuthorName, int LastPostSecondsAgo,
         ForumPermissions Permissions, string ReadError, string PostError, string StartError, string ModerateError,
-        bool ChangeSettings, bool Staff);
+        bool ChangeSettings, bool Staff, int Score = 0);
     public sealed record ForumThreadSnapshot(int Id, int AuthorId, string AuthorName, string Title, bool Pinned,
         bool Locked, int CreatedSecondsAgo, int Messages, int Unread, int LastMessageId, int LastAuthorId,
         string LastAuthorName, int LastPostSecondsAgo, byte State, int ModeratorId, string ModeratorName, int ModeratedSecondsAgo);
@@ -21,5 +21,7 @@ namespace Plus.HabboHotel.Groups.Forums
     public sealed record GroupForumsPage(int Kind, int Total, int Start, ImmutableArray<GroupForumSnapshot> Forums);
     public sealed record ForumThreadsPage(int GroupId, int Start, ImmutableArray<ForumThreadSnapshot> Threads);
     public sealed record ForumMessagesPage(int GroupId, int ThreadId, int Start, ImmutableArray<ForumMessageSnapshot> Messages);
+    public sealed record ForumThreadChange(ForumThreadSnapshot Thread, bool WasPinned, bool WasLocked);
+    public sealed record ForumReportTarget(int AuthorId, string AuthorName, string Text, int RoomId);
     public sealed record ForumPostResult(ForumThreadSnapshot Thread, ForumMessageSnapshot Message, bool NewThread);
 }

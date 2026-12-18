@@ -16,18 +16,20 @@ public class GroupMembersComposer(GroupMembersPresentation presentation) : IServ
         packet.WriteInteger(presentation.Total);
         packet.WriteInteger(presentation.Members.Length);
 
-        if (presentation.Total > 0) {
-            foreach (var member in presentation.Members) {
-                packet.WriteInteger(member.Role);
-                packet.WriteInteger(member.Id);
-                packet.WriteString(member.Username);
-                packet.WriteString(member.Look);
-                packet.WriteString(string.Empty);
+        foreach (var member in presentation.Members) {
+            packet.WriteInteger(member.Role);
+            packet.WriteInteger(member.Id);
+            packet.WriteString(member.Username);
+            packet.WriteString(member.Look);
+            packet.WriteString(member.MemberSince);
+
+            if (member.Role == GroupMembersPresentation.Invited) {
+                packet.WriteInteger(member.InvitationId);
             }
         }
 
         packet.WriteBoolean(presentation.CanManage);
-        packet.WriteInteger(14);
+        packet.WriteInteger(GroupMembersPresentation.PageSize);
         packet.WriteInteger(presentation.Page);
         packet.WriteInteger(presentation.RequestType);
         packet.WriteString(presentation.Search);

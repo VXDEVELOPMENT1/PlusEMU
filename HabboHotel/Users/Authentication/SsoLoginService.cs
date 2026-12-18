@@ -17,6 +17,7 @@ using Plus.Core.Settings;
 using Plus.HabboHotel.Achievements;
 using Plus.HabboHotel.Badges;
 using Plus.HabboHotel.Cache;
+using Plus.HabboHotel.Groups;
 using Plus.HabboHotel.GameClients;
 using Plus.HabboHotel.Items.MysteryBoxes;
 using Plus.HabboHotel.Moderation;
@@ -60,6 +61,7 @@ public sealed class SsoLoginService : ISsoLoginService
     private readonly IDailyTaskManager? _dailyTasks;
     private readonly IMysteryBoxService? _mysteryBoxes;
     private readonly IGamePlugins? _plugins;
+    private readonly IGroupInvitationService? _groupInvitations;
 
     public SsoLoginService(IAuthenticator authenticate,
         IBadgeManager badgeManager,
@@ -72,8 +74,10 @@ public sealed class SsoLoginService : ISsoLoginService
         IUserProcessFactory processFactory, IModeratorTicketService tickets, IAvatarEffectService avatarEffects, IRewardTrackManager rewardTracks, ICampaignCalendarService calendars,
         IBuildersClubService? buildersClub = null, IDailyTaskManager? dailyTasks = null,
         IPlannedShutdown? plannedShutdown = null, IHabbiconService? habbicons = null,
-        IHabbiconAchievementService? habbiconAchievements = null, IMysteryBoxService? mysteryBoxes = null, IGamePlugins? plugins = null)
+        IHabbiconAchievementService? habbiconAchievements = null, IMysteryBoxService? mysteryBoxes = null, IGamePlugins? plugins = null,
+        IGroupInvitationService? groupInvitations = null)
     {
+        _groupInvitations = groupInvitations;
         _plugins = plugins;
         _mysteryBoxes = mysteryBoxes;
         _plannedShutdown = plannedShutdown;
@@ -110,6 +114,7 @@ public sealed class SsoLoginService : ISsoLoginService
             session.Send(new NavigatorSettingsComposer(GlobalHomeRoom.For(session.GetHabbo().HomeRoom, _settingsManager)));
             session.Send(new FavouritesComposer(session.GetHabbo().FavoriteRooms));
             session.Send(new FigureSetIdsComposer(session.GetHabbo().Clothing?.GetClothingParts ?? []));
+            _groupInvitations?.SendCount(session);
             session.Send(new UserRightsComposer(UserRightsSnapshot.Capture(session.GetHabbo().Access)));
             _clientAccessLists.Send(session.GetHabbo());
             session.Send(new AvailabilityStatusComposer(_plannedShutdown?.IsPending == true));

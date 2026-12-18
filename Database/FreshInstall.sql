@@ -1264,6 +1264,7 @@ CREATE TABLE `group_forum_messages` (
   UNIQUE KEY `thread_messages` (`thread_id`,`message_index`),
   KEY `author_messages` (`author_id`),
   KEY `group_id` (`group_id`,`thread_id`),
+  KEY `forum_recent` (`group_id`,`created_at`),
   CONSTRAINT `fk_group_forum_messages_author_id` FOREIGN KEY (`author_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
   CONSTRAINT `group_forum_messages_ibfk_1` FOREIGN KEY (`group_id`, `thread_id`) REFERENCES `group_forum_threads` (`group_id`, `id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -1303,6 +1304,25 @@ CREATE TABLE `group_forum_read_markers` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `group_forum_readers`
+--
+
+DROP TABLE IF EXISTS `group_forum_readers`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `group_forum_readers` (
+  `group_id` int(10) unsigned NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `read_at` datetime(6) NOT NULL,
+  PRIMARY KEY (`group_id`,`user_id`),
+  KEY `forum_readers` (`group_id`,`read_at`),
+  KEY `user_id` (`user_id`),
+  CONSTRAINT `fk_group_forum_readers_group_id` FOREIGN KEY (`group_id`) REFERENCES `groups` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_group_forum_readers_user_id` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Table structure for table `group_forum_threads`
 --
 
@@ -1325,7 +1345,7 @@ CREATE TABLE `group_forum_threads` (
   `moderated_at` datetime(6) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `forum_thread_identity` (`group_id`,`id`),
-  KEY `forum_threads` (`group_id`,`pinned`,`updated_at`),
+  KEY `forum_threads` (`group_id`,`pinned`,`last_message_id`),
   KEY `fk_group_forum_threads_author_id` (`author_id`),
   CONSTRAINT `fk_group_forum_threads_author_id` FOREIGN KEY (`author_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
   CONSTRAINT `group_forum_threads_ibfk_1` FOREIGN KEY (`group_id`) REFERENCES `group_forums` (`group_id`) ON DELETE CASCADE
@@ -1342,8 +1362,8 @@ DROP TABLE IF EXISTS `group_forums`;
 CREATE TABLE `group_forums` (
   `group_id` int(10) unsigned NOT NULL,
   `read_permission` tinyint(3) unsigned NOT NULL DEFAULT 0,
-  `post_permission` tinyint(3) unsigned NOT NULL DEFAULT 0,
-  `thread_permission` tinyint(3) unsigned NOT NULL DEFAULT 0,
+  `post_permission` tinyint(3) unsigned NOT NULL DEFAULT 1,
+  `thread_permission` tinyint(3) unsigned NOT NULL DEFAULT 1,
   `moderate_permission` tinyint(3) unsigned NOT NULL DEFAULT 2,
   `message_count` int(11) NOT NULL DEFAULT 0,
   PRIMARY KEY (`group_id`),
@@ -1359,12 +1379,14 @@ DROP TABLE IF EXISTS `group_invitations`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `group_invitations` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
   `group_id` int(11) unsigned NOT NULL,
   `user_id` int(11) NOT NULL,
   `inviter_id` int(11) NOT NULL,
   `room_id` int(10) unsigned NOT NULL DEFAULT 0,
   `created_at` datetime(6) NOT NULL,
-  PRIMARY KEY (`group_id`,`user_id`),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `group_user` (`group_id`,`user_id`),
   KEY `user_id` (`user_id`),
   CONSTRAINT `fk_group_invitations_group_id` FOREIGN KEY (`group_id`) REFERENCES `groups` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_group_invitations_user_id` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
@@ -1383,9 +1405,11 @@ CREATE TABLE `group_memberships` (
   `group_id` int(11) unsigned NOT NULL,
   `user_id` int(11) NOT NULL,
   `rank` tinyint(3) unsigned NOT NULL DEFAULT 0,
+  `joined_at` datetime(6) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `group_user` (`group_id`,`user_id`),
   KEY `userid` (`user_id`),
+  KEY `group_joined_at` (`group_id`,`joined_at`),
   CONSTRAINT `fk_group_memberships_group_id` FOREIGN KEY (`group_id`) REFERENCES `groups` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_group_memberships_user_id` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -3860,6 +3884,7 @@ CREATE TABLE `users_settings` (
   `pets_muted` tinyint(1) NOT NULL DEFAULT 0,
   `bots_muted` tinyint(1) NOT NULL DEFAULT 0,
   `ignore_invites` tinyint(1) NOT NULL DEFAULT 0,
+  `group_invitation_mode` tinyint(1) NOT NULL DEFAULT 0,
   `allow_gifts` tinyint(1) NOT NULL DEFAULT 1,
   `friend_bar_state` tinyint(1) NOT NULL DEFAULT 1,
   `disable_forced_effects` tinyint(1) NOT NULL DEFAULT 0,

@@ -149,7 +149,7 @@ public sealed class RemainingPresentationHandlerTests
 
             return primary ? "primary" : "secondary";
         }
-        var service = new GroupPresentationService(groups, null!, null!, null!, null!);
+        var service = new GroupPresentationService(groups, null!, null!, null!, null!, null!, TimeProvider.System);
         var (client, sent) = HabbiconTestSupport.Client(new Habbo { Id = 1 });
         service.ShowCatalogFurnitureConfiguration(client);
         Assert.Equal(ServerPacketHeader.GroupFurniConfigComposer, Assert.Single(sent).Header);

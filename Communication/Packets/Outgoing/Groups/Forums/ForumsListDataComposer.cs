@@ -15,7 +15,7 @@ namespace Plus.Communication.Packets.Outgoing.Groups.Forums
             packet.WriteInteger(page.Forums.Length);
 
             foreach (var forum in page.Forums) {
-                ForumWire.Forum(packet, forum);
+                ForumWire.Forum(packet, forum with { Description = "" });
             }
         }
     }

@@ -133,7 +133,7 @@ public class GroupPurchaseTests
     }
 
     [Fact]
-    public async Task ExistingRoomGroupDoesNotChargeOrCreate()
+    public async Task ExistingRoomGroupSendsTheEditFailureAndDoesNotChargeOrCreate()
     {
         _room.Group = _group;
         _room.GroupId = _group.Id;
@@ -142,15 +142,17 @@ public class GroupPurchaseTests
 
         Assert.Equal(1000, _client.GetHabbo().Credits);
         Assert.Null(_createdBadge);
-        Assert.Empty(_client.Sent);
+        Assert.Equal(new[] { ServerPacketHeader.GuildEditFailedComposer }, _client.Sent);
     }
 
     [Fact]
-    public async Task NoClubAccessDoesNotChargeOrCreate()
+    public async Task NoClubAccessSendsTheEditFailureAndDoesNotChargeOrCreate()
     {
         _client.GetHabbo().Access = Plus.HabboHotel.Permissions.UserAccess.Empty;
         await _handler.Parse(_client, PurchasePacket(3, 1));
-        AssertUnpurchased();
+        Assert.Equal(1000, _client.GetHabbo().Credits);
+        Assert.Null(_createdBadge);
+        Assert.Equal(new[] { ServerPacketHeader.GuildEditFailedComposer }, _client.Sent);
     }
 
     [Theory]

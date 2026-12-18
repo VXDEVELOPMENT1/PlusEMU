@@ -10,6 +10,7 @@ public interface IGroupMembershipMutationStore
     bool Accept(int groupId, int userId);
     bool Decline(int groupId, int userId);
     bool SetAdmin(int groupId, int userId, bool isAdmin);
+    DateTimeOffset? JoinedAt(int groupId, int userId);
 }
 
 public sealed class GroupMembershipMutationStore(IDatabase database) : IGroupMembershipMutationStore
@@ -20,7 +21,7 @@ public sealed class GroupMembershipMutationStore(IDatabase database) : IGroupMem
         connection.Open();
         using var transaction = connection.BeginTransaction();
         var inserted = connection.Execute(
-            "INSERT INTO group_memberships (user_id, group_id, `rank`) VALUES (@userId, @groupId, 0)",
+            "INSERT INTO group_memberships (user_id, group_id, `rank`, joined_at) VALUES (@userId, @groupId, 0, UTC_TIMESTAMP(6))",
             new { userId, groupId }, transaction);
         var removed = connection.Execute(
             "DELETE FROM group_requests WHERE user_id = @userId AND group_id = @groupId LIMIT 1",
@@ -30,7 +31,6 @@ public sealed class GroupMembershipMutationStore(IDatabase database) : IGroupMem
             return false;
         }
 
-        connection.Execute("DELETE FROM group_invitations WHERE user_id = @userId AND group_id = @groupId", new { userId, groupId }, transaction);
         transaction.Commit();
 
         return true;
@@ -54,6 +54,13 @@ public sealed class GroupMembershipMutationStore(IDatabase database) : IGroupMem
         transaction.Commit();
 
         return true;
+    }
+
+    public DateTimeOffset? JoinedAt(int groupId, int userId)
+    {
+        using var connection = database.Connection();
+
+        return connection.ExecuteScalar<DateTimeOffset?>("SELECT joined_at FROM group_memberships WHERE group_id = @groupId AND user_id = @userId", new { groupId, userId });
     }
 
     public bool Decline(int groupId, int userId)

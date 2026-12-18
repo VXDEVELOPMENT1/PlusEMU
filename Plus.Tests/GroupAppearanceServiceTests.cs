@@ -46,7 +46,6 @@ public sealed class GroupAppearanceServiceTests
         var service = new GroupAppearanceService(
             Proxy<IGroupManager>((method, args) => { order.Add("lookup"); args[1] = null; return false; }),
             new RecordingFilter(value => { order.Add("filter:" + value); return "filtered-" + value; }),
-            Proxy<IGroupInfoSnapshotService>((method, _) => throw new NotSupportedException(method)),
             new RecordingStore());
         var (client, sent) = Client(7);
 
@@ -54,6 +53,22 @@ public sealed class GroupAppearanceServiceTests
 
         Assert.Equal(["filter:name", "filter:description", "lookup"], order);
         Assert.Empty(sent);
+    }
+
+    [Fact]
+    public async Task ABlankNameSendsTheInvalidNameFailureAndWritesNothing()
+    {
+        var group = Group();
+        var store = new RecordingStore();
+        var (owner, sent) = Client(7);
+
+        await Service(group, store).UpdateIdentity(owner, new(group.Id, "  ", "description"));
+
+        Assert.Equal(0, store.Writes);
+        Assert.Equal("Crew", group.Name);
+        var (header, payload) = Assert.Single(sent);
+        Assert.Equal(ServerPacketHeader.GuildEditFailedComposer, header);
+        Assert.Equal(new byte[] { 0, 0, 0, 1 }, payload);
     }
 
     [Fact]
@@ -93,37 +108,32 @@ public sealed class GroupAppearanceServiceTests
             Assert.Equal(4, group.Colour2);
             Assert.Empty(sent);
         });
-        var snapshots = new RecordingGroupInfo();
-        var service = Service(group, store, snapshots);
+        var service = Service(group, store);
 
         await service.UpdateColours(owner, new(group.Id, 20, 21));
 
         Assert.Equal(20, group.Colour1);
         Assert.Equal(21, group.Colour2);
         Assert.Equal((20, 21), store.Colours);
-        Assert.Equal((20, 21), snapshots.Colours);
-        Assert.Equal(ServerPacketHeader.GroupInfoComposer, sent[0].Header);
+        Assert.DoesNotContain(sent, packet => packet.Header == ServerPacketHeader.GroupInfoComposer);
         var updates = sent.Where(packet => packet.Header == ServerPacketHeader.ObjectUpdateComposer).ToArray();
         Assert.Equal(new uint[] { 10, 11 }, updates.Select(packet => BinaryPrimitives.ReadUInt32BigEndian(packet.Payload)).Order().ToArray());
     }
 
     [Fact]
-    public async Task BadgeUsesBoundedTripletsAndPublishesPreparedGroupInfo()
+    public async Task BadgeUsesBoundedTripletsAndSendsNoAnswer()
     {
         var group = Group();
         var store = new RecordingStore();
-        var snapshots = new RecordingGroupInfo();
         var (owner, sent) = Client(7);
-        var service = Service(group, store, snapshots);
+        var service = Service(group, store);
 
         await service.UpdateBadge(owner, group.Id, [new(1, 1, 4), new(22, 2, 4)]);
         await service.UpdateBadge(owner, group.Id, ImmutableArray<GroupBadgePartRequest>.Empty);
 
         Assert.Equal("b01014s02024", group.Badge);
         Assert.Equal("b01014s02024", store.Badge);
-        Assert.Equal(group.Badge, snapshots.Last!.Badge);
-        Assert.Single(sent);
-        Assert.Equal(ServerPacketHeader.GroupInfoComposer, sent[0].Header);
+        Assert.Empty(sent);
     }
 
     [Fact]
@@ -131,7 +141,7 @@ public sealed class GroupAppearanceServiceTests
     {
         var group = Group();
         var (owner, _) = Client(7);
-        var service = Service(group, new RecordingStore(), new RecordingGroupInfo());
+        var service = Service(group, new RecordingStore());
 
         await service.UpdateBadge(owner, group.Id, [new(65, 2, 0), new(122, 3, 0), new(173, 4, 1), new(209, 5, 2), new(211, 6, 3)]);
         Assert.Equal("b21020t04030s68041t41052t58063", group.Badge);
@@ -189,7 +199,7 @@ public sealed class GroupAppearanceServiceTests
         }
     }
 
-    private static GroupAppearanceService Service(Group group, RecordingStore store, RecordingGroupInfo? info = null) => new(
+    private static GroupAppearanceService Service(Group group, RecordingStore store) => new(
         Proxy<IGroupManager>((method, args) =>
         {
             if (method == "get_BadgePartIds") {
@@ -201,7 +211,6 @@ public sealed class GroupAppearanceServiceTests
             return true;
         }),
         new RecordingFilter(value => value),
-        info ?? new RecordingGroupInfo(),
         store);
 
     private static Group Group() => new(9, "Crew", "description", "b05114s06114", 42, 7,
@@ -319,19 +328,6 @@ public sealed class GroupAppearanceServiceTests
             Colours = (mainColour, secondaryColour);
 
             return Succeeds;
-        }
-    }
-
-    private sealed class RecordingGroupInfo : IGroupInfoSnapshotService
-    {
-        public GroupInfoSnapshot? Last { get; private set; }
-        public (int Main, int Secondary)? Colours { get; private set; }
-        public GroupInfoSnapshot Capture(Group group, int viewerId)
-        {
-            Colours = (group.Colour1, group.Colour2);
-
-            return Last = new(group.Id, group.Type, group.Name, group.Description, group.Badge, group.RoomId,
-                "Room", group.MemberCount, "1-1-1970", "Owner", true, false, true, false, 0, true, false);
         }
     }
 

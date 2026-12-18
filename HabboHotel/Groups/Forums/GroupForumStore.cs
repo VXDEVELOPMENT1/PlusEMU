@@ -10,9 +10,9 @@ namespace Plus.HabboHotel.Groups.Forums
         private const string Member = "EXISTS(SELECT 1 FROM group_memberships gm WHERE gm.group_id=g.id AND gm.user_id=@userId)";
         private const string Admin = "EXISTS(SELECT 1 FROM group_memberships gm WHERE gm.group_id=g.id AND gm.user_id=@userId AND gm.`rank`<>'0')";
         private const string Readable = "(@staff OR g.owner_id=@userId OR COALESCE(f.read_permission,0)=0 OR COALESCE(f.read_permission,0)=1 AND " + Member + " OR COALESCE(f.read_permission,0)=2 AND " + Admin + ")";
-        private const string ForumColumns = "g.id,g.name,g.`desc` AS Description,g.badge,g.owner_id AS OwnerId," +
-            "COALESCE(f.read_permission,0) AS ReadPermission,COALESCE(f.post_permission,0) AS PostPermission," +
-            "COALESCE(f.thread_permission,0) AS ThreadPermission,COALESCE(f.moderate_permission,2) AS ModeratePermission," +
+        private const string ForumColumns = "g.id,g.name,g.`desc` AS Description,g.badge,g.owner_id AS OwnerId,g.room_id AS RoomId," +
+            "COALESCE(f.read_permission,0) AS ReadPermission,COALESCE(f.post_permission,1) AS PostPermission," +
+            "COALESCE(f.thread_permission,1) AS ThreadPermission,COALESCE(f.moderate_permission,2) AS ModeratePermission," +
             "COALESCE(f.message_count,0) AS Messages,COALESCE(r.last_message_id,0) AS LastRead," +
             "(SELECT COUNT(*) FROM group_forum_threads t WHERE t.group_id=g.id) AS Threads," +
             "m.author_id AS LastAuthorId,COALESCE(u.username,'') AS LastAuthorName,m.created_at AS LastPostedAt," + Member + " AS Member," + Admin + " AS Admin";
@@ -45,20 +45,37 @@ namespace Plus.HabboHotel.Groups.Forums
             using var connection = database.Connection();
             connection.Open();
             using var transaction = connection.BeginTransaction();
-            var where = " WHERE g.forum_enabled=TRUE AND " + Readable + (kind == 2 ? " AND (g.owner_id=@userId OR " + Member + ")" : "");
-            var args = new { userId = viewer.UserId, staff = viewer.Staff, start, count };
+            var score = kind switch
+            {
+                0 => "(SELECT COUNT(*) FROM group_forum_messages p WHERE p.group_id=g.id AND p.created_at>=@since)",
+                1 => "(SELECT COUNT(*) FROM group_forum_readers fr WHERE fr.group_id=g.id AND fr.read_at>=@since)",
+                _ => "0"
+            };
+            var where = " WHERE g.forum_enabled=TRUE AND " + (kind == 2
+                ? Readable + " AND (g.owner_id=@userId OR " + Member + ")"
+                : "COALESCE(f.read_permission,0)=0 AND " + score + ">0");
+            var args = new { userId = viewer.UserId, staff = viewer.Staff, start, count, since = now.AddDays(-7).UtcDateTime };
             var total = connection.ExecuteScalar<int>("SELECT COUNT(*)" + ForumFrom + where, args, transaction);
-            var order = kind == 1 ? "COALESCE(f.message_count,0) DESC,m.created_at DESC,g.id" : "m.created_at DESC,g.id";
-            var rows = connection.Query<ForumRow>("SELECT " + ForumColumns + ForumFrom + where + " ORDER BY " + order + " LIMIT @count OFFSET @start", args, transaction);
+            var order = kind == 2 ? "m.created_at DESC,g.id" : "Score DESC,g.id";
+            var rows = connection.Query<ForumRow>("SELECT " + ForumColumns + "," + score + " AS Score" + ForumFrom + where + " ORDER BY " + order + " LIMIT @count OFFSET @start", args, transaction);
 
-            return new(kind, total, start, rows.Select(row => Summary(row, viewer, now)).ToImmutableArray());
+            return new(kind, total, start, rows.Select(row => Summary(row, viewer, now) with { Score = row.Score }).ToImmutableArray());
         }
 
         public ForumThreadsPage? Threads(ForumViewer viewer, int groupId, int start, int count, DateTimeOffset now) => WithForum(viewer, groupId, false,
-            (connection, transaction, forum) => !Can(forum, viewer, forum.ReadPermission) || start < 0 || count is < 1 or > 50 ? null :
-                new ForumThreadsPage(groupId, start, connection.Query<ThreadRow>("SELECT " + ThreadColumns + ThreadFrom +
-                    " WHERE t.group_id=@groupId ORDER BY t.pinned DESC,t.updated_at DESC,t.id DESC LIMIT @count OFFSET @start",
-                    new { groupId, lastRead = forum.LastRead, start, count }, transaction).Select(row => Thread(row, forum, viewer, now)).ToImmutableArray()));
+            (connection, transaction, forum) =>
+            {
+                if (!Can(forum, viewer, forum.ReadPermission) || start < 0 || count is < 1 or > 50) {
+                    return null;
+                }
+
+                connection.Execute("INSERT INTO group_forum_readers(group_id,user_id,read_at) VALUES(@groupId,@userId,@now) ON DUPLICATE KEY UPDATE read_at=@now",
+                    new { groupId, userId = viewer.UserId, now = now.UtcDateTime }, transaction);
+
+                return new ForumThreadsPage(groupId, start, connection.Query<ThreadRow>("SELECT " + ThreadColumns + ThreadFrom +
+                    " WHERE t.group_id=@groupId ORDER BY t.pinned DESC,t.last_message_id DESC,t.id DESC LIMIT @count OFFSET @start",
+                    new { groupId, lastRead = forum.LastRead, start, count }, transaction).Select(row => Thread(row, forum, viewer, now)).ToImmutableArray());
+            });
 
         public ForumThreadSnapshot? Thread(ForumViewer viewer, int groupId, int threadId, DateTimeOffset now) => WithForum(viewer, groupId, false,
             (connection, transaction, forum) => Can(forum, viewer, forum.ReadPermission) && ReadThread(connection, transaction, forum, threadId) is { } row
@@ -138,7 +155,7 @@ namespace Plus.HabboHotel.Groups.Forums
                 return Summary(forum, viewer, now);
             });
 
-        public ForumThreadSnapshot? UpdateThread(ForumViewer viewer, int groupId, int threadId, bool pinned, bool locked, DateTimeOffset now) => WithForum(viewer, groupId, true,
+        public ForumThreadChange? UpdateThread(ForumViewer viewer, int groupId, int threadId, bool pinned, bool locked, DateTimeOffset now) => WithForum(viewer, groupId, true,
             (connection, transaction, forum) =>
             {
                 var row = ReadThread(connection, transaction, forum, threadId);
@@ -148,10 +165,11 @@ namespace Plus.HabboHotel.Groups.Forums
                 }
 
                 connection.Execute("UPDATE group_forum_threads SET pinned=@pinned,locked=@locked WHERE group_id=@groupId AND id=@threadId", new { groupId, threadId, pinned, locked }, transaction);
+                var (wasPinned, wasLocked) = (row.Pinned, row.Locked);
                 row.Pinned = pinned;
                 row.Locked = locked;
 
-                return Thread(row, forum, viewer, now);
+                return new ForumThreadChange(Thread(row, forum, viewer, now), wasPinned, wasLocked);
             });
 
         public ForumThreadSnapshot? ModerateThread(ForumViewer viewer, int groupId, int threadId, int state, DateTimeOffset now) => WithForum(viewer, groupId, true,
@@ -216,6 +234,21 @@ namespace Plus.HabboHotel.Groups.Forums
                 " AND (g.owner_id=@userId OR " + Member + ") AND COALESCE(f.message_count,0)>COALESCE(r.last_message_id,0)", new { userId = viewer.UserId, staff = viewer.Staff });
         }
 
+        public ForumReportTarget? ReportTarget(ForumViewer viewer, int groupId, int threadId, int messageId) => WithForum(viewer, groupId, false,
+            (connection, transaction, forum) =>
+            {
+                if (!Can(forum, viewer, forum.ReadPermission) || ReadThread(connection, transaction, forum, threadId) is not { } thread || !Visible(thread.State, forum, viewer)) {
+                    return null;
+                }
+
+                if (messageId == 0) {
+                    return new ForumReportTarget(thread.AuthorId, thread.AuthorName, thread.Title, forum.RoomId);
+                }
+
+                return ReadMessage(connection, transaction, groupId, threadId, messageId) is { } message && Visible(message.State, forum, viewer)
+                    ? new ForumReportTarget(message.AuthorId, message.AuthorName, message.Body, forum.RoomId) : null;
+            });
+
         public bool Enable(int groupId)
         {
             using var connection = database.Connection();
@@ -259,7 +292,7 @@ namespace Plus.HabboHotel.Groups.Forums
 
             var result = operation(connection, transaction, forum);
 
-            if (write && result != null) {
+            if (result != null) {
                 transaction.Commit();
             }
 
@@ -296,6 +329,7 @@ namespace Plus.HabboHotel.Groups.Forums
         {
             public uint Id { get; set; }
             public uint OwnerId { get; set; }
+            public int RoomId { get; set; }
             public string Name { get; set; } = "";
             public string Description { get; set; } = "";
             public string Badge { get; set; } = "";
@@ -311,6 +345,7 @@ namespace Plus.HabboHotel.Groups.Forums
             public DateTimeOffset? LastPostedAt { get; set; }
             public bool Member { get; set; }
             public bool Admin { get; set; }
+            public int Score { get; set; }
         }
         private sealed class ThreadRow
         {

@@ -91,11 +91,12 @@ public partial class PlacedFurniRoomTests
 
         Say(hotel.Visitor, "go");
 
-        var invitation = Assert.Single(hotel.VisitorClient.Packets, packet => packet.Header == ServerPacketHeader.GroupInvitationComposer);
-        var reader = new GroupWireReader(invitation.Body);
-        Assert.Equal((OwnGroup, "Crew", "b01014s02024", (int)RoomId), (reader.Int(), reader.String(), reader.String(), reader.Int()));
+        var invitation = Assert.Single(hotel.VisitorClient.Packets, packet => packet.Header == ServerPacketHeader.GroupInvitationChangedComposer);
         var stored = Assert.Single(hotel.Invitations.Values);
-        Assert.Equal((OwnGroup, 8, 7, RoomId), (stored.GroupId, stored.UserId, stored.InviterId, stored.RoomId));
+        Assert.Equal((OwnGroup, 8, 0, RoomId), (stored.GroupId, stored.UserId, stored.InviterId, stored.RoomId));
+        var reader = new GroupWireReader(invitation.Body);
+        Assert.Equal((0, stored.Id, OwnGroup, 1, (int)RoomId), (reader.Int(), reader.Int(), reader.Int(), reader.Int(), reader.Int()));
+        Assert.Equal((OwnGroup, "Crew"), (reader.Int(), reader.String()));
     }
 
     [Fact]
@@ -110,7 +111,7 @@ public partial class PlacedFurniRoomTests
         Assert.Equal("saved", await SaveGroupEffectOn(GroupBoxId, "wf_act_invite_to_group", 0, 1));
         Say(hotel.Visitor, "go");
 
-        Assert.DoesNotContain(hotel.VisitorClient.Packets, packet => packet.Header == ServerPacketHeader.GroupInvitationComposer);
+        Assert.DoesNotContain(hotel.VisitorClient.Packets, packet => packet.Header == ServerPacketHeader.GroupInvitationChangedComposer);
         Assert.Empty(hotel.Invitations);
     }
 
@@ -121,7 +122,7 @@ public partial class PlacedFurniRoomTests
     {
         var hotel = GroupHotel();
         hotel.Groups[OwnGroup].PublishJoin(8);
-        hotel.Invitations[(OwnGroup, 8)] = new(OwnGroup, 8, 7, RoomId, DateTimeOffset.UnixEpoch);
+        hotel.Invitations[(OwnGroup, 8)] = new(1, OwnGroup, 8, 7, RoomId, DateTimeOffset.UnixEpoch);
         await SaveGroupEffect("wf_act_remove_from_group", OwnGroup, cancel);
 
         Say(hotel.Visitor, "go");
@@ -136,7 +137,7 @@ public partial class PlacedFurniRoomTests
     public async Task RemoveFromGroupNeverRemovesTheOwnerButStillCancelsAnInvitationOfANonMember()
     {
         var hotel = GroupHotel();
-        hotel.Invitations[(OwnGroup, 8)] = new(OwnGroup, 8, 7, RoomId, DateTimeOffset.UnixEpoch);
+        hotel.Invitations[(OwnGroup, 8)] = new(1, OwnGroup, 8, 7, RoomId, DateTimeOffset.UnixEpoch);
         await SaveGroupEffect("wf_act_remove_from_group", OwnGroup);
 
         Say(hotel.Owner, "go");
@@ -180,8 +181,8 @@ public partial class PlacedFurniRoomTests
 
         hotel.Groups[OwnGroup].DeleteMember(8);
         hotel.VisitorClient.Packets.Clear();
-        hotel.Invitations[(OwnGroup, 8)] = new(OwnGroup, 8, 7, RoomId, DateTimeOffset.UnixEpoch);
-        await new GroupInvitationReplyEvent(hotel.InvitationService).Parse(hotel.VisitorClient, ClientPacket(OwnGroup, 0));
+        hotel.Invitations[(OwnGroup, 8)] = new(1, OwnGroup, 8, 7, RoomId, DateTimeOffset.UnixEpoch);
+        await new RespondToGroupInvitationEvent(hotel.InvitationService).Parse(hotel.VisitorClient, ClientPacket(1, 0));
         RunGroupCycle();
         Assert.True(hotel.Groups[OwnGroup].IsMember(8));
         Assert.Single(GroupMessages(hotel.VisitorClient), "changed");
@@ -327,7 +328,7 @@ public partial class PlacedFurniRoomTests
             Participation = new GroupParticipationService(manager, snapshots, clients, new GroupWiredJoinStore(), gate, store, events);
             Mutation = new GroupMembershipMutationService(manager, rooms,
                 Proxy<IGroupMemberIdentityLookup>((_, args) => new GroupMemberIdentity((int)args[0]!, "guest", "hr-1")),
-                Proxy<IGroupMembershipMutationStore>((_, _) => true), events);
+                Proxy<IGroupMembershipMutationStore>((method, _) => method == nameof(IGroupMembershipMutationStore.JoinedAt) ? null : true), events);
             Removal = new GroupRemovalService(manager, rooms, Proxy<ISettingsManager>((_, _) => "0"), clients, snapshots,
                 Proxy<IGroupRemovalStore>((method, args) =>
                 {
@@ -337,7 +338,7 @@ public partial class PlacedFurniRoomTests
 
                     return true;
                 }), gate, events);
-            InvitationService = new GroupInvitationService(store, Participation, clients, TimeProvider.System);
+            InvitationService = new GroupInvitationService(store, Participation, manager, clients, TimeProvider.System);
             Wired = new WiredGroupMembership(manager, InvitationService, Removal);
         }
 
@@ -366,11 +367,30 @@ public partial class PlacedFurniRoomTests
 
     private sealed class GroupWiredInvitationStore(Dictionary<(int GroupId, int UserId), GroupInvitation> rows) : IGroupInvitationStore
     {
-        public void Save(GroupInvitation invitation) => rows[(invitation.GroupId, invitation.UserId)] = invitation;
+        public int? Save(int groupId, int userId, int inviterId, uint roomId, DateTimeOffset createdAt)
+        {
+            var id = rows.Count + 1;
+
+            return rows.TryAdd((groupId, userId), new(id, groupId, userId, inviterId, roomId, createdAt)) ? id : null;
+        }
+
+        public GroupInvitation? Find(int invitationId) => rows.Values.FirstOrDefault(invitation => invitation.Id == invitationId);
 
         public GroupInvitation? Find(int groupId, int userId) => rows.GetValueOrDefault((groupId, userId));
 
-        public bool Delete(int groupId, int userId) => rows.Remove((groupId, userId));
+        public IReadOnlyList<GroupInvitation> ForGroup(int groupId) => throw new NotSupportedException();
+
+        public bool Delete(int invitationId) => Find(invitationId) is { } invitation && rows.Remove((invitation.GroupId, invitation.UserId));
+
+        public void DeleteAll(int userId) => throw new NotSupportedException();
+
+        public int Count(int userId) => rows.Values.Count(invitation => invitation.UserId == userId);
+
+        public GroupInvitee Invitee(int userId, int inviterId) => throw new NotSupportedException();
+
+        public int Mode(int userId) => throw new NotSupportedException();
+
+        public bool SaveMode(int userId, int mode) => throw new NotSupportedException();
 
         public GroupJoinOutcome Accept(int userId, int groupId, int membershipLimit) =>
             rows.Remove((groupId, userId)) ? GroupJoinOutcome.Inserted : GroupJoinOutcome.Refused;

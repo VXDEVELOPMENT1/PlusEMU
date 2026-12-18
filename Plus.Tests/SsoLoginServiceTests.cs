@@ -7,6 +7,7 @@ using Plus.Communication.Packets;
 using Plus.Communication.Packets.Incoming;
 using Plus.Communication.Packets.Incoming.Handshake;
 using Plus.Communication.Packets.Outgoing;
+using Plus.Communication.Packets.Outgoing.Groups;
 using Plus.Core;
 using Plus.Core.FigureData;
 using Plus.Core.Language;
@@ -17,6 +18,7 @@ using Plus.HabboHotel.Achievements;
 using Plus.HabboHotel.Badges;
 using Plus.HabboHotel.Cache;
 using Plus.HabboHotel.GameClients;
+using Plus.HabboHotel.Groups;
 using Plus.HabboHotel.Moderation;
 using Plus.HabboHotel.Permissions;
 using Plus.HabboHotel.Quests;
@@ -246,6 +248,29 @@ public class SsoLoginServiceTests
     }
 
     [Fact]
+    public async Task LoginSendsThePendingGroupInvitationCountBeforeTheUserRightsEvenWhenItIsZero()
+    {
+        var invitations = Proxy<IGroupInvitationService>((method, args) =>
+        {
+            Assert.Equal(nameof(IGroupInvitationService.SendCount), method);
+            ((GameClient)args[0]!).Send(new GroupInvitationCountComposer(0));
+
+            return null;
+        });
+        using var world = new LoginWorld(Task.CompletedTask, groupInvitations: invitations);
+
+        try {
+            await world.Service.Login(world.Client, "valid");
+        }
+        finally {
+            ProcessOf(world.Habbo)?.Dispose();
+        }
+
+        var headers = world.Sent.Select(packet => packet.Header).ToList();
+        Assert.Equal(headers.IndexOf(ServerPacketHeader.UserRightsComposer) - 1, headers.IndexOf(ServerPacketHeader.GroupInvitationCountComposer));
+    }
+
+    [Fact]
     public async Task LoginSendsNoMysteryBoxColoursWithoutABoxOrAKey()
     {
         using var world = new LoginWorld(Task.CompletedTask, mysteryBoxes: new MysteryBoxService(new TestMysteryBoxStore()));
@@ -302,7 +327,8 @@ public class SsoLoginServiceTests
         public SsoLoginService Service { get; }
 
         public LoginWorld(Task rewards, IPlannedShutdown? plannedShutdown = null, IHabbiconService? habbicons = null,
-            IHabbiconAchievementService? habbiconAchievements = null, IMysteryBoxService? mysteryBoxes = null, IGamePlugins? plugins = null)
+            IHabbiconAchievementService? habbiconAchievements = null, IMysteryBoxService? mysteryBoxes = null, IGamePlugins? plugins = null,
+            IGroupInvitationService? groupInvitations = null)
         {
             var calls = Calls;
             var habbo = Habbo = new Habbo
@@ -336,7 +362,8 @@ public class SsoLoginServiceTests
                 Proxy<IAvatarEffectService>((_, _) => ImmutableArray<AvatarEffectEntry>.Empty),
                 Proxy<IRewardTrackManager>((_, _) => { calls.Add("tracks"); return null; }),
                 Proxy<ICampaignCalendarService>((_, _) => { calls.Add("calendar"); return null; }),
-                plannedShutdown: plannedShutdown, habbicons: habbicons, habbiconAchievements: habbiconAchievements, mysteryBoxes: mysteryBoxes, plugins: plugins);
+                plannedShutdown: plannedShutdown, habbicons: habbicons, habbiconAchievements: habbiconAchievements, mysteryBoxes: mysteryBoxes, plugins: plugins,
+                groupInvitations: groupInvitations);
         }
 
         public void Dispose() => _lifecycle.Dispose();

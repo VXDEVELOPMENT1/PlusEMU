@@ -156,7 +156,7 @@ public class GroupManager : IGroupManager, IStartable
         var createdAt = _clock.GetUtcNow();
         connection.Execute("INSERT INTO `groups` (`name`,`desc`,badge,owner_id,created,room_id,state,colour1,colour2,admindeco) VALUES (@name,@description,@badge,@ownerId,@createdAt,@roomId,'0',@colour1,@colour2,0)", new { name, description, badge, ownerId = player.Id, createdAt = createdAt.UtcDateTime, roomId, colour1, colour2 }, transaction);
         var id = connection.ExecuteScalar<int>("SELECT LAST_INSERT_ID()", transaction: transaction);
-        connection.Execute("INSERT INTO group_memberships (user_id,group_id,`rank`) VALUES (@userId,@id,1)", new { userId = player.Id, id }, transaction);
+        connection.Execute("INSERT INTO group_memberships (user_id,group_id,`rank`,joined_at) VALUES (@userId,@id,1,@createdAt)", new { userId = player.Id, id, createdAt = createdAt.UtcDateTime }, transaction);
         var updated = connection.Execute(
             "UPDATE rooms SET group_id=@id WHERE id=@roomId AND owner=@ownerId AND group_id=0 LIMIT 1",
             new { id, roomId, ownerId = player.Id }, transaction);

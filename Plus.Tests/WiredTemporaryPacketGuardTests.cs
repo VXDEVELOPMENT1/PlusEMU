@@ -85,7 +85,7 @@ public class WiredTemporaryPacketGuardTests
             : parameter.ParameterType == typeof(IRoomItemPickupService)
                 ? new RoomItemPickupService(null!, null!, new RoomItemPickupStore(database))
             : parameter.ParameterType == typeof(IGroupPresentationService)
-                ? new GroupPresentationService(null!, null!, null!, null!, null!)
+                ? new GroupPresentationService(null!, null!, null!, null!, null!, null!, TimeProvider.System)
             : parameter.ParameterType == typeof(IFurnitureUseService)
                 ? new FurnitureUseService(new FurnitureUseStore(database), null!)
                 : parameter.ParameterType == typeof(IGiftOpeningService)

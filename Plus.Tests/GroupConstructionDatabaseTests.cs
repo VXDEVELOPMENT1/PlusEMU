@@ -29,7 +29,7 @@ public sealed class GroupConstructionDatabaseTests
                     colour2 INT NOT NULL, admindeco INT NOT NULL DEFAULT 0, forum_enabled BOOL NOT NULL DEFAULT FALSE);
                 CREATE TABLE group_memberships (
                     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, group_id INT UNSIGNED NOT NULL,
-                    user_id INT UNSIGNED NOT NULL, `rank` BOOL NOT NULL DEFAULT FALSE);
+                    user_id INT UNSIGNED NOT NULL, `rank` BOOL NOT NULL DEFAULT FALSE, joined_at DATETIME(6) NULL);
                 CREATE TABLE group_requests (group_id INT UNSIGNED NOT NULL, user_id INT UNSIGNED NOT NULL);
                 CREATE TABLE rooms (id INT UNSIGNED PRIMARY KEY, owner INT UNSIGNED NOT NULL, group_id INT NOT NULL DEFAULT 0);
                 INSERT INTO `groups` VALUES

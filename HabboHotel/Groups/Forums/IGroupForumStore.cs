@@ -12,11 +12,13 @@ namespace Plus.HabboHotel.Groups.Forums
         ForumMessagesPage? Messages(ForumViewer viewer, int groupId, int threadId, int start, int count, DateTimeOffset now);
         ForumPostResult? Post(ForumViewer viewer, int groupId, int threadId, string title, string body, DateTimeOffset now);
         GroupForumSnapshot? Settings(ForumViewer viewer, int groupId, ForumPermissions permissions, DateTimeOffset now);
-        ForumThreadSnapshot? UpdateThread(ForumViewer viewer, int groupId, int threadId, bool pinned, bool locked, DateTimeOffset now);
+        ForumThreadChange? UpdateThread(ForumViewer viewer, int groupId, int threadId, bool pinned, bool locked, DateTimeOffset now);
         ForumThreadSnapshot? ModerateThread(ForumViewer viewer, int groupId, int threadId, int state, DateTimeOffset now);
         ForumMessageSnapshot? ModerateMessage(ForumViewer viewer, int groupId, int threadId, int messageId, int state, DateTimeOffset now);
         void MarkRead(ForumViewer viewer, IReadOnlyList<ForumReadMarker> markers);
         int Unread(ForumViewer viewer);
+        /// <summary>The author and text of a thread (messageId 0) or message the viewer can read.</summary>
+        ForumReportTarget? ReportTarget(ForumViewer viewer, int groupId, int threadId, int messageId);
         /// <summary>Turns a group's forum on; false when it was on already.</summary>
         bool Enable(int groupId);
     }

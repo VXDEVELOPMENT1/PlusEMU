@@ -5,7 +5,6 @@ using Plus.Communication.Packets.Incoming.Groups;
 using Plus.Communication.Packets.Incoming.Rooms.Furni;
 using Plus.Communication.Packets.Outgoing;
 using Plus.Core.Settings;
-using Plus.HabboHotel.Cache;
 using Plus.HabboHotel.GameClients;
 using Plus.HabboHotel.Groups;
 using Plus.HabboHotel.Items;
@@ -46,7 +45,7 @@ public sealed class GroupDetailPresentationTests
         var service = Service(Group());
         service.ShowInfo(client, 9, newWindow);
         Assert.Equal(ServerPacketHeader.GroupInfoComposer, Assert.Single(sent).Header);
-        Assert.Equal(newWindow ? 1 : 0, sent[0].Payload[^7]);
+        Assert.Equal(newWindow ? 1 : 0, sent[0].Payload[^12]);
         Service(null).ShowInfo(client, 100, newWindow);
         Assert.Single(sent);
     }
@@ -78,7 +77,7 @@ public sealed class GroupDetailPresentationTests
         Service(Group()).ShowFurnitureSettings(client, item.Id, 9);
 
         if (allowed) {
-            Assert.Equal(new[] { ServerPacketHeader.GroupFurniSettingsComposer, ServerPacketHeader.GroupInfoComposer }, sent.Select(p => p.Header));
+            Assert.Equal(new[] { ServerPacketHeader.GroupFurniSettingsComposer }, sent.Select(p => p.Header));
         }
         else {
             Assert.Empty(sent);
@@ -107,10 +106,12 @@ public sealed class GroupDetailPresentationTests
 
     private static GroupPresentationService Service(Group? group) => new(
         CatalogSnapshotTestSupport.Proxy<IGroupManager>((_, args) => { args[1] = group; return group != null; }),
-        CatalogSnapshotTestSupport.Proxy<ICacheManager>((_, _) => throw new NotSupportedException()),
+        CatalogSnapshotTestSupport.Proxy<IGroupMemberStore>((_, _) => throw new NotSupportedException()),
+        CatalogSnapshotTestSupport.Proxy<IGroupListStore>((_, _) => throw new NotSupportedException()),
         CatalogSnapshotTestSupport.Proxy<IRoomDataLoader>((_, _) => throw new NotSupportedException()),
         CatalogSnapshotTestSupport.Proxy<ISettingsManager>((_, _) => throw new NotSupportedException()),
         CatalogSnapshotTestSupport.Proxy<IGroupInfoSnapshotService>((_, _) => new GroupInfoSnapshot(
             group!.Id, group.Type, group.Name, group.Description, group.Badge, group.RoomId, "HQ", 0,
-            "1-1-1970", "Owner", true, false, false, false, 0, true, false)));
+            "1-1-1970", "Owner", true, false, false, false, 0, true, false)),
+        TimeProvider.System);
 }

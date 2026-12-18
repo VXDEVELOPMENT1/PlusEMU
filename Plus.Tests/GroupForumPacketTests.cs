@@ -8,6 +8,7 @@ using Plus.Communication.Packets.Incoming.Groups.Forums;
 using Plus.Communication.Packets.Outgoing;
 using Plus.Communication.Packets.Outgoing.Groups.Forums;
 using Plus.HabboHotel.Groups.Forums;
+using Plus.HabboHotel.Moderation;
 using Plus.HabboHotel.Permissions;
 using Plus.HabboHotel.Rooms.Chat.Filter;
 using Plus.HabboHotel.Users;
@@ -31,7 +32,7 @@ namespace Plus.Tests
         public void EveryForumResponseMatchesTheOfficialParserFieldOrder()
         {
             Check(new ForumDataComposer(Forum), [.. ForumFields, 1, 1, 2, 2, "read", "post", "start", "moderate", "", true, false]);
-            Check(new ForumsListDataComposer(new(2, 8, 3, [Forum])), [2, 8, 3, 1, .. ForumFields]);
+            Check(new ForumsListDataComposer(new(2, 8, 3, [Forum with { Score = 4 }])), [2, 8, 3, 1, 10, "Forum", "", "badge", 3, 4, .. ForumFields[6..]]);
             Check(new ThreadsListDataComposer(new(10, 2, [Thread])), [10, 2, 1, .. ThreadFields]);
             Check(new ThreadDataComposer(new(10, 20, 3, [Message])), [10, 20, 3, 1, .. MessageFields]);
             Check(new ThreadCreatedComposer(10, Thread), [10, .. ThreadFields]);
@@ -109,7 +110,7 @@ namespace Plus.Tests
 
                 return new ForumPostResult(Thread, Message, true);
             });
-            var service = new GroupForumService(store, new FixedClock(), filter, NullLogger<GroupForumService>.Instance);
+            var service = new GroupForumService(store, new FixedClock(), filter, null!, NullLogger<GroupForumService>.Instance);
             service.Post(client, 10, 0, "  A bad title text ", " A bad message body  ");
             Assert.Equal(new[] { "A bad title text", "A bad message body" }, filterCalls);
             Assert.Equal(ServerPacketHeader.ThreadCreatedComposer, Assert.Single(sent).Header);
@@ -118,6 +119,90 @@ namespace Plus.Tests
             var decode = new Plus.Communication.Flash.FlashIncomingPacket { Buffer = sent[0].Payload };
             Assert.Equal(10, decode.ReadInt());
             Assert.Equal(20, decode.ReadInt());
+        }
+
+        [Fact]
+        public void ModerationAndSettingsAnswerWithTheChangeAndThenANotification()
+        {
+            var (client, sent) = Session(new Habbo { Id = 7, Access = UserAccess.Empty });
+            var store = CatalogSnapshotTestSupport.Proxy<IGroupForumStore>((name, _) => name switch
+            {
+                "Settings" => Forum,
+                "UpdateThread" => new ForumThreadChange(Thread, false, true),
+                "ModerateThread" => Thread,
+                "ModerateMessage" => Message,
+                _ => throw new InvalidOperationException(name)
+            });
+            var service = new GroupForumService(store, new FixedClock(), null!, null!, NullLogger<GroupForumService>.Instance);
+
+            service.UpdateSettings(client, 10, new(0, 1, 1, 2));
+            service.UpdateThread(client, 10, 20, true, false);
+            service.ModerateThread(client, 10, 20, 10);
+            service.ModerateThread(client, 10, 20, 1);
+            service.ModerateMessage(client, 10, 20, 9, 20);
+            service.ModerateMessage(client, 10, 20, 9, 1);
+
+            Assert.Equal(new object[]
+            {
+                "forums.forum_settings_updated", ServerPacketHeader.ForumDataComposer,
+                ServerPacketHeader.ThreadUpdatedComposer, "forums.thread.unlocked", "forums.thread.pinned",
+                ServerPacketHeader.ThreadUpdatedComposer, "forums.thread.hidden",
+                ServerPacketHeader.ThreadUpdatedComposer, "forums.thread.restored",
+                ServerPacketHeader.PostUpdatedComposer, "forums.message.hidden",
+                ServerPacketHeader.PostUpdatedComposer, "forums.message.restored"
+            }, sent.Select(packet => packet.Header == ServerPacketHeader.RoomNotificationComposer
+                ? (object)Notification(packet.Payload)
+                : packet.Header));
+        }
+
+        [Fact]
+        public void MarkAsReadSendsNoAnswer()
+        {
+            var (client, sent) = Session(new Habbo { Id = 7, Access = UserAccess.Empty });
+            var marked = 0;
+            var store = CatalogSnapshotTestSupport.Proxy<IGroupForumStore>((name, _) =>
+            {
+                Assert.Equal("MarkRead", name);
+                marked++;
+
+                return null;
+            });
+
+            new GroupForumService(store, new FixedClock(), null!, null!, NullLogger<GroupForumService>.Instance).MarkRead(client, [new(10, 3, false)]);
+
+            Assert.Equal(1, marked);
+            Assert.Empty(sent);
+        }
+
+        [Fact]
+        public async Task ReportsCallForHelpAboutTheThreadOrMessageAuthor()
+        {
+            Assert.Equal((3563u, 320u), (ClientPacketHeader.CallForHelpFromForumThreadEvent, ClientPacketHeader.CallForHelpFromForumMessageEvent));
+            var (client, _) = Session(new Habbo { Id = 7, Access = UserAccess.Empty });
+            var targets = new List<object?[]>();
+            var store = CatalogSnapshotTestSupport.Proxy<IGroupForumStore>((name, args) =>
+            {
+                Assert.Equal("ReportTarget", name);
+                targets.Add(args);
+
+                return (int)args[3]! == 0 ? new ForumReportTarget(8, "Bob", "Thread title", 42) : new ForumReportTarget(9, "Eve", "Message body", 42);
+            });
+            var tickets = new List<SubmitTicketRequest>();
+            var ticketService = CatalogSnapshotTestSupport.Proxy<IModeratorTicketService>((name, args) =>
+            {
+                Assert.Equal("Submit", name);
+                tickets.Add((SubmitTicketRequest)args[1]!);
+
+                return null;
+            });
+            var service = new GroupForumService(store, new FixedClock(), null!, ticketService, NullLogger<GroupForumService>.Instance);
+
+            await new CallForHelpFromForumThreadEvent(service).Parse(client, Incoming(10, 20, 5, "rude thread", "", ""));
+            await new CallForHelpFromForumMessageEvent(service).Parse(client, Incoming(10, 20, 3, 6, "rude message", "", ""));
+
+            Assert.Equal(new[] { (10, 20, 0), (10, 20, 3) }, targets.Select(args => ((int)args[1]!, (int)args[2]!, (int)args[3]!)));
+            Assert.Equal(new[] { ("rude thread", 5, 8, "Bob", 42, "Thread title"), ("rude message", 6, 9, "Eve", 42, "Message body") },
+                tickets.Select(ticket => (ticket.Message, ticket.Category, ticket.ReportedUserId, ticket.ReportedName, ticket.ReportedRoomId, Assert.Single(ticket.Chats))));
         }
 
         [Fact]
@@ -134,7 +219,7 @@ namespace Plus.Tests
                 return Forum;
             });
             var filter = CatalogSnapshotTestSupport.Proxy<IWordFilterManager>((_, _) => throw new InvalidOperationException("unused filter"));
-            var service = new GroupForumService(store, new FixedClock(), filter, NullLogger<GroupForumService>.Instance);
+            var service = new GroupForumService(store, new FixedClock(), filter, null!, NullLogger<GroupForumService>.Instance);
             service.ShowForum(client, 10);
             Assert.Equal(1, calls);
             service.Post(client, 10, 0, "short", "Valid message body");
@@ -158,7 +243,7 @@ namespace Plus.Tests
             Assert.Same(client, user.Client);
             var store = CatalogSnapshotTestSupport.Proxy<IGroupForumStore>((_, _) => throw new InvalidOperationException("closed session must not reach store"));
             var filter = CatalogSnapshotTestSupport.Proxy<IWordFilterManager>((_, _) => throw new InvalidOperationException("closed session must not filter"));
-            var service = new GroupForumService(store, new FixedClock(), filter, NullLogger<GroupForumService>.Instance);
+            var service = new GroupForumService(store, new FixedClock(), filter, null!, NullLogger<GroupForumService>.Instance);
             service.ShowForum(client, 10);
             service.ShowForums(client, 0, 0, 20);
             service.ShowThreads(client, 10, 0, 20);
@@ -186,7 +271,7 @@ namespace Plus.Tests
 
                 return Forum;
             });
-            var service = new GroupForumService(store, new FixedClock(), null!, NullLogger<GroupForumService>.Instance);
+            var service = new GroupForumService(store, new FixedClock(), null!, null!, NullLogger<GroupForumService>.Instance);
             service.ShowForum(client, 10);
             Assert.True(user.AccessClosed);
             Assert.Same(client, user.Client);
@@ -201,7 +286,7 @@ namespace Plus.Tests
             var (current, _) = Session(user);
             Assert.Same(current, user.Client);
             var store = CatalogSnapshotTestSupport.Proxy<IGroupForumStore>((_, _) => throw new InvalidOperationException("foreign session must not reach store"));
-            var service = new GroupForumService(store, new FixedClock(), null!, NullLogger<GroupForumService>.Instance);
+            var service = new GroupForumService(store, new FixedClock(), null!, null!, NullLogger<GroupForumService>.Instance);
             service.ShowForum(foreign, 10);
             service.Post(foreign, 10, 0, "Valid title text", "Valid message body");
             service.ModerateMessage(foreign, 10, 20, 30, 10);
@@ -221,11 +306,20 @@ namespace Plus.Tests
 
                 return Forum;
             });
-            var service = new GroupForumService(store, new FixedClock(), null!, NullLogger<GroupForumService>.Instance);
+            var service = new GroupForumService(store, new FixedClock(), null!, null!, NullLogger<GroupForumService>.Instance);
             service.ShowForum(old, 10);
             Assert.False(user.AccessClosed);
             Assert.Same(replacement, user.Client);
             Assert.Empty(sent);
+        }
+
+        private static string Notification(byte[] payload)
+        {
+            var reader = new Plus.Communication.Flash.FlashIncomingPacket { Buffer = payload };
+            var type = reader.ReadString();
+            Assert.Equal(0, reader.ReadInt());
+
+            return type;
         }
 
         [GroupForumDatabaseFact]
@@ -234,7 +328,7 @@ namespace Plus.Tests
             using var fixture = new GroupForumDatabaseTests.Fixture();
             var (client, sent) = Session(new Habbo { Id = 1, Access = UserAccess.Empty });
             var filter = CatalogSnapshotTestSupport.Proxy<IWordFilterManager>((_, args) => args[0]);
-            var service = new GroupForumService(fixture.Store, new FixedClock(), filter, NullLogger<GroupForumService>.Instance);
+            var service = new GroupForumService(fixture.Store, new FixedClock(), filter, null!, NullLogger<GroupForumService>.Instance);
             await new GetForumStatsEvent(service).Parse(client, Incoming(10));
             Assert.Equal(ServerPacketHeader.ForumDataComposer, Assert.Single(sent).Header);
             sent.Clear();
@@ -252,7 +346,7 @@ namespace Plus.Tests
             Assert.Equal(1, fixture.Store.Forum(new(1, false), 10, Now)!.Messages);
             sent.Clear();
             await new UpdateForumReadMarkersEvent(service).Parse(client, Incoming(1, 10, 1, false));
-            Assert.Equal(ServerPacketHeader.ForumsUnreadCountComposer, Assert.Single(sent).Header);
+            Assert.Empty(sent);
             Assert.Equal(0, fixture.Store.Unread(new(1, false)));
         }
 
@@ -263,7 +357,7 @@ namespace Plus.Tests
             fixture.Connection.Execute("CREATE TRIGGER reject_forum_post BEFORE INSERT ON group_forum_messages FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='fixture failure'");
             var (client, sent) = Session(new Habbo { Id = 1, Access = UserAccess.Empty });
             var filter = CatalogSnapshotTestSupport.Proxy<IWordFilterManager>((_, args) => args[0]);
-            var service = new GroupForumService(fixture.Store, new FixedClock(), filter, NullLogger<GroupForumService>.Instance);
+            var service = new GroupForumService(fixture.Store, new FixedClock(), filter, null!, NullLogger<GroupForumService>.Instance);
             await new PostGroupContentEvent(service).Parse(client, Incoming(10, 0, "Rejected exact title", "Rejected exact body"));
             Assert.Empty(sent);
             Assert.Empty(fixture.Store.Threads(new(1, false), 10, 0, 20, Now)!.Threads);

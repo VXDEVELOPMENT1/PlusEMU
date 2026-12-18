@@ -31,9 +31,9 @@ public sealed class WiredGroupMembership(IGroupManager groups, IGroupInvitationS
         return mustOwn && group.CreatorId != editorId ? UnreleasedHabboFeatures.GroupNotOwnedError : null;
     }
 
-    // The invitation comes from the group's owner, who is the only one that can save the box.
+    // Inviter 0 shows the invitation as sent by Wired.
     public bool Invite(int groupId, RoomUser target, uint roomId) =>
-        groups.TryGetGroup(groupId, out var group) && invitations.Invite(group, target.HabboId, group.CreatorId, roomId);
+        groups.TryGetGroup(groupId, out var group) && invitations.Invite(group, target.HabboId, 0, string.Empty, roomId) == GroupInvitationResult.Ok;
 
     // The member leaves as with the leave button, so the client gets the packets of a normal leave.
     public bool Remove(int groupId, RoomUser target, bool cancelInvitation)

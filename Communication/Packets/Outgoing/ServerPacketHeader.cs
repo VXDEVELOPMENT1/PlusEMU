@@ -1,5 +1,3 @@
-using Plus.HabboHotel.Items.Wired;
-
 namespace Plus.Communication.Packets.Outgoing;
 
 public static class ServerPacketHeader
@@ -229,10 +227,18 @@ public static class ServerPacketHeader
     public const uint GroupMembersComposer = 3646;
     public const uint UpdateFavouriteGroupComposer = 1803;
     public const uint GroupMemberUpdatedComposer = 1444;
-    public const uint GroupConfirmRemoveMemberComposer = 65505;
+    public const uint GuildMemberFurniCountInHQComposer = 1047;
     public const uint GroupDeactivatedComposer = 155;
     public const uint RefreshFavouriteGroupComposer = 1304;
-    public const uint GroupInvitationComposer = UnreleasedHabboFeatures.GroupInvitationComposer;
+    public const uint HabboGroupJoinFailedComposer = 929;
+    public const uint GuildEditFailedComposer = 2250;
+    public const uint GuildMemberMgmtFailedComposer = 2606;
+    public const uint GroupListResultComposer = 3388;
+    public const uint GroupInvitationActionResultComposer = 2354;
+    public const uint GroupInvitationCountComposer = 1937;
+    public const uint GroupInvitationChangedComposer = 1022;
+    public const uint GroupInvitationSettingsComposer = 3946;
+    public const uint GroupInvitationSentComposer = 2326;
 
     // Group Forums
     public const uint ForumsListDataComposer = 978;

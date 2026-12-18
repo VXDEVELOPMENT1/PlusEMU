@@ -9,19 +9,19 @@ namespace Plus.HabboHotel.Groups;
 [Singleton]
 public interface IGroupSettingsStore
 {
-    bool Update(int groupId, GroupType type, bool adminOnlyDeco, bool forumEnabled, ImmutableArray<int> requestsToRemove);
+    bool Update(int groupId, GroupType type, bool adminOnlyDeco, ImmutableArray<int> requestsToRemove);
 }
 
 public sealed class GroupSettingsStore(IDatabase database) : IGroupSettingsStore
 {
-    public bool Update(int groupId, GroupType type, bool adminOnlyDeco, bool forumEnabled, ImmutableArray<int> requestsToRemove)
+    public bool Update(int groupId, GroupType type, bool adminOnlyDeco, ImmutableArray<int> requestsToRemove)
     {
         using var connection = database.Connection();
         connection.Open();
         using var transaction = connection.BeginTransaction();
         var updated = connection.Execute(
-            "UPDATE groups SET `state` = @state, admindeco = @adminOnlyDeco, forum_enabled = @forumEnabled WHERE id = @groupId LIMIT 1",
-            new { groupId, state = ((int)type).ToString(CultureInfo.InvariantCulture), adminOnlyDeco, forumEnabled }, transaction);
+            "UPDATE groups SET `state` = @state, admindeco = @adminOnlyDeco WHERE id = @groupId LIMIT 1",
+            new { groupId, state = ((int)type).ToString(CultureInfo.InvariantCulture), adminOnlyDeco }, transaction);
 
         if (updated != 1 && !connection.ExecuteScalar<bool>(
                 "SELECT EXISTS(SELECT 1 FROM groups WHERE id = @groupId)", new { groupId }, transaction)) {

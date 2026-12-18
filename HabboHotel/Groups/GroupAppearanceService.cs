@@ -24,7 +24,6 @@ public interface IGroupAppearanceService
 public sealed class GroupAppearanceService(
     IGroupManager groups,
     IWordFilterManager wordFilter,
-    IGroupInfoSnapshotService groupInfo,
     IGroupAppearanceStore store) : IGroupAppearanceService
 {
     public Task UpdateIdentity(GameClient session, GroupIdentityRequest request)
@@ -36,6 +35,12 @@ public sealed class GroupAppearanceService(
             return Task.CompletedTask;
         }
 
+        if (string.IsNullOrWhiteSpace(name)) {
+            session.Send(new GuildEditFailedComposer(GuildEditFailedComposer.InvalidName));
+
+            return Task.CompletedTask;
+        }
+
         lock (group) {
             if (!store.UpdateIdentity(group.Id, name, description)) {
                 return Task.CompletedTask;
@@ -43,7 +48,6 @@ public sealed class GroupAppearanceService(
 
             group.Name = name;
             group.Description = description;
-            SendGroupInfo(session, group);
         }
 
         return Task.CompletedTask;
@@ -61,7 +65,6 @@ public sealed class GroupAppearanceService(
             }
 
             group.Badge = badge;
-            SendGroupInfo(session, group);
         }
 
         return Task.CompletedTask;
@@ -79,7 +82,6 @@ public sealed class GroupAppearanceService(
             }
 
             group.SetColours(request.MainColour, request.SecondaryColour);
-            SendGroupInfo(session, group);
             PublishGuildItems(session, group.Id);
         }
 
@@ -98,9 +100,6 @@ public sealed class GroupAppearanceService(
 
         return true;
     }
-
-    private void SendGroupInfo(GameClient session, Group group) =>
-        session.Send(new GroupInfoComposer(groupInfo.Capture(group, session.GetHabbo().Id)));
 
     private static bool TryBuildBadge(GroupBadgePartIds ids, ImmutableArray<GroupBadgePartRequest> parts, out string badge)
     {

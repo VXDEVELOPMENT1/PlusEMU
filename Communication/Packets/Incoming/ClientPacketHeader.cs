@@ -1,5 +1,3 @@
-using Plus.HabboHotel.Items.Wired;
-
 namespace Plus.Communication.Packets.Incoming;
 
 public static class ClientPacketHeader
@@ -151,7 +149,14 @@ public static class ClientPacketHeader
     public const uint UpdateGroupColoursEvent = 1671;
     public const uint SetGroupFavouriteEvent = 580;
     public const uint GetGroupMembersEvent = 2258;
-    public const uint GroupInvitationReplyEvent = UnreleasedHabboFeatures.GroupInvitationReplyEvent;
+    public const uint GetGroupListEvent = 2562;
+    public const uint RespondToGroupInvitationEvent = 187;
+    public const uint RejectAllGroupInvitationsEvent = 757;
+    public const uint CancelGroupInvitationEvent = 2411;
+    public const uint GetGroupInvitationSettingsEvent = 2755;
+    public const uint SetGroupInvitationSettingsEvent = 2041;
+    public const uint InviteUserToGroupEvent = 2711;
+    public const uint InviteRoomUserToGroupEvent = 1451;
 
     // Group Forums
     public const uint PostGroupContentEvent = 2322;
@@ -159,6 +164,8 @@ public static class ClientPacketHeader
     public const uint GetForumThreadEvent = 2659;
     public const uint UpdateForumReadMarkersEvent = 1503;
     public const uint GetForumsUnreadCountEvent = 2812;
+    public const uint CallForHelpFromForumThreadEvent = 3563;
+    public const uint CallForHelpFromForumMessageEvent = 320;
 
     // Sound
 

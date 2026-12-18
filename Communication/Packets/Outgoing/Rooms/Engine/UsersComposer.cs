@@ -7,7 +7,7 @@ namespace Plus.Communication.Packets.Outgoing.Rooms.Engine;
 
 /// <summary>
 /// Habbo (1): sex, group id, group status, group name,
-/// swim figure, achievement score, moderator, badges rank. Pet (2): type, owner id, owner name, rarity, saddle, riding, can breed,
+/// swim figure, achievement score, moderator, badges rank, room group role. Pet (2): type, owner id, owner name, rarity, saddle, riding, can breed,
 /// can harvest, can revive, breeding permission, level, posture. Rentable bot (4): sex, owner id, owner name, skills. Nothing follows.
 /// </summary>
 public sealed class UsersComposer : IServerPacket
@@ -40,13 +40,13 @@ public sealed class UsersComposer : IServerPacket
             if (user.Kind == 1) {
                 packet.WriteString(user.Gender);
                 packet.WriteInteger(user.GroupId);
-                packet.WriteInteger(0);
+                packet.WriteInteger(user.GroupStatus);
                 packet.WriteString(user.GroupName);
                 packet.WriteString("");
                 packet.WriteInteger(user.AchievementPoints);
                 packet.WriteBoolean(false);
                 packet.WriteInteger(user.BadgesRank);
-                packet.WriteInteger(0);
+                packet.WriteInteger(user.RoomGroupRole);
             }
             else if (user.IsPet) {
                 packet.WriteInteger(user.PetType);

@@ -50,8 +50,17 @@ public sealed class GroupPurchaseService(
         using var account = await accounts.EnterAsync(habbo.Id);
 
         lock (habbo.WalletSync) {
-            if (habbo.WalletClosed || ClubAccess.LevelFor(habbo.Access) == 0 ||
-                !TryPrepare(request, habbo.Id, out var prepared, out var room, out var cost)) {
+            if (habbo.WalletClosed) {
+                return;
+            }
+
+            if (FailureReason(request, habbo.Id, ClubAccess.LevelFor(habbo.Access) > 0) is { } reason) {
+                session.Send(new GuildEditFailedComposer(reason));
+
+                return;
+            }
+
+            if (!TryPrepare(request, habbo.Id, out var prepared, out var room, out var cost)) {
                 return;
             }
 
@@ -93,6 +102,12 @@ public sealed class GroupPurchaseService(
             session.Send(new NewGroupInfoComposer(room.Id, group.Id));
         }
     }
+
+    private int? FailureReason(GroupPurchaseRequest request, int userId, bool club) =>
+        !club ? GuildEditFailedComposer.ClubRequired
+        : string.IsNullOrWhiteSpace(request.Name) ? GuildEditFailedComposer.InvalidName
+        : rooms.TryGetData(request.RoomId, out var room) && room.OwnerId == userId && (room.GroupId != 0 || room.Group != null) ? GuildEditFailedComposer.RoomTaken
+        : null;
 
     private bool TryPrepare(GroupPurchaseRequest request, int userId, out PreparedGroup prepared,
         [NotNullWhen(true)] out RoomData? room, out int cost)
