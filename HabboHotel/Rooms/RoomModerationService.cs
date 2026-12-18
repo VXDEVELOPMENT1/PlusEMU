@@ -114,14 +114,15 @@ public sealed class RoomModerationService(IAchievementManager achievements, IGam
         var targetClient = clients.GetClientByUsername(username);
         var target = targetClient?.GetHabbo();
 
-        if (targetClient == null || target == null) {
+        if (targetClient == null || target == null || target.DoorbellRoomId != room.Id) {
             return;
         }
 
         var name = target.Username;
+        target.DoorbellRoomId = 0;
 
         if (accepted) {
-            target.RoomAuthOk = true;
+            target.AdmittedRoomId = room.Id;
             targetClient.Send(new FlatAccessibleComposer(room.Id, ""));
             room.SendPacket(new FlatAccessibleComposer(room.Id, name), true);
         }

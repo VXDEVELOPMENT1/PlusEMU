@@ -152,6 +152,7 @@ public partial class PlacedFurniRoomTests
     public void RoomDoorAnswersSendToTheTargetBeforeTheRightsBroadcast(bool accepted)
     {
         var target = ModerationTarget();
+        target.GetHabbo().DoorbellRoomId = _room.Id;
         var service = ModerationService(target, _ => throw new InvalidOperationException());
         var header = accepted ? ServerPacketHeader.FlatAccessibleComposer : ServerPacketHeader.FlatAccessDeniedComposer;
         _client.BeforeCapture = id =>
@@ -160,7 +161,7 @@ public partial class PlacedFurniRoomTests
             Assert.Equal(header, Assert.Single(target.Sent));
         };
         service.AnswerDoor(_room, _client, "target", accepted);
-        Assert.Equal(accepted, target.GetHabbo().RoomAuthOk);
+        Assert.Equal(accepted ? _room.Id : 0u, target.GetHabbo().AdmittedRoomId);
         Assert.Equal(header, Assert.Single(_client.Sent));
         var personal = new FlashIncomingPacket { Buffer = target.Packets.Single().Body };
         Assert.Equal(_room.Id, personal.ReadUInt());

@@ -7,7 +7,16 @@ internal class GoToFlatEvent : IPacketEvent
 {
     public Task Parse(GameClient session, IIncomingPacket packet)
     {
-        if (!session.GetHabbo().InRoom) {
+        var habbo = session.GetHabbo();
+
+        if (!habbo.InRoom) {
+            var roomId = packet.ReadUInt();
+
+            // The connection opened when the user rang the doorbell.
+            if (roomId != 0 && habbo.AdmittedRoomId == roomId) {
+                habbo.PrepareRoom(roomId, "", openConnection: false);
+            }
+
             return Task.CompletedTask;
         }
 
