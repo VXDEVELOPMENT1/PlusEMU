@@ -262,8 +262,16 @@ public sealed partial class WiredActionPortParityTests(ITestOutputHelper output)
         var user = Avatar(room, 1, name == "wf_act_flee" ? 0 : 4, 2);
         var action = Box(room, name, name == "wf_act_move_to_dir" ? [2, 0, 100, 0] : [100], [1, 2]);
         Assert.True(action.Execute(Context(room, topFirst ? [top, bottom] : [bottom, top], [user])));
-        // Flee sidesteps when its away tile is taken, so a blocked bottom moves aside.
-        Assert.Equal(topFirst ? (name == "wf_act_flee" ? (2, 3, 0.0) : (2, 2, 0.0)) : (3, 2, 0.0), (bottom.GetX, bottom.GetY, bottom.GetZ));
+
+        // Flee sidesteps when its away tile is taken, so a blocked bottom moves aside. The moved top hides the user from a chasing
+        // bottom, so that bottom walks at random.
+        if (topFirst && name == "wf_act_chase") {
+            Assert.Contains((bottom.GetX, bottom.GetY, bottom.GetZ), new[] { (2, 1, 0.0), (2, 3, 0.0), (1, 2, 0.0) });
+        }
+        else {
+            Assert.Equal(topFirst ? (name == "wf_act_flee" ? (2, 3, 0.0) : (2, 2, 0.0)) : (3, 2, 0.0), (bottom.GetX, bottom.GetY, bottom.GetZ));
+        }
+
         Assert.Equal((3, 2, topFirst ? 0.0 : 0.5), (top.GetX, top.GetY, top.GetZ));
     }
 
