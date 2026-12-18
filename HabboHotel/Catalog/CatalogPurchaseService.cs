@@ -208,7 +208,7 @@ public sealed class CatalogPurchaseService : ICatalogPurchaseService
                 extraData = furniExtraData;
                 break;
             case CatalogProductType.Pet:
-                if (!PetUtility.TryReadPurchase(extraData, out _, out _, out _)) {
+                if (!PetUtility.TryReadPurchase(extraData, out var petName, out _, out _) || _wordFilter.IsFiltered(petName)) {
                     return;
                 }
 
