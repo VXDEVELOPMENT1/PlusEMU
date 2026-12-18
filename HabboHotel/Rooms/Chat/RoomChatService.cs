@@ -366,7 +366,7 @@ public sealed class RoomChatService(
     }
 
     // Longer talk is echoed with its first 200 characters.
-    private static string Clean(string message)
+    internal static string Clean(string message)
     {
         message = StringCharFilter.Escape(message);
 
