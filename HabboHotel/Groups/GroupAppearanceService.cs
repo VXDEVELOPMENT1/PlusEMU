@@ -5,6 +5,7 @@ using Plus.Communication.Packets.Outgoing.Rooms.Engine;
 using Plus.HabboHotel.GameClients;
 using Plus.HabboHotel.Items;
 using Plus.HabboHotel.Rooms.Chat.Filter;
+using Plus.Utilities;
 using Plus.Utilities.DependencyInjection;
 
 namespace Plus.HabboHotel.Groups;
@@ -29,12 +30,14 @@ public sealed class GroupAppearanceService(
 {
     public Task UpdateIdentity(GameClient session, GroupIdentityRequest request)
     {
-        var name = wordFilter.CheckMessage(request.Name);
-        var description = wordFilter.CheckMessage(request.Description);
-
         if (!TryGetOwnedGroup(session, request.GroupId, out var group)) {
             return Task.CompletedTask;
         }
+
+        var name = StringCharFilter.Escape(request.Name);
+        var description = StringCharFilter.Escape(request.Description, allowBreaks: true);
+        name = wordFilter.CheckMessage(name.Length > Group.MaxNameLength ? name[..Group.MaxNameLength] : name);
+        description = wordFilter.CheckMessage(description.Length > Group.MaxDescriptionLength ? description[..Group.MaxDescriptionLength] : description);
 
         lock (group) {
             if (!store.UpdateIdentity(group.Id, name, description)) {
