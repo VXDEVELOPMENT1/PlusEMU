@@ -673,7 +673,7 @@ public class Room
         GetWired()?.SendVisualizationState(session);
 
         foreach (var user in present) {
-            SendUserExtras(session, user);
+            SendUserExtras(session, user, includeEffect: user.EffectFurniStay == null);
         }
 
         // Users with a pending update get their status from the next room tick, which reaches this session too.
@@ -681,6 +681,16 @@ public class Room
 
         if (settledUsers.Length > 0) {
             session.Send(new UserUpdateComposer(RoomUserStatusSnapshot.Capture(settledUsers)));
+        }
+
+        // The effect of a user on an effect furni follows that user's first status, just like Habbo.
+        foreach (var user in present.Where(user => user.EffectFurniStay != null && user.CurrentEffect > 0)) {
+            if (settledUsers.Contains(user)) {
+                session.Send(new AvatarEffectComposer(user.VirtualId, user.CurrentEffect));
+            }
+            else {
+                user.EffectViewers.Enqueue(session);
+            }
         }
 
         FurniVisibility.Seed(this);

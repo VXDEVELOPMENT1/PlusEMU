@@ -36,6 +36,7 @@ internal sealed class ForcePlacementService(Room room, RoomNavigation navigation
         Bind(actor, command.Z, command.Resolution);
         context.RefreshMembership(actor);
         CarryHorse(actor);
+        EffectFurni.Placed(room, actor);
     }
 
     // A rider placed anywhere (teleporters, banzai tiles, wired) takes the horse along.

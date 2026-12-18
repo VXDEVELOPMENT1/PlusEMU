@@ -143,5 +143,6 @@ public enum InteractionType
     SnowboardSlope,
     SnowboardJump,
     CraftingTable,
-    MysteryBox
+    MysteryBox,
+    StandingEffect
 }

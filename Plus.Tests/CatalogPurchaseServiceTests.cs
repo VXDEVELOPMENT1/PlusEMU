@@ -136,6 +136,16 @@ public sealed class CatalogPurchaseServiceTests
         Assert.Equal(stored, Assert.Single(context.Factory.ExtraData));
     }
 
+    [Fact]
+    public async Task ABoughtStandingEffectFurniStartsInStateZero()
+    {
+        var context = Context(interaction: InteractionType.StandingEffect);
+
+        await context.Service.Purchase(context.Client, new(1, 2, "", 1));
+
+        Assert.Equal("0", Assert.Single(context.Factory.ExtraData));
+    }
+
     [Theory]
     [InlineData("well done", "well done")]
     [InlineData("line one\nline two", "line one\nline two")]

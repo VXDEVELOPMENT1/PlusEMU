@@ -50,6 +50,21 @@ public sealed class WiredTemporaryEffects
         }
     }
 
+    /// <summary>The effect the user's lease puts back at its end, or null without a lease.</summary>
+    public int? RestoresTo(RoomUser user) => _leases.TryGetValue(user, out var lease) ? lease.Original : null;
+
+    /// <summary>Changes the effect the user's lease puts back at its end. False without a lease.</summary>
+    public bool RestoreTo(RoomUser user, int effect)
+    {
+        if (!_leases.TryGetValue(user, out var lease)) {
+            return false;
+        }
+
+        _leases[user] = lease with { Original = effect };
+
+        return true;
+    }
+
     /// <summary>Ends the user's lease without restoring the original effect.</summary>
     public void Drop(RoomUser user) => _leases.Remove(user);
 

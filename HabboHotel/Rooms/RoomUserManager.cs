@@ -629,6 +629,7 @@ public partial class RoomUserManager
             }
 
             _room.GetGameMap().RemoveUserFromMap(user, new(user.X, user.Y));
+            EffectFurni.Leave(_room, user);
 
             try {
                 GameClient.SendBroadcast(new UserRemoveComposer(user.VirtualId), recipients);
@@ -858,6 +859,10 @@ public partial class RoomUserManager
 
         if (users.Count > 0 && hasViewer) {
             _room.SendPacket(new UserUpdateComposer(RoomUserStatusSnapshot.Capture(users)));
+        }
+
+        foreach (var user in users) {
+            EffectFurni.AfterStatus(_room, user);
         }
     }
 

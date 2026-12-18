@@ -309,6 +309,7 @@ internal sealed class AnnounceService(Room room, RoomNavigation navigation, Move
         var origin = SurfaceContacts.Of(room, actor, map.GetCoordinatedItems(new(actor.X, actor.Y)));
         var contact = SurfaceContacts.ContactSlot(grid, target.X, target.Y, state.Pending[state.PendingCount - 1], target.Z);
         var landing = SurfaceContacts.Filter(grid, target.X, target.Y, contact, map.GetCoordinatedItems(new(target.X, target.Y)));
+        EffectFurni.Step(room, actor, origin, landing);
 
         foreach (var item in origin) {
             item.WiredWalksOffFurni(actor);

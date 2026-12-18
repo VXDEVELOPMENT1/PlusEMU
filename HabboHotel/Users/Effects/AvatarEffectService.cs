@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using Plus.Communication.Packets.Outgoing.Inventory.AvatarEffect;
 using Plus.HabboHotel.GameClients;
+using Plus.HabboHotel.Rooms.PathFinding;
 
 namespace Plus.HabboHotel.Users.Effects;
 
@@ -95,6 +96,10 @@ public sealed class AvatarEffectService(TimeProvider time, IAvatarEffectStore? s
         }
 
         if (habbo.CurrentRoom?.GetRoomUserManager().GetRoomUserByHabbo(habbo.Id) is { } user) {
+            if (selected == 0 && EffectFurni.HoldsEffect(user)) {
+                return;
+            }
+
             user.ApplyEffect(selected);
             user.RoomEffect = selected;
         }

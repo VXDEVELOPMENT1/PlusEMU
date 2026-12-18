@@ -246,6 +246,8 @@ public static class InteractionTypes
                 return InteractionType.CrackableEgg;
             case "effect":
                 return InteractionType.Effect;
+            case "standing_effect":
+                return InteractionType.StandingEffect;
             case "deal":
                 return InteractionType.Deal;
             case "roomdeal":

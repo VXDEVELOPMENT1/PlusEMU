@@ -114,7 +114,7 @@ public sealed class EffectsComponent
 
     public void ApplyEffect(int effectId) => ApplyEffect(effectId, 0);
 
-    public void ApplyEffect(int effectId, int delay)
+    public void ApplyEffect(int effectId, int delay, bool stopsDance = true)
     {
         if (_habbo == null || _habbo.CurrentRoom == null) {
             return;
@@ -128,7 +128,7 @@ public sealed class EffectsComponent
 
         CurrentEffect = effectId;
 
-        if (user.IsDancing) {
+        if (stopsDance && user.IsDancing) {
             user.DanceId = 0;
             _habbo.CurrentRoom.SendPacket(new DanceComposer(user.VirtualId, 0));
         }

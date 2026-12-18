@@ -31,6 +31,17 @@ public class RoomUser
     /// <summary>A user forwarded by Teleport to Room glows for TicksLeft more room ticks, then wears Restore again.</summary>
     internal (int TicksLeft, int Restore)? ForwardArrivalEffect { get; set; }
 
+    /// <summary>The effect furni the user holds from the walk on to the walk off.</summary>
+    internal EffectFurniStay? EffectFurniStay { get; set; }
+
+    /// <summary>Users who entered while this user's status was pending get this user's effect after that status.</summary>
+    internal System.Collections.Concurrent.ConcurrentQueue<GameClient> EffectViewers { get; } = new();
+
+    /// <summary>The effect and the achievement points an effect furni gives after the next status update of the user.</summary>
+    internal int? EffectAfterStatus { get; set; }
+
+    internal (string Group, int Amount)? AchievementAfterStatus { get; set; }
+
     /// <summary>The look a football gate put on, kept only while the user's own look is still the one it was made from.</summary>
     public FootballGateOutfit? FootballGateOutfit { get; set; }
 

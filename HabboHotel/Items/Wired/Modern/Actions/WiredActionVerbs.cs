@@ -189,6 +189,8 @@ internal static class WiredActionVerbs
                 }
 
                 user.UpdateNeeded = true;
+                var (landingX, landingY) = TeleportLanding(room, user, target);
+                EffectFurni.Teleporting(room, user, landingX, landingY);
 
                 // A normal teleport raises Walks On with the republish; the landing then raises only Walks Off.
                 if (!fast) {

@@ -45,7 +45,7 @@ public sealed class CatalogFurniExtraData : ICatalogFurniExtraData
     public static bool HasPurchaseData(InteractionType type) => type is InteractionType.GuildItem or InteractionType.GuildGate
         or InteractionType.GuildForum or InteractionType.Floor or InteractionType.Wallpaper or InteractionType.Landscape
         or InteractionType.Recolorable or InteractionType.Postit or InteractionType.Moodlight or InteractionType.Trophy
-        or InteractionType.Mannequin or InteractionType.BadgeDisplay;
+        or InteractionType.Mannequin or InteractionType.BadgeDisplay or InteractionType.StandingEffect;
 
     public string? Read(GameClient session, CatalogProduct product, string extraData, DateTimeOffset utcNow)
     {
@@ -85,6 +85,8 @@ public sealed class CatalogFurniExtraData : ICatalogFurniExtraData
                     RecolorableDataFormat.TryParseCatalogueColor(extraData, out var chosen) ? chosen : null));
             case InteractionType.Postit:
                 return "FFFF33";
+            case InteractionType.StandingEffect:
+                return "0";
             case InteractionType.Moodlight:
                 return "1,1,1,#000000,255";
             case InteractionType.Trophy:
