@@ -281,7 +281,6 @@ public partial class PlacedFurniRoomTests
     }
 
     [Theory]
-    [InlineData(InteractionType.VendingMachine)]
     [InlineData(InteractionType.Teleport)]
     [InlineData(InteractionType.Hopper)]
     public void StateChangeBetweenPublishAndIntakeCancelsTheApproach(InteractionType kind)
@@ -296,6 +295,19 @@ public partial class PlacedFurniRoomTests
         Assert.Equal("0", item.LegacyDataString);
         Assert.True(actor.CanWalk);
         Assert.Null(Approaches.Peek(actor));
+    }
+
+    [Fact]
+    public void VendingStateChangeBetweenPublishAndIntakeStillUsesTheMachineOnArrival()
+    {
+        var item = ApproachFixture(InteractionType.VendingMachine);
+        var actor = ApproachActor(3, 0);
+        item.Interactor.OnTrigger(_client, item, 0, true);
+        item.UpdateState(false, true);
+        WalkToLanding(actor, 3);
+        Assert.Equal(item.SquareInFront, actor.Coordinate);
+        Assert.Equal(7, item.InteractingUser);
+        Assert.Equal("1", item.LegacyDataString);
     }
 
     [Fact]
@@ -422,10 +434,12 @@ public partial class PlacedFurniRoomTests
         Assert.Equal(0, item.InteractingUser);
     }
 
-    [Fact]
-    public void ItemStateChangeWhileApproachingCancelsTheIntent()
+    [Theory]
+    [InlineData(InteractionType.Teleport)]
+    [InlineData(InteractionType.Hopper)]
+    public void ItemStateChangeWhileApproachingCancelsTheIntent(InteractionType kind)
     {
-        var item = ApproachFixture(InteractionType.VendingMachine);
+        var item = ApproachFixture(kind);
         var actor = ApproachActor(3, 0);
         item.Interactor.OnTrigger(_client, item, 0, true);
         ExecutorTick();
@@ -462,7 +476,6 @@ public partial class PlacedFurniRoomTests
     }
 
     [Theory]
-    [InlineData(InteractionType.VendingMachine)]
     [InlineData(InteractionType.Teleport)]
     [InlineData(InteractionType.Hopper)]
     public void BusyInteractorDeclinesAnApproachStartWithoutChangingAnyOwnedState(InteractionType kind)
@@ -470,7 +483,7 @@ public partial class PlacedFurniRoomTests
         var item = ApproachFixture(kind);
         var actor = ApproachActor(1, 0);
         item.InteractingUser = 99;
-        item.LegacyDataString = kind == InteractionType.VendingMachine ? "1" : "0";
+        item.LegacyDataString = "0";
         var interactor = Assert.IsAssignableFrom<IApproachInteractor>(item.Interactor);
         Assert.False(interactor.StartFromApproach(item, actor));
         Assert.Equal(99, item.InteractingUser);

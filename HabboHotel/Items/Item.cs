@@ -1491,7 +1491,7 @@ public class Item
         MagicTileHeight.Sync(this);
         PublishIfAttached(true);
         MarkInteractionStateChanged();
-        room.GetGameMap()?.Navigation?.ItemStateChanged(Id);
+        room.GetGameMap()?.Navigation?.ItemStateChanged(this);
 
         if (inDb) {
             room.GetRoomItemHandler().UpdateItem(this);

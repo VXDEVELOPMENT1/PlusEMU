@@ -92,7 +92,7 @@ public partial class PlacedFurniRoomTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void BusyVendingMachineIgnoresNearAndDistantClicks(bool near)
+    public void BusyVendingMachineKeepsItsStateOnNearAndDistantClicks(bool near)
     {
         var item = ApproachFixture(InteractionType.VendingMachine);
         item.LegacyDataString = "1";
@@ -101,10 +101,11 @@ public partial class PlacedFurniRoomTests
         item.Interactor.OnTrigger(_client, item, 0, true);
         ExecutorTick();
         ExecutorTick();
+        ExecutorTick();
         Assert.Equal(99, item.InteractingUser);
         Assert.Equal("1", item.LegacyDataString);
         Assert.True(actor.CanWalk);
-        Assert.Equal((near ? 1 : 3, 0), (actor.X, actor.Y));
+        Assert.Equal(near ? (1, 0) : (item.SquareInFront.X, item.SquareInFront.Y), (actor.X, actor.Y));
         Assert.False(actor.Movement.HasIntent);
     }
 

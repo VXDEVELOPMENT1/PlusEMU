@@ -53,6 +53,13 @@ internal sealed class ApproachIntentRegistry
         }
     }
 
+    public bool Targets(uint itemId)
+    {
+        lock (_gate) {
+            return _intents.Values.Any(intent => intent.Descriptor.ItemId == itemId);
+        }
+    }
+
     public void CancelItem(uint itemId)
     {
         lock (_gate) {

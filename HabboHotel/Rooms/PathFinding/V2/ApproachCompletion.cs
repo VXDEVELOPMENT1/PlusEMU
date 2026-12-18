@@ -34,7 +34,7 @@ internal sealed class ApproachCompletion(Room room, RoomNavigation navigation, A
         => navigation.Inputs.Read(descriptor.ItemId) is { Removed: false } record
             && record.Version == descriptor.ItemRecordVersion
             && room.GetRoomItemHandler().GetItem(descriptor.ItemId) is { } item
-            && item.StateGeneration == descriptor.StateGeneration;
+            && (item.StateGeneration == descriptor.StateGeneration || _resolve(item) is { KeepsUseOnStateChange: true });
 
     private bool HasPermission(RoomUser actor)
         => !actor.IsBot && actor.GetClient()?.GetHabbo() is { } habbo && ReferenceEquals(habbo.CurrentRoom, room);

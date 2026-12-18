@@ -10,4 +10,7 @@ public interface IApproachInteractor
 
     /// <summary>True when a use by this user now only walks the user to the furni.</summary>
     bool Approaches(Item item, RoomUser user) => false;
+
+    /// <summary>True when a walk to the furni still ends in a use after the furni's state changed during the walk.</summary>
+    bool KeepsUseOnStateChange => false;
 }

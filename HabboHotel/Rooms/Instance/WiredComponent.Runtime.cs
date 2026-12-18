@@ -433,7 +433,9 @@ public partial class WiredComponent
         FlushExternalChanges();
     }
 
-    public void StartVending(Item machine) => VendingDispenses.For(_room).Start(machine, _engine.NowMilliseconds);
+    public void StartVending(Item machine, int habboId) => VendingDispenses.For(_room).Start(machine, habboId, _engine.NowMilliseconds);
+
+    public void AddVendingHandOver(Item machine, int habboId) => VendingDispenses.For(_room).AddHandOver(machine, habboId, _engine.NowMilliseconds);
 
     private void PollVending(long now)
     {
@@ -443,10 +445,10 @@ public partial class WiredComponent
             return;
         }
 
-        var (handOver, reset) = dispenses.TakeDue(now);
+        var (handOvers, reset) = dispenses.TakeDue(now);
 
-        foreach (var machine in handOver.Where(IsPlaced)) {
-            InteractorVendor.HandOver(_room, machine);
+        foreach (var handOver in handOvers.Where(handOver => IsPlaced(handOver.Machine))) {
+            InteractorVendor.HandOver(_room, handOver.Machine, handOver.HabboId);
         }
 
         foreach (var machine in reset.Where(IsPlaced)) {

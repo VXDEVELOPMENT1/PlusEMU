@@ -1,4 +1,3 @@
-using System.Drawing;
 using Plus.HabboHotel.GameClients;
 using Plus.HabboHotel.Quests;
 using Plus.HabboHotel.Rooms;
@@ -35,13 +34,13 @@ internal class InteractorSwitch(IQuestManager quests, IRewardTrackManager reward
         if (Gamemap.TilesTouching(item.GetX, item.GetY, user.X, user.Y)) {
             Toggle(session, item);
         }
-        else if (NearestTouchingTile(itemRoom, item, user) is { } tile) {
+        else if (itemRoom.GetGameMap().NearestTouchingTile(item, user.X, user.Y, false) is { } tile) {
             user.ApproachItem(item, ActionKind, tile);
         }
     }
 
     public bool Approaches(Item item, RoomUser user) =>
-        !Gamemap.TilesTouching(item.GetX, item.GetY, user.X, user.Y) && item.GetRoom() is { } room && NearestTouchingTile(room, item, user) != null;
+        !Gamemap.TilesTouching(item.GetX, item.GetY, user.X, user.Y) && item.GetRoom() is { } room && room.GetGameMap().NearestTouchingTile(item, user.X, user.Y, false) != null;
 
     // A click from a distance walks to the nearest tile that touches the switch and uses it on arrival; a later click replaces the walk.
     public bool StartFromApproach(Item item, RoomUser user)
@@ -54,33 +53,6 @@ internal class InteractorSwitch(IQuestManager quests, IRewardTrackManager reward
         FurnitureUseService.UseApproached(room, session, item);
 
         return true;
-    }
-
-    private static Point? NearestTouchingTile(Room room, Item item, RoomUser user)
-    {
-        Point? best = null;
-        var bestDistance = int.MaxValue;
-        var map = room.GetGameMap();
-
-        for (var dy = -1; dy <= 1; dy++) {
-            for (var dx = -1; dx <= 1; dx++) {
-                var x = item.GetX + dx;
-                var y = item.GetY + dy;
-
-                if ((dx == 0 && dy == 0) || !map.ValidTile(x, y) || !map.SquareIsOpen(x, y, false)) {
-                    continue;
-                }
-
-                var distance = (x - user.X) * (x - user.X) + (y - user.Y) * (y - user.Y);
-
-                if (distance < bestDistance) {
-                    best = new(x, y);
-                    bestDistance = distance;
-                }
-            }
-        }
-
-        return best;
     }
 
     private void Toggle(GameClient session, Item item)

@@ -118,7 +118,7 @@ public partial class PlacedFurniRoomTests
         RunRoom(manager, clock, clock.Ms + 2000, period: 25);
 
         Assert.Equal((2, 3), (actor.X, actor.Y));
-        Assert.Equal([$"walk 7 room 42 2,3 to {vending.SquareInFront.X},{vending.SquareInFront.Y}"], events.Seen);
+        Assert.Equal(["walk 7 room 42 2,3 to 2,1"], events.Seen);
     }
 
     [Fact]

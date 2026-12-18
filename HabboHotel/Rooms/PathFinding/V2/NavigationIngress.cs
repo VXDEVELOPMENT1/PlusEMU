@@ -1,4 +1,5 @@
 using Plus.HabboHotel.Items;
+using Plus.HabboHotel.Items.Interactor;
 
 namespace Plus.HabboHotel.Rooms.PathFinding;
 
@@ -34,7 +35,13 @@ public sealed partial class RoomNavigation
         return Executor.Context.HasRoute(actor, x, y);
     }
 
-    internal void ItemStateChanged(uint itemId) => _executor?.Context.Approaches.CancelItem(itemId);
+    internal void ItemStateChanged(Item item)
+    {
+        if (_executor?.Context.Approaches is { } approaches && approaches.Targets(item.Id)
+            && item.Interactor is not IApproachInteractor { KeepsUseOnStateChange: true }) {
+            approaches.CancelItem(item.Id);
+        }
+    }
 
     /// <summary>
     /// Lets the announced step finish and ends the walk there, dropping any approach it was on. Run as the actor's owner.

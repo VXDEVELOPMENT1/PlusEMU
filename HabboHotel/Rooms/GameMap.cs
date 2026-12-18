@@ -1621,6 +1621,34 @@ public class Gamemap
 
     public static int TileDistance(int x1, int y1, int x2, int y2) => Math.Abs(x1 - x2) + Math.Abs(y1 - y2);
 
+    // The open tile next to the furni that is nearest to (x, y). With freeOfUsers a tile with a user on it does not count.
+    internal Point? NearestTouchingTile(Item item, int x, int y, bool freeOfUsers)
+    {
+        Point? best = null;
+        var bestDistance = int.MaxValue;
+
+        for (var dy = -1; dy <= 1; dy++) {
+            for (var dx = -1; dx <= 1; dx++) {
+                var tileX = item.GetX + dx;
+                var tileY = item.GetY + dy;
+
+                if ((dx == 0 && dy == 0) || !ValidTile(tileX, tileY) || !SquareIsOpen(tileX, tileY, false)
+                    || (freeOfUsers && SquareHasUsers(tileX, tileY))) {
+                    continue;
+                }
+
+                var distance = (tileX - x) * (tileX - x) + (tileY - y) * (tileY - y);
+
+                if (distance < bestDistance) {
+                    best = new(tileX, tileY);
+                    bestDistance = distance;
+                }
+            }
+        }
+
+        return best;
+    }
+
     public void Dispose()
     {
         lock (_placementLock) {

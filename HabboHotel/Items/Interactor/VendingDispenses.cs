@@ -6,6 +6,7 @@ namespace Plus.HabboHotel.Items.Interactor;
 /// <summary>
 /// A used vending machine runs on its own timer, not on the room tick: it hands its item or effect over 1250 ms after the use and goes back to 0
 /// at 1500 ms. A machine with an avatar effect goes back to 0 at 1500 ms too. A machine with neither goes back to 0 at 1000 ms.
+/// A use while the machine is busy only adds a hand-over 1250 ms after that use.
 /// </summary>
 public sealed class VendingDispenses
 {
@@ -13,7 +14,9 @@ public sealed class VendingDispenses
     public const long ResetMilliseconds = 1500;
     public const long ResetWithoutGiftMilliseconds = 1000;
     private static readonly ConditionalWeakTable<Room, VendingDispenses> Rooms = new();
-    private readonly List<Dispense> _pending = [];
+    private readonly Lock _gate = new();
+    private readonly List<HandOver> _handOvers = [];
+    private readonly List<Reset> _resets = [];
 
     public static VendingDispenses For(Room room) => Rooms.GetValue(room, _ => new());
 
@@ -21,43 +24,47 @@ public sealed class VendingDispenses
     {
         get
         {
-            lock (_pending) {
-                return _pending.Count > 0;
+            lock (_gate) {
+                return _handOvers.Count > 0 || _resets.Count > 0;
             }
         }
     }
 
-    public void Start(Item machine, long nowMs)
+    public void Start(Item machine, int habboId, long nowMs)
     {
-        lock (_pending) {
-            _pending.RemoveAll(dispense => dispense.Machine == machine);
-            _pending.Add(new(machine, nowMs, machine.Definition.VendingIds.Count > 0, machine.Definition.EffectId > 0));
-        }
-    }
+        var gift = machine.Definition.VendingIds.Count > 0 || machine.Definition.EffectId > 0;
 
-    /// <summary>The machines whose hand item or effect is due, then the machines whose reset to 0 is due.</summary>
-    public (Item[] HandOver, Item[] Reset) TakeDue(long nowMs)
-    {
-        lock (_pending) {
-            var handOver = _pending.Where(dispense => (dispense.HandItem || dispense.Effect) && !dispense.HandedOver && nowMs >= dispense.StartMs + HandItemMilliseconds).ToArray();
+        lock (_gate) {
+            _resets.RemoveAll(reset => reset.Machine == machine);
+            _resets.Add(new(machine, nowMs + (gift ? ResetMilliseconds : ResetWithoutGiftMilliseconds)));
 
-            foreach (var dispense in handOver) {
-                dispense.HandedOver = true;
+            if (gift) {
+                _handOvers.Add(new(machine, habboId, nowMs + HandItemMilliseconds));
             }
-
-            var reset = _pending.Where(dispense => nowMs >= dispense.StartMs + (dispense.HandItem || dispense.Effect ? ResetMilliseconds : ResetWithoutGiftMilliseconds)).ToArray();
-            _pending.RemoveAll(reset.Contains);
-
-            return ([.. handOver.Select(dispense => dispense.Machine)], [.. reset.Select(dispense => dispense.Machine)]);
         }
     }
 
-    private sealed class Dispense(Item machine, long startMs, bool handItem, bool effect)
+    public void AddHandOver(Item machine, int habboId, long nowMs)
     {
-        public Item Machine { get; } = machine;
-        public long StartMs { get; } = startMs;
-        public bool HandItem { get; } = handItem;
-        public bool Effect { get; } = effect;
-        public bool HandedOver { get; set; }
+        lock (_gate) {
+            _handOvers.Add(new(machine, habboId, nowMs + HandItemMilliseconds));
+        }
     }
+
+    /// <summary>The hand-overs that are due, then the machines whose reset to 0 is due.</summary>
+    public (HandOver[] HandOvers, Item[] Resets) TakeDue(long nowMs)
+    {
+        lock (_gate) {
+            var handOvers = _handOvers.Where(handOver => nowMs >= handOver.DueMs).ToArray();
+            _handOvers.RemoveAll(handOver => nowMs >= handOver.DueMs);
+            var resets = _resets.Where(reset => nowMs >= reset.DueMs).ToArray();
+            _resets.RemoveAll(reset => nowMs >= reset.DueMs);
+
+            return (handOvers, [.. resets.Select(reset => reset.Machine)]);
+        }
+    }
+
+    public sealed record HandOver(Item Machine, int HabboId, long DueMs);
+
+    private sealed record Reset(Item Machine, long DueMs);
 }

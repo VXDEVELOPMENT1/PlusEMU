@@ -143,10 +143,10 @@ public partial class PlacedFurniRoomTests
         return vending;
     }
 
-    private async Task UseVending(Item vending)
+    private async Task UseVending(Item vending, TestClient? client = null)
     {
         var use = new UseFurnitureEvent(new FurnitureUseService(new FurnitureUseStore(_database), Proxy<IQuestManager>((_, _) => null)));
-        await use.Parse(_room, _client, ClientPacket((int)vending.Id, 0));
+        await use.Parse(_room, client ?? _client, ClientPacket((int)vending.Id, 0));
         Assert.Equal("1", vending.LegacyDataString);
     }
 
