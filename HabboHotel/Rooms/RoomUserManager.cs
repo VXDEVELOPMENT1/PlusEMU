@@ -848,6 +848,8 @@ public partial class RoomUserManager
                 }
             }
 
+            EffectFurni.FaceConsole(user);
+
             if (!user.UpdateNeeded) {
                 continue;
             }

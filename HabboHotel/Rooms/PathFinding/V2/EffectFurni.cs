@@ -14,11 +14,14 @@ internal sealed record EffectFurniStay(Item Furni, DateTimeOffset? Since, int Ha
 // to the next walk off, and the player carries the hand item of the walk on again at the walk off. Bots and pets change nothing.
 internal static class EffectFurni
 {
+    private const string Treadmill = "olympics_c16_treadmill";
+    private const string CrossTrainer = "olympics_c16_crosstrainer";
+
     private static readonly Dictionary<string, string> Achievements = new(StringComparer.Ordinal)
     {
         ["olympics_c16_trampoline"] = "ACH_Trampolinist",
-        ["olympics_c16_treadmill"] = "ACH_Jogger",
-        ["olympics_c16_crosstrainer"] = "ACH_CrossTrainer"
+        [Treadmill] = "ACH_Jogger",
+        [CrossTrainer] = "ACH_CrossTrainer"
     };
 
     private static bool IsEffectFurni(Item item) => item.Definition.InteractionType == InteractionType.StandingEffect && item.Definition.EffectId > 0;
@@ -67,6 +70,7 @@ internal static class EffectFurni
     {
         SetState(room, item, "1");
         user.EffectFurniStay = new(item, room.InteractionClock.GetUtcNow(), user.CarryItemId, user.CarryTimer);
+        FaceConsole(user);
 
         if (user.CarryItemId > 0) {
             user.CarryItem(0);
@@ -168,6 +172,15 @@ internal static class EffectFurni
         user.EffectAfterStatus = null;
         user.AchievementAfterStatus = null;
         user.EffectViewers.Clear();
+    }
+
+    internal static void FaceConsole(RoomUser user)
+    {
+        if (user.EffectFurniStay?.Furni is { Definition.ItemName: Treadmill or CrossTrainer } item
+            && (user.RotHead != item.Rotation || user.RotBody != item.Rotation)) {
+            user.RotHead = user.RotBody = item.Rotation;
+            user.UpdateNeeded = true;
+        }
     }
 
     // The effect goes out after the status update of the tick, and a dance goes on. During a Wired teleport it waits for the end of the glow.

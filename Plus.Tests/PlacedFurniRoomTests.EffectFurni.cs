@@ -36,6 +36,91 @@ public partial class PlacedFurniRoomTests
     private const string CrossTrainer = "olympics_c16_crosstrainer";
     private const string SmileyTrampoline = "smiley_c23_trampoline1";
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    [InlineData(4)]
+    [InlineData(6)]
+    public async Task TreadmillFacesTheRunnerForwardUntilWalkOff(int rotation)
+    {
+        EffectFurni(10, Treadmill, 2, 1, rotation);
+        var actor = EffectActor(1, 1);
+
+        await Walk(2, 1);
+
+        Assert.Equal((rotation, rotation), Facing(Tick()));
+        Assert.Equal((rotation, rotation), Facing(Tick()));
+
+        new RoomAvatarActionService(TimeProvider.System, null!, null!).LookTo(_room, _client, 1, 2);
+        Tick();
+        Assert.Equal((rotation, rotation), (actor.RotHead, actor.RotBody));
+
+        await Walk(1, 1);
+        Assert.Equal((6, 6), Facing(Tick()));
+    }
+
+    [Theory]
+    [InlineData(CrossTrainer, 0)]
+    [InlineData(Trampoline, 2)]
+    public async Task OnlyTheCrossTrainerTurnsThePlayerTowardsItsConsole(string name, int direction)
+    {
+        EffectFurni(10, name, 2, 1);
+        EffectActor(1, 1);
+
+        await Walk(2, 1);
+
+        Assert.Equal((direction, direction), Facing(Tick()));
+        Assert.Equal((direction, direction), Facing(Tick()));
+    }
+
+    [Fact]
+    public async Task WiredTeleportFacesTheRunnerTowardsTheTreadmillConsole()
+    {
+        var (wired, clock) = EffectWired();
+        var treadmill = EffectFurni(10, Treadmill, 2, 1, 4);
+        await EffectWiredAction("wf_act_teleport_to", [0], treadmill, [0]);
+        var actor = EffectActor(1, 2);
+
+        FireWired(wired, clock, actor, 8);
+
+        Assert.Equal(194, actor.CurrentEffect);
+        Assert.Equal((4, 4), (actor.RotHead, actor.RotBody));
+    }
+
+    [Fact]
+    public async Task WiredMoveFacesTheTreadmillConsoleDuringTheAnimation()
+    {
+        var (wired, clock) = EffectWired();
+        var treadmill = EffectFurni(10, Treadmill, 2, 1, 4);
+        await EffectWiredAction("wf_act_user_to_furni", [1], treadmill, [0]);
+        var actor = EffectActor(1, 2);
+
+        FireWired(wired, clock, actor, 0);
+
+        var move = new FlashIncomingPacket { Buffer = Assert.Single(_client.Packets, p => p.Header == ServerPacketHeader.WiredMovementsComposer).Body };
+        Assert.Equal(1, move.ReadInt());
+        Assert.Equal(0, move.ReadInt());
+        Assert.Equal((1, 2, 2, 1), (move.ReadInt(), move.ReadInt(), move.ReadInt(), move.ReadInt()));
+        move.ReadString();
+        move.ReadString();
+        Assert.Equal(actor.VirtualId, move.ReadInt());
+        move.ReadInt();
+        move.ReadInt();
+        Assert.Equal((4, 4), (move.ReadInt(), move.ReadInt()));
+    }
+
+    private static (int Head, int Body) Facing((uint Header, byte[] Body)[] packets)
+    {
+        var update = new FlashIncomingPacket { Buffer = Assert.Single(packets, p => p.Header == ServerPacketHeader.UserUpdateComposer).Body };
+        Assert.Equal(1, update.ReadInt());
+        update.ReadInt();
+        update.ReadInt();
+        update.ReadInt();
+        update.ReadString();
+
+        return (update.ReadInt(), update.ReadInt());
+    }
+
     [Fact]
     public async Task WalkingOntoATrampolineSendsTheStateThenTheStatusThenTheEffect()
     {
@@ -851,10 +936,10 @@ public partial class PlacedFurniRoomTests
     private static string WiredStory(IEnumerable<(uint Header, byte[] Body)> packets)
         => string.Join(", ", Story(packets).Where(line => line is not ("data batch" or "heights")));
 
-    private Item EffectFurni(uint id, string itemName, int x, int y)
+    private Item EffectFurni(uint id, string itemName, int x, int y, int rotation = 0)
     {
         var item = new Item { Id = id, OwnerId = 7, UserId = 7, Definition = FreshInstallFurni(itemName), ExtraData = new LegacyDataFormat { Data = "0" } };
-        Assert.True(_room.GetRoomItemHandler().SetFloorItem(null!, item, x, y, 0, true, false, false));
+        Assert.True(_room.GetRoomItemHandler().SetFloorItem(null!, item, x, y, rotation, true, false, false));
 
         return item;
     }
