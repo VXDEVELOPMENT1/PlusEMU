@@ -4,7 +4,7 @@ using Plus.HabboHotel.Rooms;
 namespace Plus.HabboHotel.Items.Wired.Modern.Actions;
 
 /// <summary>
-/// The Show Message budget of one receiving user, which ends when the user leaves the room: at most <see cref="Limit"/> messages in any
+/// The Show Message and bot talk budget of one receiving user, which ends when the user leaves the room: at most <see cref="Limit"/> messages in any
 /// <see cref="WindowMilliseconds"/>, and at most <see cref="LongLimit"/> in any <see cref="LongWindowMilliseconds"/>. <see cref="TryAdmit"/> refuses a message over the budget.
 /// </summary>
 public sealed class WiredChatRate

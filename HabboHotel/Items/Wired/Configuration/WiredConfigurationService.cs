@@ -106,8 +106,9 @@ public sealed class WiredConfigurationService(
                 native = native with { Text = ValidateBotFigure(native.Text, session) };
             }
 
-            // The reward pop-up text of the two give-from-chest boxes is word-filtered once at save, like Show Message.
-            if (descriptor.CanonicalName is "wf_act_show_message" or "wf_act_give_currency" or "wf_act_give_furni") {
+            // Bot talk and the reward pop-up text of the two give-from-chest boxes are word-filtered once at save, like Show Message.
+            if (descriptor.CanonicalName is "wf_act_show_message" or "wf_act_give_currency" or "wf_act_give_furni" or "wf_act_bot_talk"
+                or "wf_act_bot_talk_to_avatar") {
                 native = native with { Text = FilterMessageText(native.Text) };
             }
 

@@ -4,6 +4,7 @@ using Plus.HabboHotel.Items.Wired.Configuration;
 using Plus.HabboHotel.Items.Wired.Runtime;
 using Plus.HabboHotel.Rooms;
 using Plus.HabboHotel.Rooms.AI;
+using Plus.HabboHotel.Rooms.Chat;
 
 namespace Plus.HabboHotel.Items.Wired.Modern.Actions;
 
@@ -103,7 +104,8 @@ public static class WiredBotActions
 
     /// <summary>
     /// "bot TAB message", read the way the hotel splits it: trailing empty fields are dropped, and a single field is the message, not
-    /// the bot. A talk box saved with bot "Robbie" and no message reads back as "\tRobbie".
+    /// the bot. A talk box saved with bot "Robbie" and no message reads back as "\tRobbie". The message is cut at the chat limit, as bot
+    /// speech is.
     /// </summary>
     internal static string TalkText(string text)
     {
@@ -117,10 +119,14 @@ public static class WiredBotActions
         {
             // A fresh talk box has an empty text, not "\t".
             0 => "",
-            1 => "\t" + fields[0],
-            _ => fields[0] + "\t" + string.Join('\t', fields.Skip(1))
+            1 => "\t" + ChatLine(fields[0]),
+            _ => fields[0] + "\t" + ChatLine(string.Join('\t', fields.Skip(1)))
         };
     }
+
+    private static string ChatLine(string message) =>
+        message.Length > RoomChatService.MaxMessageLength ? message[..RoomChatService.MaxMessageLength] : message;
+
     public static bool Execute(string name, WiredRuntimeContext context, WiredConfiguration config,
         WiredRoomMovement movement, IBotManagementStore botStore, Func<RoomUser, Item, bool>? teleport = null)
     {
@@ -284,7 +290,7 @@ public static class WiredBotActions
                         foreach (var user in users) {
                             var client = user.GetClient();
 
-                            if (client == null) {
+                            if (client == null || !WiredChatRate.For(user).TryAdmit(context.NowMilliseconds)) {
                                 continue;
                             }
 
@@ -303,7 +309,8 @@ public static class WiredBotActions
                                 continue;
                             }
 
-                            context.Room.SendChat(receiver => new WiredChatComposer(bot.VirtualId, receiver, $"{username}: {formatted}", botData.ChatBubble, width, false, false, hideName));
+                            context.Room.SendChat(receiver => new WiredChatComposer(bot.VirtualId, receiver, $"{username}: {formatted}", botData.ChatBubble, width, false, false, hideName),
+                                receiver => WiredChatRate.For(receiver).TryAdmit(context.NowMilliseconds));
                             said = true;
                         }
 
@@ -313,7 +320,8 @@ public static class WiredBotActions
                         }
                     }
                     else {
-                        context.Room.SendChat(receiver => new WiredChatComposer(bot.VirtualId, receiver, formatted, botData.ChatBubble, width, false, p[0] == 1, hideName));
+                        context.Room.SendChat(receiver => new WiredChatComposer(bot.VirtualId, receiver, formatted, botData.ChatBubble, width, false, p[0] == 1, hideName),
+                            receiver => WiredChatRate.For(receiver).TryAdmit(context.NowMilliseconds));
                         context.Room.GetRoomUserManager().TurnHeadsToward(bot);
                         changed = true;
                     }
