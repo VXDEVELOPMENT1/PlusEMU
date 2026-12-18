@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Net;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Time.Testing;
 using Plus.Communication.Abstractions;
 using Plus.Communication.Attributes;
 using Plus.Communication.Flash;
@@ -52,6 +53,20 @@ public sealed class MalformedPacketTests
         Assert.Empty(connection.ClientLog.Entries);
     }
 
+    [Fact]
+    public async Task MalformedPacketsFromOneAddressLogOneWarningAMinute()
+    {
+        var clock = new FakeTimeProvider();
+        var connection = new Connection(new ClientHelloEvent(new RevisionsCache(), TestLogging.For<ClientHelloEvent>()), new Habbo { Id = 1, Username = "alice" }, clock);
+
+        await connection.ReceiveEmptyPacket();
+        await connection.ReceiveEmptyPacket();
+        clock.Advance(TimeSpan.FromMinutes(1));
+        await connection.ReceiveEmptyPacket();
+
+        Assert.Equal(2, connection.PacketLog.Entries.Count);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -82,9 +97,9 @@ public sealed class MalformedPacketTests
     {
         private readonly RoutingServer _server;
 
-        public Connection(IPacketEvent handler, Habbo? habbo)
+        public Connection(IPacketEvent handler, Habbo? habbo, TimeProvider? clock = null)
         {
-            _server = new RoutingServer(new PacketManager(new[] { handler }, PacketLog));
+            _server = new RoutingServer(new PacketManager(new[] { handler }, PacketLog, clock));
             Client = new FlashGameClient(_server, new FlashPacketFactory(), ClientLog)
             {
                 Revision = new Revision
