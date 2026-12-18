@@ -1,5 +1,6 @@
 using Plus.HabboHotel.Permissions;
 using Plus.HabboHotel.GameClients;
+using Plus.Utilities;
 
 namespace Plus.HabboHotel.Rooms.Chat.Commands.Moderator;
 
@@ -25,7 +26,7 @@ internal class RoomAlertCommand : IChatCommand
             return;
         }
 
-        var message = $"{session.GetHabbo().Username} alerted the room with the following message:\n\n{CommandManager.MergeParams(parameters)}";
+        var message = $"{session.GetHabbo().Username} alerted the room with the following message:\n\n{StringCharFilter.WithoutMarkup(CommandManager.MergeParams(parameters))}";
 
         foreach (var roomUser in room.GetRoomUserManager().GetRoomUsers()) {
             if (roomUser == null || roomUser.GetClient() == null || session.GetHabbo().Id == roomUser.UserId) {
