@@ -102,6 +102,8 @@ public abstract class GameClient
 
     public Guid Id { get; set; }
 
+    internal TimeProvider Clock { get; init; } = TimeProvider.System;
+
     /// <summary>Set by the transport once it knows where the connection comes from.</summary>
     public ClientAddress? RemoteAddress { get; internal set; }
 
@@ -122,6 +124,11 @@ public abstract class GameClient
 
     /// <summary>The most a connection may have waiting to be sent. A client that leaves more unread is not reading.</summary>
     internal const int SendBufferLimit = 8 * 1024 * 1024;
+
+    /// <summary>The most packets a connection may send in one burst. It earns back <see cref="PacketsPerSecond"/> each second.</summary>
+    internal const int PacketBurstLimit = 500;
+
+    internal const int PacketsPerSecond = 50;
 
 
     private Revision RequiredRevision => Revision ?? throw new InvalidOperationException("The client has no packet revision.");

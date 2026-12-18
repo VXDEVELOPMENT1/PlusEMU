@@ -46,7 +46,7 @@ public class NitroClientFactory : IGameClientFactory<WsSessionProxy, WsServer>
     public WsSessionProxy Create(WsServer server)
     {
         var flashClient = new FlashGameClient((NitroServer)server, _packetFactory, _logger)
-        { Revision = _revisionsCache.InternalRevision };
+        { Revision = _revisionsCache.InternalRevision, Clock = _clock };
         var wsSession = new WsSessionProxy((NitroServer)server, flashClient, _logger, ((NitroServer)server).Admission, _clock);
 
         return wsSession;
