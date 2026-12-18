@@ -25,7 +25,7 @@ using Plus.HabboHotel.Rooms;
 namespace Plus.HabboHotel.Users;
 
 public sealed record FigureUpdateRequest(string Gender, string Figure);
-public sealed record SoundVolumeRequest(int System, int Furni, int Music);
+public sealed record SoundVolumeRequest(int System, int Furni, int Music, int? Wired = null);
 
 public interface IUserProfileService
 {
@@ -47,6 +47,7 @@ public interface IUserProfileService
     Task SetChatDisplayPreferences(GameClient session, int chatMode, int bubbleWidth, int scrollSpeed);
     Task SetChatSize(GameClient session, int chatSize);
     Task SetOnlineIndicatorPreference(GameClient session, int preference);
+    Task SetKeyboardLayout(GameClient session, int layout);
     void SetFriendBarState(GameClient session, int state);
     Task SetWiredPreferences(GameClient session, WiredAccountPreferences preferences);
 }
@@ -128,7 +129,8 @@ public sealed class UserProfileService(
     public async Task SetSoundVolumes(GameClient session, SoundVolumeRequest request)
     {
         var habbo = session.GetHabbo();
-        var volumes = new[] { NormalizeVolume(request.System), NormalizeVolume(request.Furni), NormalizeVolume(request.Music) };
+        var wired = request.Wired is { } requested ? NormalizeVolume(requested) : (habbo.ClientVolume.Count > 3 ? habbo.ClientVolume[3] : 100);
+        var volumes = new[] { NormalizeVolume(request.System), NormalizeVolume(request.Furni), NormalizeVolume(request.Music), wired };
         using var connection = database.Connection();
         var updated = await connection.ExecuteAsync(
             "UPDATE users_settings SET volume = @volume WHERE user_id = @userId LIMIT 1",
@@ -404,6 +406,20 @@ public sealed class UserProfileService(
         var habbo = session.GetHabbo();
         UpdateSettings(habbo, "friend_online_indicator = @preference", new { preference, userId = habbo.Id });
         habbo.ChatDisplay = habbo.ChatDisplay with { OnlineIndicator = preference };
+
+        return Task.CompletedTask;
+    }
+
+    public Task SetKeyboardLayout(GameClient session, int layout)
+    {
+        // Layouts are QWERTY, AZERTY and QWERTZ.
+        if (!InRange(layout, 2)) {
+            return Task.CompletedTask;
+        }
+
+        var habbo = session.GetHabbo();
+        UpdateSettings(habbo, "keyboard_layout = @layout", new { layout, userId = habbo.Id });
+        habbo.KeyboardLayout = layout;
 
         return Task.CompletedTask;
     }

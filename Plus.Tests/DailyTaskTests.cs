@@ -39,9 +39,9 @@ public sealed class DailyTaskTests
     {
         Assert.Equal(4100u, ClientPacketHeader.GetDailyTasksEvent);
         Assert.Equal(4101u, ClientPacketHeader.ClaimDailyTaskEvent);
-        Assert.Equal(2083u, ServerPacketHeader.ActiveDailyTasksComposer);
-        Assert.Equal(3778u, ServerPacketHeader.DailyTasksAddedComposer);
-        Assert.Equal(1535u, ServerPacketHeader.DailyTaskUpdatedComposer);
+        Assert.Equal(3154u, ServerPacketHeader.ActiveDailyTasksComposer);
+        Assert.Equal(1360u, ServerPacketHeader.DailyTasksAddedComposer);
+        Assert.Equal(2743u, ServerPacketHeader.DailyTaskUpdatedComposer);
     }
 
     [Fact]

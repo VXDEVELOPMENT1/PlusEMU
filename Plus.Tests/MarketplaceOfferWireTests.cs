@@ -81,7 +81,7 @@ public class MarketplaceOfferWireTests
 
         composer.Compose(packet);
 
-        Assert.Equal(2522u, composer.MessageId);
+        Assert.Equal(1179u, composer.MessageId);
         Assert.Equal(new object[] { 3, 9, 250, 5 }, packet.Writes);
     }
 

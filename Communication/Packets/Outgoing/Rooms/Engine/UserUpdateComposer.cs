@@ -22,6 +22,7 @@ public sealed class UserUpdateComposer(ImmutableArray<RoomUserStatusSnapshot> us
             // The client reads a third integer here; the model has no value for it, so the slot is zero.
             packet.WriteInteger(0);
             packet.WriteString(user.Status);
+            packet.WriteInteger(0);
         }
     }
 }

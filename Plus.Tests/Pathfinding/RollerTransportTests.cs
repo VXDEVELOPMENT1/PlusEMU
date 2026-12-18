@@ -299,6 +299,7 @@ public partial class PlacedFurniRoomTests
                 body.ReadInt();
                 Assert.Equal(0, body.ReadInt());
                 body.ReadString();
+                Assert.Equal(0, body.ReadInt());
 
                 if (id == actor.VirtualId) {
                     found = true;

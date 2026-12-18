@@ -60,7 +60,7 @@ public sealed class CollectiblesHubTests
     public void HeadersMatchAir()
     {
         Assert.Equal(
-            new uint[] { 2649, 1555, 540, 3178, 3799, 1223, 159, 715, 1857, 2469, 3987, 949 },
+            new uint[] { 3908, 3874, 731, 282, 408, 2396, 3227, 1385, 1105, 2267, 1395, 1616 },
             new[]
             {
                 ClientPacketHeader.GetCollectibleWalletAddressesEvent, ClientPacketHeader.GetCollectorScoreEvent, ClientPacketHeader.GetNftCollectionsEvent,
@@ -69,7 +69,7 @@ public sealed class CollectiblesHubTests
                 ClientPacketHeader.MintCollectibleEvent, ClientPacketHeader.GetNftClaimsEvent, ClientPacketHeader.ClaimNftRewardsEvent,
             });
         Assert.Equal(
-            new uint[] { 3804, 1520, 2489, 3663, 2551, 3329, 1305, 1955, 270, 3047, 1645, 3082, 2128 },
+            new uint[] { 2915, 3247, 3379, 1768, 420, 737, 822, 2414, 60, 1626, 590, 615, 1588 },
             new[]
             {
                 ServerPacketHeader.CollectibleWalletAddressesComposer, ServerPacketHeader.CollectorScoreComposer, ServerPacketHeader.NftCollectionsComposer,
@@ -92,7 +92,7 @@ public sealed class CollectiblesHubTests
         var manager = new PacketManager(handlers, NullLogger<PacketManager>.Instance);
 
         Assert.Equal(12, handlers.Count);
-        Assert.All(new uint[] { 2649, 1555, 540, 3178, 3799, 1223, 159, 715, 1857, 2469, 3987, 949 },
+        Assert.All(new uint[] { 3908, 3874, 731, 282, 408, 2396, 3227, 1385, 1105, 2267, 1395, 1616 },
             header => Assert.True(manager.IsRegistered(header), $"{header} has no handler"));
         // AIR's mint token, transfer fee and transfer requests.
         Assert.All(new uint[] { 2258, 341, 3810, 3114, 1106 }, header => Assert.False(manager.IsRegistered(header), $"{header} still has a handler"));

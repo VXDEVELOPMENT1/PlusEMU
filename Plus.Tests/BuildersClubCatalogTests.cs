@@ -124,10 +124,10 @@ public sealed class BuildersClubCatalogTests
 
         Assert.Equal(new object[] { 617961, 500, 2000000, 617961 }, status.Writes);
         Assert.Equal(new object[] { 162 }, count.Writes);
-        Assert.Equal(2146u, ServerPacketHeader.BuildersClubSubscriptionStatusComposer);
-        Assert.Equal(2828u, ServerPacketHeader.BuildersClubFurniCountComposer);
-        Assert.Equal(3379u, Communication.Packets.Incoming.ClientPacketHeader.BuildersClubPlaceRoomItemEvent);
-        Assert.Equal(3294u, Communication.Packets.Incoming.ClientPacketHeader.BuildersClubPlaceWallItemEvent);
+        Assert.Equal(2188u, ServerPacketHeader.BuildersClubSubscriptionStatusComposer);
+        Assert.Equal(2244u, ServerPacketHeader.BuildersClubFurniCountComposer);
+        Assert.Equal(3469u, Communication.Packets.Incoming.ClientPacketHeader.BuildersClubPlaceRoomItemEvent);
+        Assert.Equal(1561u, Communication.Packets.Incoming.ClientPacketHeader.BuildersClubPlaceWallItemEvent);
     }
 
     [Fact]

@@ -35,7 +35,7 @@ public class BadgesRankTests
     [Theory]
     [InlineData(20, 3)]
     [InlineData(40, -1)]
-    public void UsersEndsWithTheBadgesRankOfTheUser(int userId, int rank)
+    public void UsersCarriesTheBadgesRankOfTheUserBeforeTheRoomGroupRole(int userId, int rank)
     {
         var user = Human(userId);
         var clients = CatalogSnapshotTestSupport.Proxy<IGameClientManager>((method, _) =>
@@ -47,7 +47,7 @@ public class BadgesRankTests
 
         new UsersComposer(Assert.IsType<RoomUserSnapshot>(service.Capture(user))).Compose(packet);
 
-        Assert.Equal(rank, packet.Writes[^1]);
+        Assert.Equal(rank, packet.Writes[^2]);
     }
 
     [Theory]

@@ -41,7 +41,7 @@ public partial class PlacedFurniRoomTests
         controller.Interactor.OnTrigger(_client, controller, 0, true);
 
         Assert.Equal([71u, 72u], RemovedIds(Assert.Single(_client.Packets, packet => packet.Header == ServerPacketHeader.ObjectRemoveMultipleComposer).Body));
-        Assert.Equal(new byte[] { 0, 0, 0, 1, 0 }, Assert.Single(StatesPackets()));
+        Assert.Equal(new byte[] { 0, 0, 0, 1, 0, 0 }, Assert.Single(StatesPackets()));
     }
 
     // Switching it off sends the flag and one Objects packet that adds the hidden furni.
@@ -55,7 +55,7 @@ public partial class PlacedFurniRoomTests
 
         controller.Interactor.OnWiredTrigger(controller);
 
-        Assert.Equal(new byte[] { 0, 0, 0, 0, 0 }, Assert.Single(StatesPackets()));
+        Assert.Equal(new byte[] { 0, 0, 0, 0, 0, 0 }, Assert.Single(StatesPackets()));
         Assert.Single(_client.Packets, packet => packet.Header == ServerPacketHeader.ObjectsComposer);
         Assert.DoesNotContain(_client.Packets, packet => packet.Header == ServerPacketHeader.ObjectRemoveMultipleComposer);
     }
@@ -94,7 +94,7 @@ public partial class PlacedFurniRoomTests
 
         await PickupObject().Parse(_client, ClientPacket(0, 70));
 
-        Assert.Equal([new byte[] { 0, 0, 0, 1, 0 }, new byte[] { 0, 0, 0, 0, 0 }], StatesPackets());
+        Assert.Equal([new byte[] { 0, 0, 0, 1, 0, 0 }, new byte[] { 0, 0, 0, 0, 0, 0 }], StatesPackets());
         Assert.Single(_client.Packets, packet => packet.Header == ServerPacketHeader.ObjectsComposer);
     }
 

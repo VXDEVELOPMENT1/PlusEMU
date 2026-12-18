@@ -221,8 +221,10 @@ public class SsoLoginServiceTests
         const string bubbleWidth = "00000001";
         const string scrollSpeed = "00000001";
         const string onlineIndicator = "00000000";
-        Assert.EndsWith(emptyStyle + chatSize + chatMode + bubbleWidth + scrollSpeed + onlineIndicator, Convert.ToHexString(settings.Payload));
-        Assert.Equal(3 * 4 + 3 + 4 + 4 + 3 + 4 + 2 + 2 + 5 * 4, settings.Payload.Length);
+        const string keyboardLayout = "00000000";
+        const string wiredVolume = "FFFFFFFF";
+        Assert.EndsWith(emptyStyle + chatSize + chatMode + bubbleWidth + scrollSpeed + onlineIndicator + keyboardLayout + wiredVolume, Convert.ToHexString(settings.Payload));
+        Assert.Equal(3 * 4 + 3 + 4 + 4 + 3 + 4 + 2 + 2 + 7 * 4, settings.Payload.Length);
     }
 
     [Fact]

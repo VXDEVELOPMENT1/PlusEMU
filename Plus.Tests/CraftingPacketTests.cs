@@ -34,7 +34,7 @@ public sealed class CraftingPacketTests
         var packet = new HabbiconTestSupport.RecordingPacket();
         var composer = new ErrorReportComposer(1303, 1, new DateTimeOffset(2026, 11, 26, 21, 51, 0, TimeSpan.FromHours(1)));
         composer.Compose(packet);
-        Assert.Equal(2960u, composer.MessageId);
+        Assert.Equal(2708u, composer.MessageId);
         Assert.Equal(new object[] { 1303, 1, "11/26/26, 8:51 PM" }, packet.Writes);
     }
 
@@ -89,8 +89,8 @@ public sealed class CraftingPacketTests
         var recipe = new Plus.Communication.Flash.FlashIncomingPacket { Buffer = recipeStream.ToArray()[6..] };
 
         // October AIR crafting request identities are pinned in the paired packet manifest.
-        await manager.TryExecutePacket(client, 2728, altar);
-        await manager.TryExecutePacket(client, 1460, recipe);
+        await manager.TryExecutePacket(client, 346, altar);
+        await manager.TryExecutePacket(client, 1235, recipe);
 
         Assert.Equal(new[] { "products:100000", "recipe:recipe" }, service.Calls);
         Assert.False(altar.HasDataRemaining());

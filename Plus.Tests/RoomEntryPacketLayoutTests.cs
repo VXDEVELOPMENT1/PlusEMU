@@ -32,14 +32,16 @@ public class RoomEntryPacketLayoutTests
     }
 
     [Fact]
-    public void WiredEnvironmentEndsAtTheEnabledAchievements()
+    public void WiredEnvironmentEndsWithTheCustomInputFlag()
     {
-        // Click user wired, n, achievement x n.
+        // Click user wired, n, achievement x n, n, listened input x n, custom input window.
         var packet = Read(new WiredEnvironmentComposer(true, ["ACH_RoomEntry"]));
 
         Assert.True(packet.ReadBool());
         Assert.Equal(1, packet.ReadInt());
         Assert.Equal("ACH_RoomEntry", packet.ReadString());
+        Assert.Equal(0, packet.ReadInt());
+        Assert.False(packet.ReadBool());
         Assert.False(packet.HasDataRemaining());
     }
 
@@ -95,6 +97,7 @@ public class RoomEntryPacketLayoutTests
         Assert.Equal(12, packet.ReadInt());
         Assert.False(packet.ReadBool());
         Assert.Equal(-1, packet.ReadInt());
+        Assert.Equal(0, packet.ReadInt());
 
         ReadCommon(packet, 10, "Rex", 2);
         Assert.Equal(13, packet.ReadInt());

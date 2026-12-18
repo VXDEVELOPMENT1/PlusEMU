@@ -53,6 +53,7 @@ public sealed class LargeRoomTests(ITestOutputHelper output)
                 packet.ReadInt(); // body
                 packet.ReadInt(); // AIR 202610131318 entry int before statuses
                 packet.ReadString(); // statuses
+                packet.ReadInt(); // room group role
             }
         }
 

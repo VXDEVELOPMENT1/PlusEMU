@@ -28,7 +28,7 @@ public partial class PlacedFurniRoomTests
         Assert.Null(_room.GetRoomItemHandler().GetItem(CoinId));
         Assert.Equal(197, _client.GetHabbo().Credits);
         Assert.Equal(
-            [ServerPacketHeader.CreditBalanceComposer, ServerPacketHeader.HeightMapUpdateComposer, ServerPacketHeader.ObjectRemoveComposer],
+            [ServerPacketHeader.ObjectRemoveComposer, ServerPacketHeader.CreditBalanceComposer, ServerPacketHeader.HeightMapUpdateComposer],
             _client.Sent.Order());
         Assert.Equal(Text("60").Append((byte)0).Concat(Ints(-1, 0)).Append((byte)0), Body(ServerPacketHeader.ObjectRemoveComposer));
         Assert.Equal(Text("197.0"), Body(ServerPacketHeader.CreditBalanceComposer));

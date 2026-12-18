@@ -248,6 +248,7 @@ public partial class PlacedFurniRoomTests
             var rotation = body.ReadInt();
             Assert.Equal(0, body.ReadInt());
             var status = body.ReadString();
+            Assert.Equal(0, body.ReadInt());
             yield return new(id, x, y, z, head, rotation, status);
         }
 

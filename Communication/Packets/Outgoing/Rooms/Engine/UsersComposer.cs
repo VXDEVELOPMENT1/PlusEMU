@@ -46,6 +46,7 @@ public sealed class UsersComposer : IServerPacket
                 packet.WriteInteger(user.AchievementPoints);
                 packet.WriteBoolean(false);
                 packet.WriteInteger(user.BadgesRank);
+                packet.WriteInteger(0);
             }
             else if (user.IsPet) {
                 packet.WriteInteger(user.PetType);

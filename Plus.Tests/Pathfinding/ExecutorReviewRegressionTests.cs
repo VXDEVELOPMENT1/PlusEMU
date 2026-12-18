@@ -242,6 +242,7 @@ public partial class PlacedFurniRoomTests
             var body = packet.ReadInt();
             Assert.Equal(0, packet.ReadInt());
             packet.ReadString();
+            Assert.Equal(0, packet.ReadInt());
 
             if (id == actor.VirtualId) {
                 facing = (head, body);

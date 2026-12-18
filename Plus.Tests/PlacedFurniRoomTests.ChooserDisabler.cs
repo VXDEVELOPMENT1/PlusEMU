@@ -33,11 +33,11 @@ public partial class PlacedFurniRoomTests
         var item = PlaceChooserDisabler(40, on: false);
 
         item.Interactor.OnTrigger(_client, item, 0, true);
-        Assert.Equal(new byte[] { 0, 1, 0, 0, 0 }, StatesPacket());
+        Assert.Equal(new byte[] { 0, 1, 0, 0, 0, 0 }, StatesPacket());
 
         _client.Packets.Clear();
         item.Interactor.OnWiredTrigger(item);
-        Assert.Equal(new byte[] { 0, 0, 0, 0, 0 }, StatesPacket());
+        Assert.Equal(new byte[] { 0, 0, 0, 0, 0, 0 }, StatesPacket());
     }
 
     // Picking the disabler up while it is on sends the flag still on, and the next room entry sends it off.
@@ -49,7 +49,7 @@ public partial class PlacedFurniRoomTests
         await PickupObject().Parse(_client, ClientPacket(0, 41));
 
         Assert.Null(_room.GetRoomItemHandler().GetItem(41));
-        Assert.Equal(new byte[] { 0, 1, 0, 0, 0 }, StatesPacket());
+        Assert.Equal(new byte[] { 0, 1, 0, 0, 0, 0 }, StatesPacket());
         Assert.False(Plus.HabboHotel.Items.ConfigurationItemStates.ChooserDisabled(_room));
         Assert.NotNull(item);
     }

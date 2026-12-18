@@ -32,8 +32,8 @@ public sealed partial class WiredGlideConveyorTests
         Assert.Equal([0, 0, 0, 2,
             0, 0, 0, 20, 0, 0, 0, 0, 0, 1, (byte)'7',
             0, 0, 1, 45, 0, 0, 0, 0, 0, 2, (byte)'1', (byte)'2'], batch);
-        Assert.Equal(1279u, ServerPacketHeader.ObjectDataUpdateComposer);
-        Assert.Equal(2631u, ServerPacketHeader.ObjectsDataUpdateComposer);
+        Assert.Equal(2660u, ServerPacketHeader.ObjectDataUpdateComposer);
+        Assert.Equal(1187u, ServerPacketHeader.ObjectsDataUpdateComposer);
     }
 
     [Fact]
@@ -43,11 +43,11 @@ public sealed partial class WiredGlideConveyorTests
         using var example = HabbiconPacketTests.CurrentRevisionTable();
         var outgoing = example.RootElement.GetProperty("OutgoingHeaders");
 
-        Assert.Equal("WIN63-202611201617-120873662", revision.Name);
-        Assert.Equal(1279u, revision.InternalIdToOutgoingIdMapping[ServerPacketHeader.ObjectDataUpdateComposer]);
-        Assert.Equal(2631u, revision.InternalIdToOutgoingIdMapping[ServerPacketHeader.ObjectsDataUpdateComposer]);
-        Assert.Equal(1279u, outgoing.GetProperty("ObjectDataUpdateComposer").GetUInt32());
-        Assert.Equal(2631u, outgoing.GetProperty("ObjectsDataUpdateComposer").GetUInt32());
+        Assert.Equal("WIN63-202612171457-167960893", revision.Name);
+        Assert.Equal(2660u, revision.InternalIdToOutgoingIdMapping[ServerPacketHeader.ObjectDataUpdateComposer]);
+        Assert.Equal(1187u, revision.InternalIdToOutgoingIdMapping[ServerPacketHeader.ObjectsDataUpdateComposer]);
+        Assert.Equal(2660u, outgoing.GetProperty("ObjectDataUpdateComposer").GetUInt32());
+        Assert.Equal(1187u, outgoing.GetProperty("ObjectsDataUpdateComposer").GetUInt32());
         Assert.NotEqual(714u, ServerPacketHeader.ObjectDataUpdateComposer);
         Assert.NotEqual(1211u, ServerPacketHeader.ObjectsDataUpdateComposer);
     }

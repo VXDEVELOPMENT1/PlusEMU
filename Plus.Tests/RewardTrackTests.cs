@@ -211,13 +211,13 @@ public class RewardTrackTests
     public void CurrentHeadersMatchTheDirectContract()
     {
         Assert.Equal(9450u, ClientPacketHeader.GetRewardTracksEvent);
-        Assert.Equal(145u, ClientPacketHeader.ClaimRewardTrackPrizeEvent);
-        Assert.Equal(1818u, ClientPacketHeader.PurchaseRewardTrackPremiumEvent);
-        Assert.Equal(2142u, ServerPacketHeader.RewardTracksComposer);
-        Assert.Equal(816u, ServerPacketHeader.RewardTrackClaimResultComposer);
-        Assert.Equal(792u, ServerPacketHeader.RewardTrackProgressComposer);
-        Assert.Equal(1844u, ServerPacketHeader.RewardTrackPremiumPurchaseResultComposer);
-        Assert.Equal(1318u, ServerPacketHeader.UserChangeComposer);
+        Assert.Equal(1069u, ClientPacketHeader.ClaimRewardTrackPrizeEvent);
+        Assert.Equal(541u, ClientPacketHeader.PurchaseRewardTrackPremiumEvent);
+        Assert.Equal(2268u, ServerPacketHeader.RewardTracksComposer);
+        Assert.Equal(1449u, ServerPacketHeader.RewardTrackClaimResultComposer);
+        Assert.Equal(3353u, ServerPacketHeader.RewardTrackProgressComposer);
+        Assert.Equal(1186u, ServerPacketHeader.RewardTrackPremiumPurchaseResultComposer);
+        Assert.Equal(3373u, ServerPacketHeader.UserChangeComposer);
         Assert.NotEqual(ServerPacketHeader.UserChangeComposer, ServerPacketHeader.RewardTrackPremiumPurchaseResultComposer);
 
     }

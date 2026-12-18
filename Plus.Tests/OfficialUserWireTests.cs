@@ -77,7 +77,7 @@ public class OfficialUserWireTests
         {
             1,
             7, "Dennis", "hi", "hd-180-1", 4, 2, 3, "1.5", 2, 1,
-            "m", 0, 0, "", "", 12, false, -1
+            "m", 0, 0, "", "", 12, false, -1, 0
         }, packet.Writes);
     }
 

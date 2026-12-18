@@ -151,7 +151,7 @@ public sealed partial class WiredGlideConveyorTests
         f.Advance(500);
 
         Assert.Equal((7, 7), (rider.X, rider.Y));
-        Assert.Equal("2106,2631,163,163,264,3064", string.Join(",", frames.Select(frame => frame.Header)));
+        Assert.Equal("3789,1187,3847,3847,3415,1832", string.Join(",", frames.Select(frame => frame.Header)));
     }
 
     // The turn of a projectile shooter and the turn of a Move User box on the same user are both sent.

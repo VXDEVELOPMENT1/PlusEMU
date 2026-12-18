@@ -14,9 +14,9 @@ public partial class PlacedFurniRoomTests
 
     // A switch by Wired sends the full set of flag bytes, like a use does.
     [Theory]
-    [InlineData(InteractionType.HandItemBlocker, new byte[] { 1, 0, 0, 0, 0 })]
-    [InlineData(InteractionType.ChooserDisabler, new byte[] { 0, 1, 0, 0, 0 })]
-    [InlineData(InteractionType.InvisibleFurniControl, new byte[] { 0, 0, 0, 1, 0 })]
+    [InlineData(InteractionType.HandItemBlocker, new byte[] { 1, 0, 0, 0, 0, 0 })]
+    [InlineData(InteractionType.ChooserDisabler, new byte[] { 0, 1, 0, 0, 0, 0 })]
+    [InlineData(InteractionType.InvisibleFurniControl, new byte[] { 0, 0, 0, 1, 0, 0 })]
     public void AWiredToggleOfAFlagFurniSendsTheFlags(InteractionType type, byte[] on)
     {
         var item = PlaceConfiguration(80, type, on: false);
@@ -28,7 +28,7 @@ public partial class PlacedFurniRoomTests
         _client.Packets.Clear();
         WiredToggle(item);
 
-        Assert.Equal(new byte[5], Assert.Single(StatesPackets()));
+        Assert.Equal(new byte[6], Assert.Single(StatesPackets()));
     }
 
     [Fact]
@@ -73,12 +73,12 @@ public partial class PlacedFurniRoomTests
     // Using a flag furni sends one ObjectDataUpdate with the new state and then the room flags, no ObjectUpdate. The chooser
     // disabler sends the data update too.
     [Theory]
-    [InlineData(InteractionType.HandItemBlocker, false, "1", new byte[] { 1, 0, 0, 0, 0 })]
-    [InlineData(InteractionType.HandItemBlocker, true, "0", new byte[] { 0, 0, 0, 0, 0 })]
-    [InlineData(InteractionType.ChooserDisabler, false, "1", new byte[] { 0, 1, 0, 0, 0 })]
-    [InlineData(InteractionType.ChooserDisabler, true, "0", new byte[] { 0, 0, 0, 0, 0 })]
-    [InlineData(InteractionType.InvisibleFurniControl, false, "1", new byte[] { 0, 0, 0, 1, 0 })]
-    [InlineData(InteractionType.InvisibleFurniControl, true, "0", new byte[] { 0, 0, 0, 0, 0 })]
+    [InlineData(InteractionType.HandItemBlocker, false, "1", new byte[] { 1, 0, 0, 0, 0, 0 })]
+    [InlineData(InteractionType.HandItemBlocker, true, "0", new byte[] { 0, 0, 0, 0, 0, 0 })]
+    [InlineData(InteractionType.ChooserDisabler, false, "1", new byte[] { 0, 1, 0, 0, 0, 0 })]
+    [InlineData(InteractionType.ChooserDisabler, true, "0", new byte[] { 0, 0, 0, 0, 0, 0 })]
+    [InlineData(InteractionType.InvisibleFurniControl, false, "1", new byte[] { 0, 0, 0, 1, 0, 0 })]
+    [InlineData(InteractionType.InvisibleFurniControl, true, "0", new byte[] { 0, 0, 0, 0, 0, 0 })]
     public void UsingAFlagFurniSendsADataUpdateThenTheFlags(InteractionType type, bool on, string expected, byte[] flags)
     {
         var item = PlaceConfiguration(87, type, on);
@@ -105,7 +105,7 @@ public partial class PlacedFurniRoomTests
             item.Interactor.OnTrigger(_client, item, 0, true);
         }
 
-        Assert.Equal(new byte[] { 0, 1, 0, 0, 0 }, StatesPacket());
+        Assert.Equal(new byte[] { 0, 1, 0, 0, 0, 0 }, StatesPacket());
         Assert.Equal("1", item.LegacyDataString);
     }
 
@@ -119,7 +119,7 @@ public partial class PlacedFurniRoomTests
         _interactionClock.Now += TimeSpan.FromMilliseconds(100);
         item.Interactor.OnTrigger(_client, item, 0, true);
 
-        Assert.Equal(new byte[5], StatesPacket());
+        Assert.Equal(new byte[6], StatesPacket());
         Assert.Equal("0", item.LegacyDataString);
     }
 
@@ -132,7 +132,7 @@ public partial class PlacedFurniRoomTests
         item.Interactor.OnTrigger(_client, item, 0, false);
         item.Interactor.OnTrigger(_client, item, 0, true);
 
-        Assert.Equal(new byte[] { 0, 1, 0, 0, 0 }, StatesPacket());
+        Assert.Equal(new byte[] { 0, 1, 0, 0, 0, 0 }, StatesPacket());
     }
 
     // Wired switches are not held back by a use in the same millisecond.
@@ -145,6 +145,6 @@ public partial class PlacedFurniRoomTests
 
         item.Interactor.OnWiredTrigger(item);
 
-        Assert.Equal(new byte[5], StatesPacket());
+        Assert.Equal(new byte[6], StatesPacket());
     }
 }

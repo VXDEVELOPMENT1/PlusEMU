@@ -25,9 +25,9 @@ public sealed class AvatarCollectiblesTests
     [Fact]
     public void HeadersMatchAir()
     {
-        Assert.Equal(1794u, ClientPacketHeader.GetSelectedNftWardrobeOutfitEvent);
-        Assert.Equal(1636u, ClientPacketHeader.SaveUserNftWardrobeEvent);
-        Assert.Equal(3914u, ServerPacketHeader.SelectedNftWardrobeOutfitComposer);
+        Assert.Equal(922u, ClientPacketHeader.GetSelectedNftWardrobeOutfitEvent);
+        Assert.Equal(313u, ClientPacketHeader.SaveUserNftWardrobeEvent);
+        Assert.Equal(2527u, ServerPacketHeader.SelectedNftWardrobeOutfitComposer);
     }
 
     [Fact]

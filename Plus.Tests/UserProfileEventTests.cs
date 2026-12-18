@@ -23,6 +23,8 @@ public sealed class UserProfileEventTests
 
         await new SetMessengerInviteStatusEvent(profiles).Parse(null!, HabbiconTestSupport.Incoming(true));
         await new SetSoundSettingsEvent(profiles).Parse(null!, HabbiconTestSupport.Incoming(-1, 50, 101));
+        Assert.Equal(new SoundVolumeRequest(-1, 50, 101), profiles.Volumes);
+        await new SetSoundSettingsEvent(profiles).Parse(null!, HabbiconTestSupport.Incoming(-1, 50, 101, 30));
 
         await new SetChatStylePreferenceEvent(profiles).Parse(null!, HabbiconTestSupport.Incoming(42));
         await new SetUIFlagsEvent(profiles).Parse(null!, HabbiconTestSupport.Incoming(1));
@@ -30,7 +32,7 @@ public sealed class UserProfileEventTests
         Assert.Equal(1, profiles.FriendBar);
 
         Assert.True(profiles.Invites);
-        Assert.Equal(new SoundVolumeRequest(-1, 50, 101), profiles.Volumes);
+        Assert.Equal(new SoundVolumeRequest(-1, 50, 101, 30), profiles.Volumes);
         Assert.Equal(new("f", "hd-1"), profiles.Figure);
         Assert.Equal("hello", profiles.Motto);
         Assert.True(profiles.Focus);
@@ -125,6 +127,7 @@ public sealed class UserProfileEventTests
         public Task SetChatDisplayPreferences(GameClient session, int chatMode, int bubbleWidth, int scrollSpeed) => Task.CompletedTask;
         public Task SetChatSize(GameClient session, int chatSize) => Task.CompletedTask;
         public Task SetOnlineIndicatorPreference(GameClient session, int preference) => Task.CompletedTask;
+        public Task SetKeyboardLayout(GameClient session, int layout) => Task.CompletedTask;
         public Task SetMessengerInvitePreference(GameClient session, bool enabled)
         {
             Invites = enabled;

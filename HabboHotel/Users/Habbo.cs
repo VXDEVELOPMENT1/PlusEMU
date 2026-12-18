@@ -139,6 +139,7 @@ public class Habbo
     public WiredAccountPreferences WiredPreferences { get; set; } = WiredAccountPreferences.Default;
 
     public ChatDisplayPreferences ChatDisplay { get; set; } = ChatDisplayPreferences.Default;
+    public int KeyboardLayout { get; set; }
 
     public bool AllowTradingRequests { get; set; } = true;
 

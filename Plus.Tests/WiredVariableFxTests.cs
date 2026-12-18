@@ -146,7 +146,7 @@ public sealed class WiredVariableFxTests
         Assert.Equal("user:10", status.Key.VariableId);
         Assert.Equal(200, status.Max);
         Assert.Equal(25, status.Value);
-        Assert.Equal(new uint[] { 2256, 3749 }, WiredVariableFxComposer.ComposeBatch(first).Select(x => x.MessageId));
+        Assert.Equal(new uint[] { 2729, 1945 }, WiredVariableFxComposer.ComposeBatch(first).Select(x => x.MessageId));
         var retry = tracker.Update(viewer, frame, [binding!], [holder], _ => 0);
         Assert.Single(retry.Configs);
         Assert.Single(retry.Statuses); // Failed send was not acknowledged.

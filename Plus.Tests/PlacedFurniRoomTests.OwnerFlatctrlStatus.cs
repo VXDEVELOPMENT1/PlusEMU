@@ -140,6 +140,7 @@ public partial class PlacedFurniRoomTests
             _ = Int();
             var third = Int();
             users.Add(new(index, third, String()));
+            Assert.Equal(0, Int());
         }
 
         Assert.Equal(bytes.Length, position);

@@ -165,8 +165,8 @@ public partial class PlacedFurniRoomTests
     [Fact]
     public void RecolourPacketsUseTheInternalRevisionHeaders()
     {
-        Assert.Equal(453u, ClientPacketHeader.RecolorFurnitureEvent);
-        Assert.Equal(166u, ServerPacketHeader.FurniRecolorUpdateComposer);
+        Assert.Equal(3284u, ClientPacketHeader.RecolorFurnitureEvent);
+        Assert.Equal(3554u, ServerPacketHeader.FurniRecolorUpdateComposer);
     }
 
     [Fact]

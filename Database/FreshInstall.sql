@@ -3854,6 +3854,7 @@ CREATE TABLE `users_settings` (
   `home_room` int(10) NOT NULL DEFAULT 0,
   `block_newfriends` tinyint(1) NOT NULL DEFAULT 0,
   `volume` varchar(15) NOT NULL DEFAULT '100,100,100',
+  `keyboard_layout` tinyint(4) NOT NULL DEFAULT 0,
   `focus_preference` tinyint(1) NOT NULL DEFAULT 0,
   `chat_preference` tinyint(1) NOT NULL DEFAULT 0,
   `pets_muted` tinyint(1) NOT NULL DEFAULT 0,

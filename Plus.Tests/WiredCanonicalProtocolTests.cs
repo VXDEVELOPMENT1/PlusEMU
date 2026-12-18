@@ -35,9 +35,9 @@ public sealed class WiredCanonicalProtocolTests
     }
 
     [Theory]
-    [InlineData("SaveWiredSelectorConfigEvent", 3303)]
-    [InlineData("SaveWiredAddonConfigEvent", 1481)]
-    [InlineData("SaveWiredVariableConfigEvent", 2171)]
+    [InlineData("SaveWiredSelectorConfigEvent", 2113)]
+    [InlineData("SaveWiredAddonConfigEvent", 2975)]
+    [InlineData("SaveWiredVariableConfigEvent", 2230)]
     public void NativeExtraCategoriesHaveDirectUniqueCoreHeaders(string name, int expected)
     {
         var headers = new Plus.Communication.Revisions.RevisionsCache().InternalRevision.IncomingHeaders;

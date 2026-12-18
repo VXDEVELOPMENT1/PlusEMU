@@ -392,6 +392,7 @@ public partial class PlacedFurniRoomTests
         status.ReadInt();
         Assert.Equal(0, status.ReadInt());
         Assert.Contains("/mv 1,1,0.75/", status.ReadString());
+        Assert.Equal(0, status.ReadInt());
         Assert.False(status.HasDataRemaining());
     }
 

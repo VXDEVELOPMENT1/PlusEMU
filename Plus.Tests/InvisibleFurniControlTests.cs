@@ -17,9 +17,9 @@ public sealed class InvisibleFurniControlTests
         var packet = new RecordingPacket();
         var composer = new ConfigurationItemStatesComposer(chooserDisabled, invisibleFurni);
         composer.Compose(packet);
-        Assert.Equal(3397u, composer.MessageId);
-        // A fifth, unread flag follows.
-        Assert.Equal(new object[] { false, chooserDisabled, false, invisibleFurni, false }, packet.Writes);
+        Assert.Equal(3650u, composer.MessageId);
+        // The fifth flag is unread and the sixth disables the camera.
+        Assert.Equal(new object[] { false, chooserDisabled, false, invisibleFurni, false, false }, packet.Writes);
     }
 
     [Fact]

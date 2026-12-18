@@ -246,6 +246,8 @@ public class WiredClickPacketHookTests
     {
         Assert.Equal(hasClick, packet.ReadBool());
         Assert.Equal(0, packet.ReadInt());
+        Assert.Equal(0, packet.ReadInt());
+        Assert.False(packet.ReadBool());
         Assert.False(packet.HasDataRemaining());
     }
 

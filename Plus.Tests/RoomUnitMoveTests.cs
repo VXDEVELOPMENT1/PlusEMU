@@ -54,8 +54,8 @@ public sealed class RoomUnitMoveTests
         var movePet = HabbiconTestSupport.Incoming(PetId, 3, 1, 6);
         var moveBot = HabbiconTestSupport.Incoming(4, 0, 3, 2);
 
-        await manager.TryExecutePacket(client, 3468, movePet);
-        await manager.TryExecutePacket(client, 2046, moveBot);
+        await manager.TryExecutePacket(client, 2720, movePet);
+        await manager.TryExecutePacket(client, 3706, moveBot);
 
         Assert.False(movePet.HasDataRemaining());
         Assert.False(moveBot.HasDataRemaining());
@@ -400,6 +400,7 @@ public sealed class RoomUnitMoveTests
                 var (head, body) = (packet.ReadInt(), packet.ReadInt());
                 packet.ReadInt();
                 var status = packet.ReadString();
+                packet.ReadInt();
 
                 if (id == unit.VirtualId) {
                     return (x, y, head, body, status.Contains("/mv "));

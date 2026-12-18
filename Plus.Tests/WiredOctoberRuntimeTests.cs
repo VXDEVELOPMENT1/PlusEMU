@@ -22,8 +22,8 @@ public sealed class WiredOctoberRuntimeTests
         new WiredUserTransparencyComposer([12], 0, false, 0).Compose(users);
         Assert.Equal(new object[] { 1, 12, 0, false, 0 }, users.Writes);
 
-        Assert.Equal(1875u, new WiredFurniTransparencyComposer([], 0, false, 0).MessageId);
-        Assert.Equal(1339u, new WiredUserTransparencyComposer([], 0, false, 0).MessageId);
+        Assert.Equal(794u, new WiredFurniTransparencyComposer([], 0, false, 0).MessageId);
+        Assert.Equal(276u, new WiredUserTransparencyComposer([], 0, false, 0).MessageId);
     }
 
     [Fact]
@@ -49,17 +49,17 @@ public sealed class WiredOctoberRuntimeTests
         new WiredVisualizationStateComposer(false, [new(9, 100, false, 1)], [new(9, 2, 30, 0, 1, 0)]).Compose(state);
         Assert.Equal(new object[] { 1, 9, 100, false, 1, 1, 9, 2, 30, 0, 1, 0 }, state.Writes);
 
-        Assert.Equal((622u, 1151u, 1171u), (new WiredUserHighlightComposer([], 0, 0, 0, 0, 0).MessageId,
+        Assert.Equal((3806u, 524u, 874u), (new WiredUserHighlightComposer([], 0, 0, 0, 0, 0).MessageId,
             new WiredVisualizationStateComposer(false, [], []).MessageId, new WiredVisualizationStateComposer(true, [], []).MessageId));
     }
 
     [Fact]
     public void EnvironmentPacketListsTheEnabledAchievements()
     {
-        // [click user wired, n, achievement x n], nothing after.
+        // [click user wired, n, achievement x n, n, listened input x n, custom input window].
         var packet = new HabbiconTestSupport.RecordingPacket();
         new WiredEnvironmentComposer(true, ["ACH_RoomEntry", "ACH_Login"]).Compose(packet);
-        Assert.Equal(new object[] { true, 2, "ACH_RoomEntry", "ACH_Login" }, packet.Writes);
+        Assert.Equal(new object[] { true, 2, "ACH_RoomEntry", "ACH_Login", 0, false }, packet.Writes);
     }
 
     [Theory]

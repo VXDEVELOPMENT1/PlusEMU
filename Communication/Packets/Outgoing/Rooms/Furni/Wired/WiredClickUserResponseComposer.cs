@@ -9,5 +9,6 @@ public sealed class WiredClickUserResponseComposer(int virtualId, bool openMenu)
     {
         packet.WriteInteger(virtualId);
         packet.WriteBoolean(openMenu);
+        packet.WriteInteger(0);
     }
 }

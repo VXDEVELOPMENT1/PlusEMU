@@ -36,7 +36,7 @@ public partial class PlacedFurniRoomTests
 
         ConfigurationItemStates.SendTo(_client, _room);
 
-        Assert.Equal(new byte[] { 1, 1, 0, 1, 0 }, Assert.Single(StatesPackets()));
+        Assert.Equal(new byte[] { 1, 1, 0, 1, 0, 0 }, Assert.Single(StatesPackets()));
     }
 
     [Fact]
@@ -46,13 +46,13 @@ public partial class PlacedFurniRoomTests
 
         ConfigurationItemStates.SendTo(_client, _room);
 
-        Assert.Equal(new byte[] { 0, 0, 0, 0, 0 }, Assert.Single(StatesPackets()));
+        Assert.Equal(new byte[] { 0, 0, 0, 0, 0, 0 }, Assert.Single(StatesPackets()));
     }
 
     // Each use of a flag furni sends the full set of flag bytes.
     [Theory]
-    [InlineData(InteractionType.HandItemBlocker, new byte[] { 1, 0, 0, 0, 0 })]
-    [InlineData(InteractionType.InvisibleFurniControl, new byte[] { 0, 0, 0, 1, 0 })]
+    [InlineData(InteractionType.HandItemBlocker, new byte[] { 1, 0, 0, 0, 0, 0 })]
+    [InlineData(InteractionType.InvisibleFurniControl, new byte[] { 0, 0, 0, 1, 0, 0 })]
     public void EachUseOfAFlagFurniFlipsItsOwnByte(InteractionType type, byte[] on)
     {
         var item = PlaceConfiguration(63, type, on: false);
@@ -62,7 +62,7 @@ public partial class PlacedFurniRoomTests
 
         _client.Packets.Clear();
         item.Interactor.OnWiredTrigger(item);
-        Assert.Equal(new byte[] { 0, 0, 0, 0, 0 }, Assert.Single(StatesPackets()));
+        Assert.Equal(new byte[] { 0, 0, 0, 0, 0, 0 }, Assert.Single(StatesPackets()));
     }
 
     [Theory]
@@ -84,8 +84,8 @@ public partial class PlacedFurniRoomTests
     // Picking a flag furni up while it is on sends the flag still on; the client keeps it until the next room entry.
     // Picking it up while it is off sends nothing.
     [Theory]
-    [InlineData(InteractionType.HandItemBlocker, new byte[] { 1, 0, 0, 0, 0 })]
-    [InlineData(InteractionType.ChooserDisabler, new byte[] { 0, 1, 0, 0, 0 })]
+    [InlineData(InteractionType.HandItemBlocker, new byte[] { 1, 0, 0, 0, 0, 0 })]
+    [InlineData(InteractionType.ChooserDisabler, new byte[] { 0, 1, 0, 0, 0, 0 })]
     public async Task PickingUpAFlagFurniWhileOnSendsTheFlagStillOn(InteractionType type, byte[] stale)
     {
         PlaceConfiguration(65, type, on: true);
@@ -95,7 +95,7 @@ public partial class PlacedFurniRoomTests
         Assert.Null(_room.GetRoomItemHandler().GetItem(65));
         Assert.Equal(stale, Assert.Single(StatesPackets()));
         ConfigurationItemStates.SendTo(_client, _room);
-        Assert.Equal(new byte[] { 0, 0, 0, 0, 0 }, StatesPackets().Last());
+        Assert.Equal(new byte[] { 0, 0, 0, 0, 0, 0 }, StatesPackets().Last());
     }
 
     [Theory]

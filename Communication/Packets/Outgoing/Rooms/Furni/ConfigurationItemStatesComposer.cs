@@ -15,7 +15,8 @@ public sealed class ConfigurationItemStatesComposer(bool chooserDisabled, bool i
         packet.WriteBool(chooserDisabled);
         packet.WriteBool(false); // free furni movements
         packet.WriteBool(invisibleFurni);
-        // Room entry carries five bytes; the client reads the first four.
+        // The client skips the fifth flag.
         packet.WriteBool(false);
+        packet.WriteBool(false); // camera disabled
     }
 }

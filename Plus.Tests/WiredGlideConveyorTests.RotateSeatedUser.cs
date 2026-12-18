@@ -129,6 +129,7 @@ public sealed partial class WiredGlideConveyorTests
                 var body = Int();
                 _ = Int();
                 entries.Add(new(id, head, body, String()));
+                Assert.Equal(0, Int());
             }
 
             Assert.Equal(bytes.Length, position);

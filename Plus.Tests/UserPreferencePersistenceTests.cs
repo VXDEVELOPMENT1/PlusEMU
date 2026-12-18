@@ -205,6 +205,7 @@ public sealed class UserPreferencePersistenceTests
              body.ReadInt(), body.ReadInt(), body.ReadBool(), body.ReadBool(), body.ReadBool()));
         Assert.Equal((0, false, false, ""), (body.ReadInt(), body.ReadBool(), body.ReadBool(), body.ReadString()));
         Assert.Equal((0, 0, 1, 1, 0), (body.ReadInt(), body.ReadInt(), body.ReadInt(), body.ReadInt(), body.ReadInt()));
+        Assert.Equal((0, -1), (body.ReadInt(), body.ReadInt()));
         Assert.False(body.HasDataRemaining());
     }
 
@@ -271,13 +272,13 @@ public sealed class UserPreferencePersistenceTests
             await new SetMessengerInviteStatusEvent(profiles).Parse(session, HabbiconTestSupport.Incoming(true));
             await new SetSoundSettingsEvent(profiles).Parse(session, HabbiconTestSupport.Incoming(-1, 50, 101));
             Assert.True(user.AllowMessengerInvites);
-            Assert.Equal(new[] { 100, 50, 100 }, user.ClientVolume);
+            Assert.Equal(new[] { 100, 50, 100, 100 }, user.ClientVolume);
             Assert.True(user.ChatPreference);
             Assert.Equal(42u, user.HomeRoom);
             Assert.Equal(ServerPacketHeader.NavigatorSettingsComposer, Assert.Single(sent).Header);
             using var verify = database.Connection();
             Assert.Equal((42u, true), verify.QuerySingle<(uint, bool)>("SELECT home_room,chat_preference FROM users_settings WHERE user_id=7"));
-            Assert.Equal((true, "100,50,100"), verify.QuerySingle<(bool, string)>("SELECT ignore_invites,volume FROM users_settings WHERE user_id=7"));
+            Assert.Equal((true, "100,50,100,100"), verify.QuerySingle<(bool, string)>("SELECT ignore_invites,volume FROM users_settings WHERE user_id=7"));
             verify.Execute("DELETE FROM users_settings WHERE user_id=7");
             sent.Clear();
             await Assert.ThrowsAsync<DBConcurrencyException>(() => profiles.SetChatPreference(session, false));
@@ -285,7 +286,7 @@ public sealed class UserPreferencePersistenceTests
             await Assert.ThrowsAsync<DBConcurrencyException>(() => profiles.SetMessengerInvitePreference(session, false));
             await Assert.ThrowsAsync<DBConcurrencyException>(() => profiles.SetSoundVolumes(session, new(10, 20, 30)));
             Assert.True(user.AllowMessengerInvites);
-            Assert.Equal(new[] { 100, 50, 100 }, user.ClientVolume);
+            Assert.Equal(new[] { 100, 50, 100, 100 }, user.ClientVolume);
             Assert.True(user.ChatPreference);
             Assert.Equal(42u, user.HomeRoom);
             Assert.Empty(sent);
@@ -326,11 +327,14 @@ public sealed class UserPreferencePersistenceTests
                 connection.Execute(File.ReadAllText(HabbiconPacketTests.Repo("Database/Migrations/122_AccountWiredPreferences.sql")));
                 connection.Execute(File.ReadAllText(HabbiconPacketTests.Repo("Database/Migrations/125_AccountChatDisplayPreferences.sql")));
                 connection.Execute(File.ReadAllText(HabbiconPacketTests.Repo("Database/Migrations/126_AccountLevel.sql")));
+                connection.Execute(File.ReadAllText(HabbiconPacketTests.Repo("Database/Migrations/192_AccountKeyboardLayout.sql")));
+                connection.Execute("UPDATE users_settings SET keyboard_layout = 2 WHERE user_id = 7");
             }
 
             var loader = new UserDataFactory(null!, database, [], null!, null!, null!, null!, TimeProvider.System, TestRoomAchievements.Unused, TestGameClientManager.Empty, TestRoomManager.Unused);
             var user = Assert.IsType<Habbo>(await loader.GetUserDataByIdAsync(7));
-            Assert.Equal(new[] { 20, 50, 80 }, user.ClientVolume);
+            Assert.Equal(new[] { 20, 50, 80, 100 }, user.ClientVolume);
+            Assert.Equal(2, user.KeyboardLayout);
             Assert.Equal(42u, user.HomeRoom);
             Assert.True(user.AllowMessengerInvites);
             Assert.Equal(new DateTimeOffset(2042, 1, 1, 0, 0, 0, TimeSpan.Zero), user.AccountCreatedAt);
@@ -411,12 +415,14 @@ public sealed class UserPreferencePersistenceTests
     }
 
     [Theory]
-    [InlineData("0,50,100", 0, 50, 100)]
-    [InlineData("-1,200,garbage", 100, 100, 100)]
-    [InlineData("75", 75, 100, 100)]
-    [InlineData(null, 100, 100, 100)]
-    public void LoadedVolumesAreExactlyThreeValidatedChannels(string? stored, int system, int furni, int music) =>
-        Assert.Equal(new[] { system, furni, music }, UserDataFactory.ParseVolumes(stored));
+    [InlineData("0,50,100", 0, 50, 100, 100)]
+    [InlineData("-1,200,garbage", 100, 100, 100, 100)]
+    [InlineData("75", 75, 100, 100, 100)]
+    [InlineData(null, 100, 100, 100, 100)]
+    [InlineData("0,50,100,30", 0, 50, 100, 30)]
+    [InlineData("0,50,100,101,7", 0, 50, 100, 100)]
+    public void LoadedVolumesAreExactlyFourValidatedChannels(string? stored, int system, int furni, int music, int wired) =>
+        Assert.Equal(new[] { system, furni, music, wired }, UserDataFactory.ParseVolumes(stored));
 
     private sealed class Styles(ChatStyle style) : IChatStyleManager
     {
