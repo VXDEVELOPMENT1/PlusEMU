@@ -205,9 +205,18 @@ public sealed class ModerationManager : IModerationManager, IStartable
         }
     }
 
-    /// <summary>An IP ban is keyed by its parsed address, so every way of writing the address finds it. A stored value that is no address has no key.</summary>
-    private static string? CacheKey(ModerationBanType type, string value) =>
-        type == ModerationBanType.Ip ? ConnectionAdmission.ParseAddress(value.AsSpan().Trim())?.ToString() : value;
+    /// <summary>
+    /// An IP ban is keyed by its parsed address, so every way of writing the address finds it. An IPv6 ban covers its
+    /// /64 network. A stored value that is no address has no key.
+    /// </summary>
+    private static string? CacheKey(ModerationBanType type, string value)
+    {
+        if (type != ModerationBanType.Ip) {
+            return value;
+        }
+
+        return ConnectionAdmission.ParseAddress(value.AsSpan().Trim()) is { } address ? ConnectionAdmission.LimitKey(address).ToString() : null;
+    }
 
     /// <summary>
     /// How long a ban may hold its caller, across every step of a compound ban. Kept under the packet manager's 5 s limit
