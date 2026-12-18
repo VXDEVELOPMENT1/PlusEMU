@@ -1,5 +1,6 @@
 using Plus.HabboHotel.Items.Wired.Modern.Addons;
 using Plus.HabboHotel.Items.Wired.Modern.Selectors;
+using Plus.HabboHotel.Items.Wired.Runtime;
 using Xunit;
 using static Plus.Tests.WiredSelectorTests;
 
@@ -57,6 +58,18 @@ public sealed class WiredAddonTests
         var policy = new WiredAddonPolicy();
         new WiredAddonModule("wf_xtra_text_output_furni_name", Config([2, 100], [3, 2], "items\t;")).Apply(Input(), policy);
         Assert.Equal("Lamp;High chair", policy.FormatText(Input(), "$(items)"));
+    }
+
+    [Fact]
+    public void TextOutputStopsAtTheLimitWhenSeparatorsHoldPlaceholders()
+    {
+        var policy = new WiredAddonPolicy();
+        new WiredAddonModule("wf_xtra_text_output_furni_name", Config([2, 100], [1, 2, 3], "a\t$(b)$(b)$(b)$(b)")).Apply(Input(), policy);
+        new WiredAddonModule("wf_xtra_text_output_furni_name", Config([2, 100], [1, 2, 3], "b\t$(c)$(c)$(c)$(c)")).Apply(Input(), policy);
+        new WiredAddonModule("wf_xtra_text_output_furni_name", Config([2, 100], [3, 2], "c\t;")).Apply(Input(), policy);
+
+        Assert.InRange(policy.FormatText(Input(), string.Concat(Enumerable.Repeat("$(a)", 100))).Length, 1, WiredTextPlaceholders.MaxLength);
+        Assert.Equal("Lamp;High chair!", policy.FormatText(Input(), "$(c)!"));
     }
 
     [Fact]
