@@ -10,6 +10,7 @@ public class TradingComponent
     private readonly ConcurrentDictionary<int, Trade> _activeTrades;
     private readonly Room _instance;
     private int _currentId;
+    private readonly Lock _startSync = new();
 
     internal TradingComponent(Room instance, ITradeStore store, ISettingsManager settings)
     {
@@ -22,12 +23,19 @@ public class TradingComponent
     private readonly ITradeStore _store;
     private readonly ISettingsManager _settings;
 
-    public bool StartTrade(RoomUser player1, RoomUser player2, out Trade trade)
+    public bool StartTrade(RoomUser player1, RoomUser player2, [NotNullWhen(true)] out Trade? trade)
     {
-        _currentId++;
-        trade = new(_currentId, player1, player2, _instance, _store, _settings);
+        lock (_startSync) {
+            if (player1.IsTrading || player2.IsTrading) {
+                trade = null;
 
-        return _activeTrades.TryAdd(_currentId, trade);
+                return false;
+            }
+
+            trade = new(++_currentId, player1, player2, _instance, _store, _settings);
+
+            return _activeTrades.TryAdd(trade.Id, trade);
+        }
     }
 
     public bool TryGetTrade(int tradeId, [NotNullWhen(true)] out Trade? trade) => _activeTrades.TryGetValue(tradeId, out trade);
