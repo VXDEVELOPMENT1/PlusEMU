@@ -146,6 +146,39 @@ public partial class PlacedFurniRoomTests
         Assert.Equal([ServerPacketHeader.OpenConnectionComposer, ServerPacketHeader.GenericErrorComposer, ServerPacketHeader.CloseConnectionComposer], _client.Sent);
     }
 
+    [Fact]
+    public void ADoorbellRoomThatIsNotLoadedRefusesWithoutLoading()
+    {
+        var habbo = LockedRoomVisitor();
+        _room.Access = RoomAccess.Doorbell;
+        var calls = new List<string>();
+        var rooms = Proxy<IRoomManager>((method, _) => { calls.Add(method); return false; });
+        habbo.SetHotelServices(TestGameClientManager.Empty, rooms, roomEntry: Entry(), roomData: Proxy<IRoomDataLoader>((_, args) => { args[1] = _room.Data; return true; }));
+        _client.Sent.Clear();
+
+        habbo.PrepareRoom(RoomId, "");
+
+        Assert.DoesNotContain(nameof(IRoomManager.TryLoadRoom), calls);
+        Assert.Equal([ServerPacketHeader.OpenConnectionComposer, ServerPacketHeader.FlatAccessDeniedComposer, ServerPacketHeader.CloseConnectionComposer], _client.Sent);
+    }
+
+    [Fact]
+    public void ARoomWithNoPlacesThatIsNotLoadedIsFullWithoutLoading()
+    {
+        var habbo = LockedRoomVisitor();
+        _room.Access = RoomAccess.Open;
+        _room.UsersMax = 0;
+        var calls = new List<string>();
+        var rooms = Proxy<IRoomManager>((method, _) => { calls.Add(method); return false; });
+        habbo.SetHotelServices(TestGameClientManager.Empty, rooms, roomEntry: Entry(), roomData: Proxy<IRoomDataLoader>((_, args) => { args[1] = _room.Data; return true; }));
+        _client.Sent.Clear();
+
+        habbo.PrepareRoom(RoomId, "");
+
+        Assert.DoesNotContain(nameof(IRoomManager.TryLoadRoom), calls);
+        Assert.Equal([ServerPacketHeader.CantConnectComposer, ServerPacketHeader.CloseConnectionComposer], _client.Sent);
+    }
+
     private Habbo LockedRoomVisitor()
     {
         _room.OwnerId = 99;

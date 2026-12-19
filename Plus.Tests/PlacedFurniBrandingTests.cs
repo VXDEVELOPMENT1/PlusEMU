@@ -223,6 +223,18 @@ public partial class PlacedFurniRoomTests
     }
 
     [Fact]
+    public void BackgroundRefusalSaysTheAddressMustEndInAnImageFileType()
+    {
+        PlacedBranding(26, InteractionType.Background);
+        Recipient();
+
+        new RoomItemMetadataService(new BrandingStore(), null!).SetBranding(_client, new(26, Pairs("imageUrl", "https://images.example/image?id=5")));
+
+        var alert = Assert.Single(_client.Packets, packet => packet.Header == ServerPacketHeader.BroadcastMessageAlertComposer);
+        Assert.Contains(".png", Encoding.UTF8.GetString(alert.Body));
+    }
+
+    [Fact]
     public void BackgroundClampsNumbersAndDropsUnknownKeys()
     {
         var item = PlacedBranding(27, InteractionType.Background);

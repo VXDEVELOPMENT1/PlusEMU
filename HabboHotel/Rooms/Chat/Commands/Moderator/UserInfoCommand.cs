@@ -36,7 +36,7 @@ internal class UserInfoCommand : IChatCommand
         var userData = _users.Find(username)?.VisibleTo(session.GetHabbo().Access);
 
         if (userData == null) {
-            session.SendNotification($"Oops, there is no user in the database with that username ({username})!");
+            session.SendNotification(StringCharFilter.WithoutMarkup($"Oops, there is no user in the database with that username ({username})!"));
 
             return;
         }

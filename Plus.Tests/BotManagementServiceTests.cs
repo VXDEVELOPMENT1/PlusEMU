@@ -150,6 +150,20 @@ public sealed class BotManagementServiceTests
         Assert.Equal(2, sent.Count);
     }
 
+    [Theory]
+    [InlineData("<b>Bob</b>")]
+    [InlineData("Bob>")]
+    [InlineData("badbot")]
+    public void ANameWithMarkupOrAFilteredWordIsNotSaved(string name)
+    {
+        var (service, store, bot, client) = Fixture(ownerId: 7, actorId: 7);
+
+        service.SaveAction(client, new(bot.Id, BotAction.Rename, name));
+
+        Assert.Null(store.Name);
+        Assert.Equal("Helper", bot.Name);
+    }
+
     [Fact]
     public void BotEditorComposerReadsOnlyCapturedScalars()
     {
@@ -183,7 +197,7 @@ public sealed class BotManagementServiceTests
         var (client, _) = HabbiconTestSupport.Client(habbo);
         var store = new RecordingStore();
 
-        return (new(store, null!), store, bot, client);
+        return (new(store, null!, new FakeWordFilter("bad")), store, bot, client);
     }
 
     private sealed class RecordingStore : IBotManagementStore
@@ -202,7 +216,8 @@ public sealed class BotManagementServiceTests
 
             return speech;
         }
-        public void SaveName(int botId, uint roomId, string name) => throw new NotSupportedException();
+        public string? Name { get; private set; }
+        public void SaveName(int botId, uint roomId, string name) => Name = name;
         public void SavePosition(int botId, uint roomId, int x, int y, double z, int rotation) => throw new NotSupportedException();
         public void SaveWalkingMode(int botId, uint roomId, string mode)
         {

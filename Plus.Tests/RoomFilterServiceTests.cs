@@ -102,6 +102,21 @@ public sealed class RoomFilterServiceTests
         Assert.Empty(world.Room.WordFilterList);
     }
 
+    [Fact]
+    public void AWordInAnotherLetterCaseIsNotStoredTwice()
+    {
+        var store = new RecordingStore();
+        var world = new World(store);
+        var service = new RoomFilterService(Achievement([]));
+        service.Modify(world.Client, 42, true, "bad");
+        store.Added = null;
+
+        service.Modify(world.Client, 42, true, "BAD");
+
+        Assert.Null(store.Added);
+        Assert.Equal(["bad"], world.Room.WordFilterList);
+    }
+
     [Theory]
     [InlineData(")", "hi :) :)", "hi :Bobba :Bobba")]
     [InlineData("a.b", "A.B axb", "Bobba axb")]

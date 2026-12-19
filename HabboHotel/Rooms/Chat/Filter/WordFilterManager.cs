@@ -50,7 +50,7 @@ public sealed class WordFilterManager : IWordFilterManager, IStartable
                 continue;
             }
 
-            if (message.Contains(filter.Word)) {
+            if (message.Contains(filter.Word, StringComparison.OrdinalIgnoreCase)) {
                 return true;
             }
         }
@@ -61,7 +61,7 @@ public sealed class WordFilterManager : IWordFilterManager, IStartable
     public bool IsFiltered(string message)
     {
         foreach (var filter in _filteredWords) {
-            if (message.Contains(filter.Word)) {
+            if (message.Contains(filter.Word, StringComparison.OrdinalIgnoreCase)) {
                 return true;
             }
         }

@@ -33,10 +33,8 @@ public sealed class GroupAppearanceService(
             return Task.CompletedTask;
         }
 
-        var name = StringCharFilter.Escape(request.Name);
-        var description = StringCharFilter.Escape(request.Description, allowBreaks: true);
-        name = wordFilter.CheckMessage(name.Length > Group.MaxNameLength ? name[..Group.MaxNameLength] : name);
-        description = wordFilter.CheckMessage(description.Length > Group.MaxDescriptionLength ? description[..Group.MaxDescriptionLength] : description);
+        var name = Cut(wordFilter.CheckMessage(Cut(StringCharFilter.Escape(request.Name), Group.MaxNameLength)), Group.MaxNameLength);
+        var description = Cut(wordFilter.CheckMessage(Cut(StringCharFilter.Escape(request.Description, allowBreaks: true), Group.MaxDescriptionLength)), Group.MaxDescriptionLength);
 
         if (string.IsNullOrWhiteSpace(name)) {
             session.Send(new GuildEditFailedComposer(GuildEditFailedComposer.InvalidName));
@@ -151,4 +149,7 @@ public sealed class GroupAppearanceService(
             room.SendPacket(new FurnitureMetadataComposer([snapshot]));
         }
     }
+
+    // The word filter can make a text longer, so the text is cut before and after it.
+    private static string Cut(string text, int length) => text.Length > length ? text[..length] : text;
 }
