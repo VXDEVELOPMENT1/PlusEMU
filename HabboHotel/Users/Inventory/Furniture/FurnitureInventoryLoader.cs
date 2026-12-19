@@ -36,7 +36,7 @@ public sealed class FurnitureInventoryLoader(IDatabase database, IItemDataManage
                 Definition = definition,
                 ExtraData = FurniExtraData.Load(definition, row.ExtraData, keepLegacy: RecyclerBox.IsDefinition(definition) || Plus.HabboHotel.Rooms.Music.RoomMusicDefinition.IsDisc(definition)
                     || definition.InteractionType is InteractionType.CameraPicture or InteractionType.Wallpaper or InteractionType.Floor or InteractionType.Landscape
-                        or InteractionType.MysteryBox, groupId: row.GroupId),
+                        or InteractionType.MysteryBox or InteractionType.Trophy or InteractionType.Mannequin or InteractionType.Lovelock, groupId: row.GroupId),
                 UniqueNumber = row.LimitedNumber,
                 UniqueSeries = row.LimitedStack,
                 GroupId = row.GroupId

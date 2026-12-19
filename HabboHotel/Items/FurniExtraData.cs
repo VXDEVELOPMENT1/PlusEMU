@@ -211,6 +211,11 @@ internal static class FurniExtraData
             return recolorable;
         }
 
+        // A gift keeps its text in the inventory too, so it can still be opened.
+        if (definition.InteractionType == InteractionType.Gift) {
+            return new GiftDataFormat { Data = stored };
+        }
+
         switch (definition.InteractionType) {
             case InteractionType.CrackableEgg: {
                     var data = definition.CreateData();

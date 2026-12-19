@@ -42,6 +42,19 @@ public sealed class GiftOpeningServiceTests
     }
 
     [Fact]
+    public async Task AGiftLoadedWithTheInventoryAfterARelogStillOpens()
+    {
+        var (_, client, _, gift) = Context();
+        gift.ExtraData = FurniExtraData.Load(gift.Definition, "owner\u0005Hi\u00051\u0005200\u0005100\u00054\u00055\u0005buyer\u0005hd-180-1\u0005item-200", keepLegacy: false);
+        var store = new Store();
+
+        await Service(store, Definition(200, InteractionType.None)).OpenAsync(client, gift.Id);
+
+        Assert.Equal(1, store.Opens);
+        Assert.Equal(0, store.InvalidDeletes);
+    }
+
+    [Fact]
     public async Task MalformedGiftIsCleanedOnlyAfterTransactionalDelete()
     {
         var (room, client, sent, gift) = Context("broken");

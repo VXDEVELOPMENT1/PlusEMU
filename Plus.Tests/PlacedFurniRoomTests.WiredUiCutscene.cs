@@ -97,6 +97,26 @@ public partial class PlacedFurniRoomTests
     }
 
     [Fact]
+    public async Task ACutsceneSaveThatTheFilterDoesNotChangeShowsNoModerationNotice()
+    {
+        CutsceneRoom();
+
+        Assert.Equal(0, await SaveUi(_client, UiCut, (short)5, "", "Pick one", "q1", 2, "a", "Left", "", "Right"));
+        Assert.Equal([ServerPacketHeader.ObjectDataUpdateComposer, ServerPacketHeader.WiredUiUpdateResultComposer],
+            _client.Packets.Select(packet => packet.Header).ToArray());
+    }
+
+    [Fact]
+    public async Task AFilteredCutsceneOptionShowsTheModerationNoticeBeforeTheSaveIsAnswered()
+    {
+        CutsceneRoom();
+
+        Assert.Equal(0, await SaveUi(_client, UiCut, (short)5, "", "Pick one", "q1", 1, "a", "Call 1234567890"));
+        Assert.Equal([ServerPacketHeader.RoomNotificationComposer, ServerPacketHeader.ObjectDataUpdateComposer, ServerPacketHeader.WiredUiUpdateResultComposer],
+            _client.Packets.Select(packet => packet.Header).ToArray());
+    }
+
+    [Fact]
     public async Task EachCutsceneOptionIsARoomInputNamedByItsIdOrPosition()
     {
         CutsceneRoom();
