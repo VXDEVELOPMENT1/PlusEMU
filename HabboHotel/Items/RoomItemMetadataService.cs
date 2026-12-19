@@ -11,6 +11,9 @@ using Plus.Communication.Packets.Outgoing.Rooms.Engine;
 using Plus.Database;
 using Plus.HabboHotel.GameClients;
 using Plus.HabboHotel.Rooms;
+using Plus.HabboHotel.Rooms.Chat;
+using Plus.HabboHotel.Rooms.Chat.Filter;
+using Plus.Utilities;
 
 namespace Plus.HabboHotel.Items;
 
@@ -186,7 +189,8 @@ public interface IRoomItemMetadataService
     void SetBranding(GameClient session, BrandingRequest request);
 }
 
-public sealed class RoomItemMetadataService(IRoomItemMetadataStore store, IFigureDataManager figures, ISettingsManager? settings = null) : IRoomItemMetadataService
+public sealed class RoomItemMetadataService(IRoomItemMetadataStore store, IFigureDataManager figures, ISettingsManager? settings = null,
+    IWordFilterManager? wordFilter = null) : IRoomItemMetadataService
 {
     public void SetMannequinFigure(GameClient session, uint itemId)
     {
@@ -239,10 +243,17 @@ public sealed class RoomItemMetadataService(IRoomItemMetadataStore store, IFigur
             return;
         }
 
+        var name = StringCharFilter.Escape(request.Name);
+        name = name.Length > RoomChatService.MaxMessageLength ? name[..RoomChatService.MaxMessageLength] : name;
+
+        if (wordFilter != null && !session.GetHabbo().Access.Can(PermissionKeys.ChatFilterBypass)) {
+            name = wordFilter.CheckMessage(name);
+        }
+
         var fields = item.LegacyDataString.Split((char)5);
         var data = fields.Length >= 2
-            ? $"{fields[0]}{(char)5}{fields[1]}{(char)5}{request.Name}"
-            : $"m{(char)5}.ch-210-1321.lg-285-92{(char)5}{request.Name}";
+            ? $"{fields[0]}{(char)5}{fields[1]}{(char)5}{name}"
+            : $"m{(char)5}.ch-210-1321.lg-285-92{(char)5}{name}";
         store.SetMannequinData(item.Id, room.RoomId, data);
         item.LegacyDataString = data;
         item.UpdateState(true, true);

@@ -210,6 +210,31 @@ public sealed class MessengerNavigationServiceTests
         }
     }
 
+    [RoomComponentDatabaseFact]
+    public void SearchMatchesUnderscorePercentAndBackslashAsPlainText()
+    {
+        var root = Environment.GetEnvironmentVariable("ROOM_COMPONENT_DATABASE")!;
+        using var server = new MySqlConnection(root);
+        server.Open();
+        var schema = "task_refactor_tests_search_" + Guid.NewGuid().ToString("N");
+        server.Execute($"CREATE DATABASE `{schema}`");
+
+        try {
+            var connectionString = new MySqlConnectionStringBuilder(root) { Database = schema }.ConnectionString;
+            using var connection = new MySqlConnection(connectionString);
+            connection.Open();
+            connection.Execute(@"CREATE TABLE users(id INT PRIMARY KEY,username VARCHAR(100),motto VARCHAR(100),look VARCHAR(100),last_online DATETIME(6) NULL); INSERT INTO users VALUES(1,'a_b','','',NULL),(2,'a%b','','',NULL),(3,'a\\b','','',NULL),(4,'axb','','',NULL)");
+            var search = new SearchResultFactory(new SearchDatabase(connectionString));
+
+            Assert.Equal(1, Assert.Single(search.GetSearchResult("a_")).UserId);
+            Assert.Equal(2, Assert.Single(search.GetSearchResult("a%")).UserId);
+            Assert.Equal(3, Assert.Single(search.GetSearchResult(@"a\")).UserId);
+        }
+        finally {
+            server.Execute($"DROP DATABASE `{schema}`");
+        }
+    }
+
     private static void ReadSearchRow(FlashIncomingPacket wire, int id, string name, string motto, bool online, string look, string lastOnline)
     {
         Assert.Equal(id, wire.ReadInt());

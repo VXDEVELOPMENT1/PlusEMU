@@ -24,7 +24,7 @@ namespace Plus.HabboHotel.Groups.Forums
             store.Messages(viewer, groupId, threadId, start, count, now) is { } page ? new ThreadDataComposer(page) : null);
         public void Post(GameClient session, int groupId, int threadId, string title, string body) => Execute(session, (viewer, now) =>
         {
-            title = title.Trim();
+            title = threadId == 0 ? title.Trim() : "";
             body = body.Trim();
 
             if (body.Length is < 10 or > 4000 || threadId == 0 && title.Length is < 10 or > 120) {

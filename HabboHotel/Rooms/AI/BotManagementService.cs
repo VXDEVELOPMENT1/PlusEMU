@@ -12,6 +12,7 @@ using Plus.HabboHotel.Permissions;
 using Plus.HabboHotel.Rooms.AI.Speech;
 using Plus.HabboHotel.Rooms.Chat;
 using Plus.HabboHotel.Subscriptions;
+using Plus.Utilities;
 
 using Plus.HabboHotel.Rooms;
 
@@ -282,12 +283,14 @@ public sealed class BotManagementService(IBotManagementStore store, IFigureDataM
                 room.SendPacket(new DanceComposer(bot.VirtualId, botData.DanceId));
                 break;
             case BotAction.Rename:
-                if (!ValidName(session, request.Data)) {
+                var name = StringCharFilter.Escape(request.Data);
+
+                if (!ValidName(session, name)) {
                     return;
                 }
 
-                store.SaveName(botData.Id, room.RoomId, request.Data);
-                botData.Name = request.Data;
+                store.SaveName(botData.Id, room.RoomId, name);
+                botData.Name = name;
                 room.SendUser(bot);
                 break;
         }
@@ -305,7 +308,7 @@ public sealed class BotManagementService(IBotManagementStore store, IFigureDataM
         var speech = parts[0].Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)
             .Take(MaxSpeechLines)
             .Select(text => Regex.Replace(text, "<[^>]*>", string.Empty))
-            .Select(text => text.Length > RoomChatService.MaxMessageLength ? text[..RoomChatService.MaxMessageLength] : text)
+            .Select(RoomChatService.Clean)
             .ToArray();
         interval = Math.Max(7, interval);
         var saved = store.SaveSpeech(bot.Id, bot.RoomId, speech, automatic, interval, mix);

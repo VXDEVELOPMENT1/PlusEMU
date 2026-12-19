@@ -17,8 +17,8 @@ public class SearchResultFactory : ISearchResultFactory
         using var connection = _database.Connection();
 
         return connection.Query<SearchResultRow>(
-                "SELECT `id`, `username`, `motto`, `look`, `last_online` AS LastOnline FROM `users` WHERE `username` LIKE @query LIMIT 50",
-                new { query = $"{query}%" })
+                "SELECT `id`, `username`, `motto`, `look`, `last_online` AS LastOnline FROM `users` WHERE `username` LIKE @query ESCAPE '!' LIMIT 50",
+                new { query = query.Replace("!", "!!").Replace("%", "!%").Replace("_", "!_") + "%" })
             .Select(row => new SearchResult(row.Id, row.Username, row.Motto, row.Look, row.LastOnline))
             .ToList();
     }

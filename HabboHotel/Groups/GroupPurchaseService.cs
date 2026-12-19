@@ -13,6 +13,7 @@ using Plus.HabboHotel.Rooms;
 using Plus.HabboHotel.Rooms.Chat.Filter;
 using Plus.HabboHotel.Subscriptions;
 using Plus.HabboHotel.Users.Authentication;
+using Plus.Utilities;
 using Plus.Utilities.DependencyInjection;
 
 namespace Plus.HabboHotel.Groups;
@@ -123,9 +124,11 @@ public sealed class GroupPurchaseService(
             return false;
         }
 
+        var name = StringCharFilter.Escape(request.Name);
+        var description = StringCharFilter.Escape(request.Description, allowBreaks: true);
         prepared = new(
-            wordFilter.CheckMessage(request.Name),
-            wordFilter.CheckMessage(request.Description),
+            wordFilter.CheckMessage(name.Length > Group.MaxNameLength ? name[..Group.MaxNameLength] : name),
+            wordFilter.CheckMessage(description.Length > Group.MaxDescriptionLength ? description[..Group.MaxDescriptionLength] : description),
             badge);
 
         return true;

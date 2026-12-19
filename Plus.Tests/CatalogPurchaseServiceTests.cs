@@ -171,6 +171,16 @@ public sealed class CatalogPurchaseServiceTests
     }
 
     [Fact]
+    public async Task APetWithAFilteredNameIsNotCharged()
+    {
+        var context = Context(chargeSucceeds: false, product: new CatalogProduct { Type = CatalogProductType.Pet });
+
+        await context.Service.Purchase(context.Client, new(1, 2, "badword\n1\nFFFFFF", 1));
+
+        Assert.Equal(0, context.Rewards.Charges);
+    }
+
+    [Fact]
     public async Task SeasonalCurrencyOfferChargesItsOwnTypeAndPublishesThatBalance()
     {
         var context = Context(points: 4, pointsType: 104);
@@ -637,7 +647,12 @@ public sealed class CatalogPurchaseServiceTests
     });
 
     private static IWordFilterManager WordFilter() => CatalogSnapshotTestSupport.Proxy<IWordFilterManager>((method, args) =>
-        method == nameof(IWordFilterManager.CheckMessage) ? ((string)args[0]!).Replace("badword", "bobba") : throw new InvalidOperationException(method));
+        method switch
+        {
+            nameof(IWordFilterManager.CheckMessage) => ((string)args[0]!).Replace("badword", "bobba"),
+            nameof(IWordFilterManager.IsFiltered) => ((string)args[0]!).Contains("badword"),
+            _ => throw new InvalidOperationException(method)
+        });
 
     private static IGroupForumStore Forums(List<int> enabled) => CatalogSnapshotTestSupport.Proxy<IGroupForumStore>((method, args) =>
     {
@@ -727,6 +742,7 @@ public sealed class CatalogPurchaseServiceTests
             forums ?? Proxy<IGroupForumStore, EmptyProxy>(),
             new CatalogFurniExtraData(groups, WordFilter(),
                 NullLogger<CatalogFurniExtraData>.Instance),
+            WordFilter(),
             new FixedClock(new DateTimeOffset(2040, 2, 3, 4, 5, 6, TimeSpan.Zero)),
             NullLogger<CatalogPurchaseService>.Instance,
             buildersClub,

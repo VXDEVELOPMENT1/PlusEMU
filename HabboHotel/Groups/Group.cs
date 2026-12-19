@@ -7,6 +7,10 @@ public sealed record GroupAppearance(string Badge, int Colour1, int Colour2);
 
 public class Group
 {
+    // The sizes of `groups.name` and `groups.desc`.
+    public const int MaxNameLength = 50;
+    public const int MaxDescriptionLength = 255;
+
     private static readonly GroupAppearance EmptyAppearance = new("", 0, 0);
     private volatile GroupAppearance? _appearance;
     private readonly List<int> _administrators;
