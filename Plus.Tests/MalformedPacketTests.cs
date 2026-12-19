@@ -67,12 +67,52 @@ public sealed class MalformedPacketTests
         Assert.Equal(2, connection.PacketLog.Entries.Count);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task HandlerThatFailsForAnotherReasonIsLoggedAsAnErrorAndKeepsTheConnection(bool loggedIn)
+    [Fact]
+    public async Task MalformedPacketsFromOneIpv6NetworkLogOneWarningAMinute()
     {
-        var connection = new Connection(new Failing.ClientHelloEvent(), loggedIn ? new Habbo { Id = 1, Username = "alice" } : null);
+        var connection = new Connection(new ClientHelloEvent(new RevisionsCache(), TestLogging.For<ClientHelloEvent>()), new Habbo { Id = 1, Username = "alice" },
+            address: IPAddress.Parse("2001:db8:5:6::1"));
+
+        await connection.ReceiveEmptyPacket();
+        connection.Client.RemoteAddress = new ClientAddress(IPAddress.Parse("2001:db8:5:6::2"), true);
+        await connection.ReceiveEmptyPacket();
+
+        Assert.Single(connection.PacketLog.Entries);
+    }
+
+    [Fact]
+    public async Task PacketsBeforeLoginFromOneAddressLogOneLineAMinute()
+    {
+        var clock = new FakeTimeProvider();
+        var connection = new Connection(new NeedsLogin.ClientHelloEvent(), null, clock, packetLogLevel: LogLevel.Debug);
+
+        await connection.ReceiveEmptyPacket();
+        await connection.ReceiveEmptyPacket();
+        clock.Advance(TimeSpan.FromMinutes(1));
+        await connection.ReceiveEmptyPacket();
+
+        Assert.Equal(2, connection.PacketLog.Entries.Count);
+        Assert.All(connection.PacketLog.Entries, entry => Assert.Contains("didn't handshake", entry.Message));
+    }
+
+    [Fact]
+    public async Task AHandlerThatKeepsFailingLogsOneErrorForTheAddress()
+    {
+        var connection = new Connection(new Failing.ClientHelloEvent(), new Habbo { Id = 1, Username = "alice" }, address: IPAddress.Parse("203.0.113.71"));
+
+        await connection.ReceiveEmptyPacket();
+        await connection.ReceiveEmptyPacket();
+
+        Assert.False(connection.Client.Closed.IsCancellationRequested);
+        Assert.Single(connection.ClientLog.Entries);
+    }
+
+    [Theory]
+    [InlineData(false, "203.0.113.72")]
+    [InlineData(true, "203.0.113.73")]
+    public async Task HandlerThatFailsForAnotherReasonIsLoggedAsAnErrorAndKeepsTheConnection(bool loggedIn, string address)
+    {
+        var connection = new Connection(new Failing.ClientHelloEvent(), loggedIn ? new Habbo { Id = 1, Username = "alice" } : null, address: IPAddress.Parse(address));
 
         await connection.ReceiveEmptyPacket();
         await connection.ClientLog.FirstEntry.WaitAsync(TimeSpan.FromSeconds(5));
@@ -93,12 +133,21 @@ public sealed class MalformedPacketTests
         }
     }
 
+    private static class NeedsLogin
+    {
+        public sealed class ClientHelloEvent : IPacketEvent
+        {
+            public Task Parse(GameClient session, IIncomingPacket packet) => Task.CompletedTask;
+        }
+    }
+
     private sealed class Connection
     {
         private readonly RoutingServer _server;
 
-        public Connection(IPacketEvent handler, Habbo? habbo, TimeProvider? clock = null)
+        public Connection(IPacketEvent handler, Habbo? habbo, TimeProvider? clock = null, IPAddress? address = null, LogLevel packetLogLevel = LogLevel.Information)
         {
+            PacketLog = new(packetLogLevel);
             _server = new RoutingServer(new PacketManager(new[] { handler }, PacketLog, clock));
             Client = new FlashGameClient(_server, new FlashPacketFactory(), ClientLog)
             {
@@ -106,7 +155,7 @@ public sealed class MalformedPacketTests
                 {
                     IncomingIdToInternalIdMapping = new Dictionary<uint, uint> { [ClientPacketHeader.ClientHelloEvent] = ClientPacketHeader.ClientHelloEvent }
                 },
-                RemoteAddress = new ClientAddress(Address, true),
+                RemoteAddress = new ClientAddress(address ?? Address, true),
                 DisconnectRequested = () => { }
             };
 
@@ -116,22 +165,23 @@ public sealed class MalformedPacketTests
         }
 
         public FlashGameClient Client { get; }
-        public RecordingLogger<PacketManager> PacketLog { get; } = new();
-        public RecordingLogger<GameClient> ClientLog { get; } = new();
+        public RecordingLogger<PacketManager> PacketLog { get; }
+        public RecordingLogger<GameClient> ClientLog { get; } = new(LogLevel.Information);
 
         public async Task ReceiveEmptyPacket()
         {
             var frame = new byte[] { 0, 0, 0, 2, 0, 0 };
             BinaryPrimitives.WriteUInt16BigEndian(frame.AsSpan(4), (ushort)ClientPacketHeader.ClientHelloEvent);
 
+            var handled = _server.Handled = new(TaskCreationOptions.RunContinuationsAsynchronously);
             Client.OnReceived(frame, 0, frame.Length);
-            await _server.Handled.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            await handled.Task.WaitAsync(TimeSpan.FromSeconds(5));
         }
     }
 
     private sealed class RoutingServer(PacketManager manager) : IGameServer
     {
-        public TaskCompletionSource Handled { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Handled { get; set; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public bool Start() => true;
         public bool Stop() => true;
 
@@ -149,7 +199,7 @@ public sealed class MalformedPacketTests
         public bool HasOutgoingPacketInjectors(uint messageId) => false;
     }
 
-    private sealed class RecordingLogger<T> : ILogger<T>
+    private sealed class RecordingLogger<T>(LogLevel minimum) : ILogger<T>
     {
         private readonly TaskCompletionSource _firstEntry = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly List<(LogLevel Level, string Message, Exception? Exception)> _entries = new();
@@ -167,7 +217,7 @@ public sealed class MalformedPacketTests
         }
 
         public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
-        public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Information;
+        public bool IsEnabled(LogLevel logLevel) => logLevel >= minimum;
 
         public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
         {

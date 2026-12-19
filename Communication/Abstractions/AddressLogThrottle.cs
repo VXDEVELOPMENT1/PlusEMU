@@ -2,7 +2,7 @@ using System.Net;
 
 namespace Plus.Communication.Abstractions;
 
-/// <summary>Allows one log line per address per minute, so one address cannot flood the log.</summary>
+/// <summary>Allows one log line per address per minute, so one address cannot flood the log. An IPv6 address counts as its /64.</summary>
 internal sealed class AddressLogThrottle(TimeProvider clock)
 {
     private const int MaxEntries = 4096;
@@ -12,6 +12,8 @@ internal sealed class AddressLogThrottle(TimeProvider clock)
 
     public bool ShouldLog(IPAddress address)
     {
+        address = ConnectionAdmission.LimitKey(address);
+
         lock (_logged) {
             var now = clock.GetUtcNow();
 

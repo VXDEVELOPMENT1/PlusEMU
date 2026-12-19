@@ -2072,6 +2072,18 @@ public partial class ModernWiredRuntimeTests
         Assert.Equal("badword\t" + ("bobba " + new string('a', 500))[..400], Assert.Single(f.Store.Saves).Text);
     }
 
+    [Fact]
+    public async Task BotTalkSaveFiltersATextWithOnlyABotNameAsTheMessage()
+    {
+        var f = new MovementOracleSession("wf_act_bot_talk");
+        var filter = new ReplacingFilter("badword", "bobba");
+        object[] body = [100, 3, 0, -1, 0, "badword\t", 0, 0, 0, 1, 100, 0, 0];
+        f.Client.Packets.Clear();
+        await new SaveWiredEffectConfigEvent(new WiredConfigurationService(f.Store, null!, filter, TestLogging.For<WiredConfigurationService>()))
+            .Parse(f.Client, Request(body));
+        Assert.Equal("\tbobba", Assert.Single(f.Store.Saves).Text);
+    }
+
     private sealed class ReplacingFilter(string word, string replacement) : Plus.HabboHotel.Rooms.Chat.Filter.IWordFilterManager
     {
         public void Init() { }
