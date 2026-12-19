@@ -5,7 +5,6 @@ using Plus.HabboHotel.Items.Wired.Runtime;
 using Plus.HabboHotel.Rooms;
 using Plus.HabboHotel.Rooms.AI;
 using Plus.HabboHotel.Rooms.AI.Types;
-using Plus.HabboHotel.Rooms.Chat;
 
 namespace Plus.HabboHotel.Items.Wired.Modern.Actions;
 
@@ -114,8 +113,8 @@ public static class WiredBotActions
 
     /// <summary>
     /// "bot TAB message", read the way the hotel splits it: trailing empty fields are dropped, and a single field is the message, not
-    /// the bot. A talk box saved with bot "Robbie" and no message reads back as "\tRobbie". The message is cut at the chat limit, as bot
-    /// speech is.
+    /// the bot. A talk box saved with bot "Robbie" and no message reads back as "\tRobbie". The message is cut at the limit of the
+    /// editor.
     /// </summary>
     internal static string TalkText(string text)
     {
@@ -135,7 +134,7 @@ public static class WiredBotActions
     }
 
     private static string ChatLine(string message) =>
-        message.Length > RoomChatService.MaxMessageLength ? message[..RoomChatService.MaxMessageLength] : message;
+        message.Length > WiredNativeEditorProjection.ShowMessageMaxCharacters ? message[..WiredNativeEditorProjection.ShowMessageMaxCharacters] : message;
 
     public static bool Execute(string name, WiredRuntimeContext context, WiredConfiguration config,
         WiredRoomMovement movement, IBotManagementStore botStore, Func<RoomUser, Item, bool>? teleport = null)
