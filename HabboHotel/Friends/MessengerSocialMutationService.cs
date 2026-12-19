@@ -4,6 +4,7 @@ using Plus.Communication.Packets.Outgoing.FriendList;
 using Plus.Communication.Packets.Outgoing.Moderation;
 using Plus.HabboHotel.GameClients;
 using Plus.HabboHotel.Quests;
+using Plus.HabboHotel.Rooms.Chat.Filter;
 using Plus.HabboHotel.Users.Messenger;
 using Plus.Utilities;
 using Plus.Utilities.DependencyInjection;
@@ -34,6 +35,7 @@ public sealed class MessengerSocialMutationService(
     IRoomInvitationStore invitations,
     IGameClientManager clients,
     IRewardTrackManager rewards,
+    IWordFilterManager wordFilter,
     TimeProvider clock) : IMessengerSocialMutationService
 {
     private readonly ConditionalWeakTable<HabboMessenger, SemaphoreSlim> _relationshipGates = new();
@@ -101,6 +103,8 @@ public sealed class MessengerSocialMutationService(
         if (message.Length > 121) {
             message = message[..121];
         }
+
+        message = wordFilter.CheckMessage(message);
 
         var recipients = request.RecipientIds
             .Where(messenger.FriendshipExists)
