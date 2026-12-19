@@ -209,18 +209,8 @@ public class RoomManager : IRoomManager, IStartable
             return true;
         }
 
-        // Try to load this model.
-        if (LoadModel(id)) {
-            if (TryGetModel(id, out var customModel)) {
-                model = customModel;
-
-                return true;
-            }
-        }
-
-        model = null;
-
-        return false;
+        // The database compares names without letter case, so a loaded row can carry another name than the one asked for.
+        return LoadModel(id) && _roomModels.TryGetValue(id, out model);
     }
 
     public void UnloadRoom(uint roomId) => Unload(roomId, null);

@@ -215,6 +215,25 @@ public sealed class RoomModelAccessTests
         Assert.True(model.CanCreate(Access(true, [new UserPermissionOverride(ExtraPermission, false)])));
     }
 
+    [Fact]
+    public void ManagerRefusesAModelNameThatDiffersFromTheStoredOneInLetterCase()
+    {
+        var data = new DataTable();
+
+        foreach (var name in new[] { "Id", "DoorX", "DoorY", "DoorZ", "DoorDir", "Heightmap", "WallHeight", "RequiredClubLevel", "RequiredPermission" }) {
+            data.Columns.Add(name, name == "DoorZ" ? typeof(double) : name is "Id" or "Heightmap" or "RequiredPermission" ? typeof(string) : typeof(int));
+        }
+
+        data.Rows.Add("test_model", 0, 0, 0d, 0, "00\r00", 0, 0, null);
+        var reads = 0;
+        var manager = new RoomManager(NullLogger<RoomManager>.Instance, ReaderDatabase(data, () => Assert.True(++reads <= 2, "the lookup read the model again")),
+            null!, TimeProvider.System, new TestRoomFactory(), new TestRoomDataLoaderFactory());
+
+        Assert.False(manager.TryGetModel("TEST_MODEL", out _));
+        Assert.True(manager.TryGetModel("test_model", out var model));
+        Assert.Equal("test_model", model.Id);
+    }
+
     private static IDatabase ReaderDatabase(DataTable data, Action? read = null) =>
         Proxy<IDatabase>((method, _) => method == "Connection" ? new ReaderConnection(data, read) : throw new InvalidOperationException(method));
 
