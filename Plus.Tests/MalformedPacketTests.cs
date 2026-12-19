@@ -67,6 +67,19 @@ public sealed class MalformedPacketTests
         Assert.Equal(2, connection.PacketLog.Entries.Count);
     }
 
+    [Fact]
+    public async Task MalformedPacketsFromOneIpv6NetworkLogOneWarningAMinute()
+    {
+        var connection = new Connection(new ClientHelloEvent(new RevisionsCache(), TestLogging.For<ClientHelloEvent>()), new Habbo { Id = 1, Username = "alice" },
+            address: IPAddress.Parse("2001:db8:5:6::1"));
+
+        await connection.ReceiveEmptyPacket();
+        connection.Client.RemoteAddress = new ClientAddress(IPAddress.Parse("2001:db8:5:6::2"), true);
+        await connection.ReceiveEmptyPacket();
+
+        Assert.Single(connection.PacketLog.Entries);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -97,7 +110,7 @@ public sealed class MalformedPacketTests
     {
         private readonly RoutingServer _server;
 
-        public Connection(IPacketEvent handler, Habbo? habbo, TimeProvider? clock = null)
+        public Connection(IPacketEvent handler, Habbo? habbo, TimeProvider? clock = null, IPAddress? address = null)
         {
             _server = new RoutingServer(new PacketManager(new[] { handler }, PacketLog, clock));
             Client = new FlashGameClient(_server, new FlashPacketFactory(), ClientLog)
@@ -106,7 +119,7 @@ public sealed class MalformedPacketTests
                 {
                     IncomingIdToInternalIdMapping = new Dictionary<uint, uint> { [ClientPacketHeader.ClientHelloEvent] = ClientPacketHeader.ClientHelloEvent }
                 },
-                RemoteAddress = new ClientAddress(Address, true),
+                RemoteAddress = new ClientAddress(address ?? Address, true),
                 DisconnectRequested = () => { }
             };
 
