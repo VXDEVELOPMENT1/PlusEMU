@@ -41,8 +41,7 @@ public sealed class MessengerCommunicationService(
             return;
         }
 
-        var message = StringCharFilter.Escape(text);
-        message = wordFilter.CheckMessage(message.Length > MaxMessageLength ? message[..MaxMessageLength] : message);
+        var message = Cut(wordFilter.CheckMessage(Cut(StringCharFilter.Escape(text))));
 
         if (string.IsNullOrWhiteSpace(message)) {
             return;
@@ -67,6 +66,9 @@ public sealed class MessengerCommunicationService(
         await Deliver(session, friend, message);
         rewards.Progress(session, RewardTrackActions.SendMessengerMessage);
     }
+
+    // The word filter can make a text longer, so the text is cut before and after it.
+    private static string Cut(string text) => text.Length > MaxMessageLength ? text[..MaxMessageLength] : text;
 
     private async Task Deliver(GameClient session, MessengerBuddy friend, string message)
     {

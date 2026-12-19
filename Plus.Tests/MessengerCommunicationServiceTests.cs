@@ -68,6 +68,18 @@ public sealed class MessengerCommunicationServiceTests
     }
 
     [Fact]
+    public async Task AFilteredMessageStaysWithinTheOfflineMessageSize()
+    {
+        using var f = new MessengerFixture();
+        var (session, _) = f.Session(f.Messenger(friend: 2));
+        f.Filter.Output = new string('x', 300);
+
+        await f.Service().SendMessage(session, 2, "hi");
+
+        Assert.Equal(new[] { new string('x', 255) }, f.Delivered);
+    }
+
+    [Fact]
     public async Task EmptyAndMutedMessagesStopBeforeDeliveryWithTheirOwnNotice()
     {
         using var f = new MessengerFixture();
