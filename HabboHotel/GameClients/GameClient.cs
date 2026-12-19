@@ -382,11 +382,12 @@ public abstract class GameClient
                 }
             }
 
+            // When no frame was consumed, the pending stream already holds exactly these bytes.
             if (memory.Length == 0 || Closed.IsCancellationRequested) {
                 _incompleteStream?.Dispose();
                 _incompleteStream = null;
             }
-            else {
+            else if (_incompleteStream?.Length != memory.Length) {
                 var tail = PlusMemoryStream.GetStream(memory.Span);
                 _incompleteStream?.Dispose();
                 _incompleteStream = tail;

@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using Plus.Communication.Flash;
 using Plus.Communication.Revisions;
 using Plus.HabboHotel.GameClients;
@@ -34,6 +35,37 @@ public class FlashFramingTests
 
         Assert.Equal(1, server.Count);
         Assert.Equal(new uint[] { 1 }, server.MessageIds);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void FrameSentInManySmallPiecesIsDeliveredOnceWithTheNextFrame(bool encrypted)
+    {
+        var server = new FakeServer();
+        var client = Client(server, 1u, 2u);
+        var bodies = new List<byte[]>();
+        server.Receive = (_, packet) => bodies.Add(packet.Buffer.ToArray());
+        var body = Enumerable.Range(0, 200_000).Select(i => (byte)i).ToArray();
+        var frames = new byte[6 + body.Length + 6];
+        BinaryPrimitives.WriteInt32BigEndian(frames, body.Length + 2);
+        frames[5] = 1;
+        body.CopyTo(frames, 6);
+        new byte[] { 0, 0, 0, 2, 0, 2 }.CopyTo(frames, 6 + body.Length);
+
+        if (encrypted) {
+            var key = new byte[] { 1, 2, 3, 4 };
+            client.ActivateLegacyCrypto(key);
+            new Arc4(key).Encrypt(ref frames);
+        }
+
+        for (var offset = 0; offset < frames.Length; offset += 1000) {
+            client.OnReceived(frames, offset, Math.Min(1000, frames.Length - offset));
+        }
+
+        Assert.Equal(new uint[] { 1, 2 }, server.MessageIds);
+        Assert.Equal(body, bodies[0]);
+        Assert.Empty(bodies[1]);
     }
 
     [Fact]
