@@ -34,7 +34,7 @@ public sealed class MysteryBoxStore(IDatabase database, IItemDataManager items) 
         var key = connection.ExecuteScalar<string?>("SELECT key_color FROM user_mystery_boxes WHERE user_id=@guestId FOR UPDATE",
             new { guestId = opening.GuestId }, transaction);
 
-        if (key == null || !string.Equals(key, opening.KeyColor, StringComparison.Ordinal)) {
+        if (string.IsNullOrEmpty(key) || !string.Equals(key, opening.KeyColor, StringComparison.Ordinal)) {
             return null;
         }
 
