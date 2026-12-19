@@ -1266,9 +1266,7 @@ public class Room
     private void ClearRoomComponents()
     {
 
-        if (WordFilterList.Count > 0) {
-            WordFilterList.Clear();
-        }
+        WordFilterList = [];
 
         _filterComponent?.Cleanup();
         _wiredComponent?.Cleanup();

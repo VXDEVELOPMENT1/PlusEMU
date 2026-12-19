@@ -103,6 +103,17 @@ public sealed class RoomFilterServiceTests
     }
 
     [Theory]
+    [InlineData(")", "hi :) :)", "hi :Bobba :Bobba")]
+    [InlineData("a.b", "A.B axb", "Bobba axb")]
+    public void FilterMatchesWordsAsPlainText(string word, string said, string expected)
+    {
+        var world = new World();
+        Assert.True(world.Room.GetFilter().AddFilter(word));
+
+        Assert.Equal(expected, world.Room.GetFilter().CheckMessage(said));
+    }
+
+    [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public void FailedPersistenceDoesNotMutateOrPublish(bool add)
