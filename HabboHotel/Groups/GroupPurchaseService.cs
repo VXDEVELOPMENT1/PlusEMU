@@ -130,11 +130,9 @@ public sealed class GroupPurchaseService(
             return false;
         }
 
-        var name = StringCharFilter.Escape(request.Name);
-        var description = StringCharFilter.Escape(request.Description, allowBreaks: true);
         prepared = new(
-            wordFilter.CheckMessage(name.Length > Group.MaxNameLength ? name[..Group.MaxNameLength] : name),
-            wordFilter.CheckMessage(description.Length > Group.MaxDescriptionLength ? description[..Group.MaxDescriptionLength] : description),
+            Cut(wordFilter.CheckMessage(Cut(StringCharFilter.Escape(request.Name), Group.MaxNameLength)), Group.MaxNameLength),
+            Cut(wordFilter.CheckMessage(Cut(StringCharFilter.Escape(request.Description, allowBreaks: true), Group.MaxDescriptionLength)), Group.MaxDescriptionLength),
             badge);
 
         return true;
@@ -163,6 +161,9 @@ public sealed class GroupPurchaseService(
 
         return !string.IsNullOrWhiteSpace(badge);
     }
+
+    // The word filter can make a text longer, so the text is cut before and after it.
+    private static string Cut(string text, int length) => text.Length > length ? text[..length] : text;
 
     private readonly record struct PreparedGroup(string Name, string Description, string Badge);
 }

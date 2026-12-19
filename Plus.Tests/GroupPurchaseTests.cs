@@ -31,6 +31,9 @@ public class GroupPurchaseTests
     private bool _createSucceeds = true;
     private bool _creationThrows;
     private string _cost = "150";
+    private Func<string, string> _filter = text => text;
+    private string _expectedName = "test";
+    private string _expectedDescription = "description";
 
     public GroupPurchaseTests()
     {
@@ -54,8 +57,8 @@ public class GroupPurchaseTests
             Assert.Null(_room.Group);
             Assert.Equal(0, _room.GroupId);
             Assert.Empty(_client.Sent);
-            Assert.Equal("test", args[1]);
-            Assert.Equal("description", args[2]);
+            Assert.Equal(_expectedName, args[1]);
+            Assert.Equal(_expectedDescription, args[2]);
             Assert.Equal((uint)42, args[3]);
             Assert.Equal(1, args[5]);
             Assert.Equal(1, args[6]);
@@ -69,7 +72,7 @@ public class GroupPurchaseTests
 
             return _createSucceeds;
         });
-        var filter = Proxy<IWordFilterManager>((_, args) => args[0]);
+        var filter = Proxy<IWordFilterManager>((_, args) => _filter((string)args[0]!));
         var settings = Proxy<ISettingsManager>((_, _) => _cost);
         _handler = new PurchaseGroupEvent(new GroupPurchaseService(
             groups, roomLoader, filter, settings, new AccountSessionGate(),
@@ -122,6 +125,20 @@ public class GroupPurchaseTests
     {
         await _handler.Parse(_client, PurchasePacket(6, 2, symbolId));
         AssertUnpurchased();
+    }
+
+    [Fact]
+    public async Task AFilteredNameAndDescriptionStayWithinTheColumnSizes()
+    {
+        var padding = new string('x', 300);
+        _filter = text => text + padding;
+        _expectedName = ("test" + padding)[..50];
+        _expectedDescription = ("description" + padding)[..255];
+
+        await _handler.Parse(_client, PurchasePacket(3, 1));
+
+        Assert.Same(_group, _room.Group);
+        Assert.Equal(850, _client.GetHabbo().Credits);
     }
 
     [Fact]
