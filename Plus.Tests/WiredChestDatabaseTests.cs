@@ -172,6 +172,22 @@ public sealed class WiredChestDatabaseTests
     }
 
     [WiredChestDatabaseFact]
+    public void CoinChestsDoNotTakeNonRedeemableCreditFurniAsCoins()
+    {
+        using var fixture = new Fixture();
+        var chest = fixture.Chest(101, 1, WiredChestKind.Coins);
+        var definitions = new TestWiredDefinitions(() => new()
+        {
+            [2] = new() { Id = 2, ItemName = "CFC_100_coin_gold", AllowTrade = true, Type = ItemType.Floor, InteractionType = InteractionType.Exchange, BehaviourData = 100 }
+        });
+        fixture.Connection.Execute("INSERT INTO items(id,user_id,room_id,base_item,extra_data) VALUES (204,1,0,2,'')");
+
+        Assert.False(new DatabaseWiredChestStore(fixture.Database, definitions).Transfer(fixture.Request(1, 101) with { PaymentIds = [204] }).Succeeded);
+        Assert.Equal(0, fixture.Store.Load(chest)!.Coins);
+        Assert.Equal(1, fixture.Connection.QuerySingle<int>("SELECT user_id FROM items WHERE id=204"));
+    }
+
+    [WiredChestDatabaseFact]
     public void SettingsSentinelsMigrationReloadAndPaidUpgradePreserveOwnershipAndBalances()
     {
         using var fixture = new Fixture();
