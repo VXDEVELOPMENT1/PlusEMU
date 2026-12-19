@@ -28,6 +28,7 @@ public class WsSessionProxy : WsSession
     private readonly NetCoreServer.Buffer? _messageBuffer;
     private IDisposable? _connectionSlot;
     private IPAddress? _peer;
+    private bool _refused;
 
     public WsSessionProxy(WsServer server, GameClient client, ILogger? logger = null, ConnectionAdmission? admission = null, TimeProvider? clock = null) : base(server)
     {
@@ -60,16 +61,41 @@ public class WsSessionProxy : WsSession
     /// <summary>The library's lock around its shared frame send buffer; every frame this session writes takes it.</summary>
     internal object SendLock { get; }
 
+    /// <summary>A peer that is not a trusted proxy is the visitor, so it takes its slot here, before it sends anything.</summary>
     protected override void OnConnecting()
     {
         _peer = (Socket.RemoteEndPoint as IPEndPoint)?.Address;
+
+        if (_admission != null && _peer != null && _admission.Resolve(_peer, []) is { IsVisitor: true } address) {
+            _client.RemoteAddress = address;
+            _connectionSlot = _admission.TryAdmit(address);
+            _refused = _connectionSlot == null;
+        }
+
         _client.StartLoginDeadline(_clock);
     }
 
-    /// <summary>Over the per-IP limit the connection closes here, before the upgrade, so it never reaches a login.</summary>
+    // The session can only close once it is connected, so the refusal waits until here.
+    protected override void OnConnected()
+    {
+        if (_refused) {
+            Disconnect();
+        }
+    }
+
+    /// <summary>
+    /// A trusted proxy names its visitor in the upgrade request. Over the per-IP limit the connection closes here,
+    /// before the upgrade, so it never reaches a login.
+    /// </summary>
     public override bool OnWsConnecting(HttpRequest request, HttpResponse response)
     {
-        if (_admission == null) {
+        if (_refused) {
+            Disconnect();
+
+            return false;
+        }
+
+        if (_admission == null || Volatile.Read(ref _connectionSlot) != null) {
             return true;
         }
 
