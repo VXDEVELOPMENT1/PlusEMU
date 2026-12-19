@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Dapper;
 using MySqlConnector;
 using Plus.Database;
+using Plus.HabboHotel.Items;
 using Plus.HabboHotel.Items.MysteryBoxes;
 using Xunit;
 
@@ -79,6 +80,28 @@ public sealed class MysteryBoxDatabaseTests
             Assert.Equal(1, connection.ExecuteScalar<int>("SELECT COUNT(*) FROM user_mystery_boxes"));
             Assert.Equal(new (uint, string)[] { (100, "4"), (101, "5"), (102, "4"), (103, "6"), (104, "6") }, connection.Query<(uint, string)>(
                 "SELECT id, extra_data FROM items ORDER BY id").ToArray());
+        });
+    }
+
+    [RoomComponentDatabaseFact]
+    public void ASpentKeyDoesNotOpenASecondBox()
+    {
+        WithSchema("mystery_box_open_", (connection, connectionString) =>
+        {
+            connection.Execute("""
+                INSERT INTO users (id, username) VALUES (7, 'owner'), (8, 'guest');
+                INSERT INTO furniture (id, item_name, interaction_type) VALUES (1, 'mystery_box', 'mystery_box'), (2, 'prize', 'default');
+                INSERT INTO items (id, user_id, base_item, extra_data) VALUES (100, 7, 1, '5'), (101, 7, 1, '5');
+                INSERT INTO user_mystery_boxes (user_id, box_color, key_color) VALUES (8, '', 'blue');
+                """);
+            var store = new MysteryBoxStore(new RawDatabase(connectionString), null!);
+            var prize = new ItemDefinition { Id = 2 };
+
+            Assert.NotNull(store.Open(new(100, "6", 7, 8, "blue", prize, prize)));
+            Assert.Null(store.Open(new(101, "6", 7, 8, store.Colors(8).Key, prize, prize)));
+
+            Assert.Equal("5", connection.ExecuteScalar<string>("SELECT extra_data FROM items WHERE id=101"));
+            Assert.Equal(2, connection.ExecuteScalar<int>("SELECT COUNT(*) FROM items WHERE base_item=2"));
         });
     }
 

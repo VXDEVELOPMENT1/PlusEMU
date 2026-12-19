@@ -52,18 +52,22 @@ public partial class PlacedFurniRoomTests
         Assert.Equal(new[] { ServerPacketHeader.ItemUpdateComposer, ServerPacketHeader.FurnitureMetadataComposer }, _client.Sent);
         _client.Sent.Clear();
         service.MoveWall(_room, _client, 30, "malformed");
+        service.MoveWall(_room, _client, 30, ":w=1,1 l=0,0 x");
         Assert.Equal(":w=2,2 l=1,1 r", item.WallCoordinates);
         Assert.Empty(_client.Sent);
     }
 
-    [Fact]
-    public void InvalidStickyLocationKeepsInventoryAndDoesNotPublish()
+    [Theory]
+    [InlineData("malformed")]
+    [InlineData(":w=1,1 l=0,0 x")]
+    public void InvalidStickyLocationKeepsInventoryAndDoesNotPublish(string location)
     {
         var item = new InventoryItem { Id = 30, Definition = Furni(30, InteractionType.Postit, WiredBoxType.None, ItemType.Wall).Definition };
         Inventory(item);
         PlacementService(() => throw new InvalidOperationException("Sticky placement must not progress ordinary placement rewards"))
-            .PlaceSticky(_room, _client, 30, "malformed");
+            .PlaceSticky(_room, _client, 30, location);
         Assert.Same(item, Assert.IsType<Plus.HabboHotel.Users.Inventory.InventoryComponent>(_client.GetHabbo().Inventory).Furniture.GetItem(30));
+        Assert.True(item.TryReserve());
         Assert.Empty(_room.GetRoomItemHandler().GetWallAndFloor);
         Assert.Empty(_client.Sent);
     }

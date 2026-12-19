@@ -23,12 +23,12 @@ public class UpstreamPortTests
     [Fact]
     public void GiftStoresBoxThenRibbonAndPaintsBoth()
     {
-        var stored = GiftWrap.PresentData("bob", "hi", 4, 9, 12, boxId: 3, ribbonId: 7);
+        var stored = GiftWrap.PresentData("bob", "hi", 4, 9, 12, boxId: 3, ribbonId: 7, "alice", "hd-1", "chair");
         var fields = stored.Split((char)5);
 
-        Assert.Equal(new[] { "bob", "hi", "4", "9", "12", "3", "7" }, fields);
+        Assert.Equal(new[] { "bob", "hi", "4", "9", "12", "3", "7", "alice", "hd-1", "chair" }, fields);
         Assert.Equal(3007, GiftWrap.Style(stored));
-        Assert.Equal(1, GiftWrap.Style(GiftWrap.PresentData("bob", "hi", 4, 9, 12, int.MaxValue, 1)));
+        Assert.Equal(1, GiftWrap.Style(GiftWrap.PresentData("bob", "hi", 4, 9, 12, int.MaxValue, 1, "alice", "hd-1", "chair")));
         Assert.Equal(1, GiftWrap.Style("short"));
     }
 
@@ -112,7 +112,7 @@ public class UpstreamPortTests
     public void RoomExtraDataKeepsLegacyGiftsAndLoadsCrackableAndBackground()
     {
         var gift = FurniExtraData.Load(Definition(InteractionType.Gift), "1\u0005hi", keepLegacy: true);
-        var legacy = Assert.IsType<LegacyDataFormat>(gift);
+        var legacy = Assert.IsAssignableFrom<LegacyDataFormat>(gift);
         Assert.Equal("1\u0005hi", legacy.Data);
 
         var crackable = Assert.IsType<CrackableDataFormat>(FurniExtraData.Load(Definition(InteractionType.CrackableEgg, modes: 5), "", keepLegacy: true));

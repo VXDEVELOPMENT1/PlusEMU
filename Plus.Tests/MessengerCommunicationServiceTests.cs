@@ -38,24 +38,45 @@ public sealed class MessengerCommunicationServiceTests
     }
 
     [Fact]
-    public async Task MissingFriendNotifiesBeforeFilteringAndNeverDelivers()
+    public async Task MissingFriendIsNotifiedAndTheMessageIsNeitherFilteredNorStored()
     {
         using var f = new MessengerFixture();
         var messenger = f.Messenger();
         var (session, sent) = f.RealSession(messenger);
-        var sentAtFilter = -1;
         f.Filter.Output = "hello";
-        f.Filter.OnCheck = () => sentAtFilter = sent.Count;
 
         await f.ServiceWithRealOutput().SendMessage(session, 99, "hello");
 
-        Assert.Equal(1, sentAtFilter); // the NotFriends notice is sent before the message is filtered
-        Assert.Equal(new[] { "hello" }, f.Filter.Checked);
+        Assert.Empty(f.Filter.Checked);
         Assert.Single(sent);
         Assert.Equal(ServerPacketHeader.InstantMessageErrorComposer, sent[0].Header);
         Assert.Equal(new object[] { 6, 99, "" }, MessengerFixture.Decode(sent[0].Payload));
         Assert.Empty(f.Delivered);
         Assert.Empty(f.Rewards.Progressed);
+    }
+
+    [Fact]
+    public async Task MessageLosesControlCharactersAndIsCutToTheOfflineMessageSizeBeforeTheFilter()
+    {
+        using var f = new MessengerFixture();
+        var (session, _) = f.Session(f.Messenger(friend: 2));
+        f.Filter.Output = "hello";
+
+        await f.Service().SendMessage(session, 2, "a\u0001" + new string('b', 300));
+
+        Assert.Equal(new[] { "a" + new string('b', 254) }, f.Filter.Checked);
+    }
+
+    [Fact]
+    public async Task AFilteredMessageStaysWithinTheOfflineMessageSize()
+    {
+        using var f = new MessengerFixture();
+        var (session, _) = f.Session(f.Messenger(friend: 2));
+        f.Filter.Output = new string('x', 300);
+
+        await f.Service().SendMessage(session, 2, "hi");
+
+        Assert.Equal(new[] { new string('x', 255) }, f.Delivered);
     }
 
     [Fact]
@@ -440,13 +461,11 @@ public sealed class MessengerCommunicationServiceTests
     private sealed class FilterStub : IWordFilterManager
     {
         public string Output { get; set; } = "";
-        public Action? OnCheck { get; set; }
         public List<string> Checked { get; } = [];
         public void Init() { }
         public string CheckMessage(string message)
         {
             Checked.Add(message);
-            OnCheck?.Invoke();
 
             return Output;
         }

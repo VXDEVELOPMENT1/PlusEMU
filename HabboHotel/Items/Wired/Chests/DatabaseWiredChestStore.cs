@@ -177,7 +177,7 @@ public sealed class DatabaseWiredChestStore(IDatabase database, IItemDataManager
         }
 
         var payment = paymentRows.Select(Inventory).ToArray();
-        var vouchers = payment.Where(item => item.Definition.InteractionType == InteractionType.Exchange).ToArray();
+        var vouchers = payment.Where(item => item.Definition.RedeemableForCredits).ToArray();
         var walletCredits = request.LiveCredits ?? storedCredits.Value;
 
         if (request.WalletDepositCredits > walletCredits) {

@@ -378,8 +378,12 @@ public sealed class RoomItemPlacementService(ISettingsManager settings, IAchieve
             return;
         }
 
+        if (position == null) {
+            return;
+        }
+
         // A stopped move shows the furni at its old place again, on the screen of the mover too.
-        if (position != null && position != from && room.Plugins?.FurniMoving(session.GetHabbo(), room, item, item.GetX, item.GetY, item.Rotation) == false) {
+        if (position != from && room.Plugins?.FurniMoving(session.GetHabbo(), room, item, item.GetX, item.GetY, item.Rotation) == false) {
             var unchanged = RoomItemSnapshot.Capture(item);
             room.SendPacket(new ItemUpdateComposer(unchanged));
             room.SendPacket(new FurnitureMetadataComposer([unchanged]));
@@ -427,6 +431,11 @@ public sealed class RoomItemPlacementService(ISettingsManager settings, IAchieve
             }
 
             var position = room.GetRoomItemHandler().WallPositionCheck($":{location.Split(':')[1]}");
+
+            if (position == null) {
+                return;
+            }
+
             var placed = item.ToRoomObject(habbo);
             placed.WallCoordinates = position;
 

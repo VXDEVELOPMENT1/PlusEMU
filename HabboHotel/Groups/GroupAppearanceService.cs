@@ -5,6 +5,7 @@ using Plus.Communication.Packets.Outgoing.Rooms.Engine;
 using Plus.HabboHotel.GameClients;
 using Plus.HabboHotel.Items;
 using Plus.HabboHotel.Rooms.Chat.Filter;
+using Plus.Utilities;
 using Plus.Utilities.DependencyInjection;
 
 namespace Plus.HabboHotel.Groups;
@@ -28,12 +29,12 @@ public sealed class GroupAppearanceService(
 {
     public Task UpdateIdentity(GameClient session, GroupIdentityRequest request)
     {
-        var name = wordFilter.CheckMessage(request.Name);
-        var description = wordFilter.CheckMessage(request.Description);
-
         if (!TryGetOwnedGroup(session, request.GroupId, out var group)) {
             return Task.CompletedTask;
         }
+
+        var name = Cut(wordFilter.CheckMessage(Cut(StringCharFilter.Escape(request.Name), Group.MaxNameLength)), Group.MaxNameLength);
+        var description = Cut(wordFilter.CheckMessage(Cut(StringCharFilter.Escape(request.Description, allowBreaks: true), Group.MaxDescriptionLength)), Group.MaxDescriptionLength);
 
         if (string.IsNullOrWhiteSpace(name)) {
             session.Send(new GuildEditFailedComposer(GuildEditFailedComposer.InvalidName));
@@ -148,4 +149,7 @@ public sealed class GroupAppearanceService(
             room.SendPacket(new FurnitureMetadataComposer([snapshot]));
         }
     }
+
+    // The word filter can make a text longer, so the text is cut before and after it.
+    private static string Cut(string text, int length) => text.Length > length ? text[..length] : text;
 }

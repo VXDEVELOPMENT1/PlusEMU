@@ -45,7 +45,7 @@ public partial class PlacedFurniRoomTests
         var bot = ExecutorAdditionalBot(2, 1, 3);
         ExecutorTick();
         var store = new UnitMoveBotStore();
-        var bots = new BotManagementService(store, null!);
+        var bots = new BotManagementService(store, null!, null!);
 
         bots.Move(_room, _client, bot.VirtualId, 3, 1, 6);
         ExecutorTick();

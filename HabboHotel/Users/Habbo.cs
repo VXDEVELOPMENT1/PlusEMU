@@ -36,6 +36,7 @@ public class Habbo
     private IRoomManager? _rooms;
     private IBuildersClubService? _buildersClub;
     private IRoomEntryService? _roomEntry;
+    private IRoomDataLoader? _roomData;
     internal uint WiredRoomNetworkDestination { get; set; }
     internal uint WiredRoomEntrySourceRoomId { get; set; }
     internal uint WiredRoomEntryDestinationRoomId { get; set; }
@@ -490,6 +491,10 @@ public class Habbo
             return false;
         }
 
+        if (RefusedBeforeLoad(Client, id, password, openConnection, arrival, admitted)) {
+            return false;
+        }
+
         if (!HotelRooms.TryLoadRoom(id, out var room)) {
             Client.Send(new CloseConnectionComposer());
 
@@ -547,7 +552,7 @@ public class Habbo
             }
 
             if (room.Access == RoomAccess.Password && !Access.Can(PermissionKeys.RoomEnterLocked)) {
-                if (password.ToLower() != room.Password.ToLower() || string.IsNullOrWhiteSpace(password)) {
+                if (WrongPassword(password, room.Password)) {
                     Client.Send(new GenericErrorComposer(GenericError.WrongRoomPassword));
                     Client.Send(new CloseConnectionComposer());
 
@@ -578,6 +583,44 @@ public class Habbo
 
         return true;
     }
+
+    // A room that is not loaded has nobody inside, so its row answers the full, doorbell and password checks without loading it.
+    private bool RefusedBeforeLoad(GameClient client, uint id, string password, bool openConnection, uint arrival, bool admitted)
+    {
+        if (_roomData == null || HotelRooms.TryGetRoom(id, out _) || !_roomData.TryGetData(id, out var data)) {
+            return false;
+        }
+
+        if (data.UsersMax <= 0 && !Access.Can(PermissionKeys.RoomEnterFull) && Id != data.OwnerId) {
+            client.Send(new CantConnectComposer(RoomConnectionError.Full));
+            client.Send(new CloseConnectionComposer());
+
+            return true;
+        }
+
+        var owner = (Id == data.OwnerId && data.Type == "private") || Access.Can(PermissionKeys.RoomOwnerAny);
+
+        if (owner || admitted || arrival == id || Access.Can(PermissionKeys.RoomEnterLocked)) {
+            return false;
+        }
+
+        var doorbell = data.Access == RoomAccess.Doorbell;
+
+        if (!doorbell && (data.Access != RoomAccess.Password || !WrongPassword(password, data.Password))) {
+            return false;
+        }
+
+        if (openConnection) {
+            client.Send(new OpenConnectionComposer(id));
+        }
+
+        client.Send(doorbell ? new FlatAccessDeniedComposer(id, "") : new GenericErrorComposer(GenericError.WrongRoomPassword));
+        client.Send(new CloseConnectionComposer());
+
+        return true;
+    }
+
+    private static bool WrongPassword(string given, string password) => given.ToLower() != password.ToLower() || string.IsNullOrWhiteSpace(given);
 
     private void EndTravel()
     {
@@ -646,12 +689,13 @@ public class Habbo
     private IGameClientManager HotelClients => _clients ?? throw new InvalidOperationException("The user is not connected to the hotel services.");
     private IRoomManager HotelRooms => _rooms ?? throw new InvalidOperationException("The user is not connected to the hotel services.");
 
-    internal void SetHotelServices(IGameClientManager clients, IRoomManager rooms, IBuildersClubService? buildersClub = null, IRoomEntryService? roomEntry = null)
+    internal void SetHotelServices(IGameClientManager clients, IRoomManager rooms, IBuildersClubService? buildersClub = null, IRoomEntryService? roomEntry = null, IRoomDataLoader? roomData = null)
     {
         _clients = clients;
         _rooms = rooms;
         _buildersClub = buildersClub;
         _roomEntry = roomEntry;
+        _roomData = roomData;
     }
 
     internal void SetRoomVisitRecorder(IRoomVisitRecorder roomVisits, IAchievementManager achievements)

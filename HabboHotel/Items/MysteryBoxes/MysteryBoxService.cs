@@ -72,6 +72,7 @@ public sealed class MysteryBoxService(IMysteryBoxStore store, IRoomManager? room
         }
 
         var habbo = session.GetHabbo();
+        int? keyUsedBy = null;
 
         lock (box) {
             if (!ReferenceEquals(habbo.CurrentRoom, room) || !ReferenceEquals(room.GetRoomItemHandler().GetItem(itemId), box)) {
@@ -112,23 +113,20 @@ public sealed class MysteryBoxService(IMysteryBoxStore store, IRoomManager? room
 
             if (isOwner) {
                 if (waiter is { IsOwner: false }) {
-                    Open(box, color, session, waiter.Session);
+                    keyUsedBy = Open(box, color, session, waiter.Session) ? waiter.UserId : null;
                 }
                 else {
                     Wait(room, box, session, true);
                 }
-
-                return true;
             }
-
-            if (waiter is { IsOwner: false } && waiter.UserId != habbo.Id) {
+            else if (waiter is { IsOwner: false } && waiter.UserId != habbo.Id) {
                 Notify(session, "already_unlocked.guest");
             }
             else if (MysteryBoxColor.IndexOf(key) != color) {
                 Notify(session, "wrong_key");
             }
             else if (waiter is { IsOwner: true }) {
-                Open(box, color, waiter.Session, session);
+                keyUsedBy = Open(box, color, waiter.Session, session) ? habbo.Id : null;
             }
             else {
                 Wait(room, box, session, false);
@@ -136,12 +134,19 @@ public sealed class MysteryBoxService(IMysteryBoxStore store, IRoomManager? room
             }
         }
 
+        // The key is gone, so the other boxes the guest unlocked with it lock again.
+        if (keyUsedBy is { } guestId) {
+            Release(room, guestId, other => other.OwnerId != guestId);
+        }
+
         return true;
     }
 
-    public void CancelWait(Room room, GameClient session, int boxOwnerId)
+    public void CancelWait(Room room, GameClient session, int boxOwnerId) =>
+        Release(room, session.GetHabbo().Id, box => boxOwnerId < 0 || box.OwnerId == boxOwnerId);
+
+    private void Release(Room room, int userId, Func<Item, bool> applies)
     {
-        var userId = session.GetHabbo().Id;
         uint[] mine;
 
         lock (_sync) {
@@ -151,7 +156,7 @@ public sealed class MysteryBoxService(IMysteryBoxStore store, IRoomManager? room
         foreach (var itemId in mine) {
             var box = room.GetRoomItemHandler().GetItem(itemId);
 
-            if (box == null || (boxOwnerId >= 0 && box.OwnerId != boxOwnerId)) {
+            if (box == null || !applies(box)) {
                 continue;
             }
 
@@ -200,7 +205,7 @@ public sealed class MysteryBoxService(IMysteryBoxStore store, IRoomManager? room
         session.Send(new MysteryBoxKeysComposer(colors));
     }
 
-    private void Open(Item box, int color, GameClient owner, GameClient guest)
+    private bool Open(Item box, int color, GameClient owner, GameClient guest)
     {
         lock (_sync) {
             _waiting.Remove(box.Id);
@@ -213,7 +218,7 @@ public sealed class MysteryBoxService(IMysteryBoxStore store, IRoomManager? room
         var guestPrize = Pick(prizes);
         var opened = ownerPrize == null || guestPrize == null
             ? null
-            : store.Open(new(box.Id, MysteryBoxColor.Opened(color).ToString(), ownerId, guestId, store.Colors(guestId).Key, ownerPrize, guestPrize));
+            : store.Open(new(box.Id, MysteryBoxColor.Opened(color).ToString(), ownerId, guestId, MysteryBoxColor.Names[color], ownerPrize, guestPrize));
 
         if (opened == null) {
             Relock(box);
@@ -223,13 +228,15 @@ public sealed class MysteryBoxService(IMysteryBoxStore store, IRoomManager? room
                 Notify(session, "unexpected");
             }
 
-            return;
+            return false;
         }
 
         SetState(box, MysteryBoxColor.Opened(color));
         Deliver(owner, opened.OwnerPrize);
         Deliver(guest, opened.GuestPrize);
         guest.Send(new MysteryBoxKeysComposer(store.Colors(guestId)));
+
+        return true;
     }
 
     private void Wait(Room room, Item box, GameClient session, bool isOwner)

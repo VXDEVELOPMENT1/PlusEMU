@@ -62,16 +62,18 @@ public sealed class ConnectionAdmission
             return NoLease.Instance;
         }
 
+        var key = LimitKey(address.Address);
+
         lock (_lock) {
-            var open = _connections.GetValueOrDefault(address.Address);
+            var open = _connections.GetValueOrDefault(key);
 
             if (open < _maxConnectionsPerAddress) {
-                _connections[address.Address] = open + 1;
+                _connections[key] = open + 1;
 
-                return new Lease(this, address.Address);
+                return new Lease(this, key);
             }
 
-            if (!_refusalLog.ShouldLog(address.Address)) {
+            if (!_refusalLog.ShouldLog(key)) {
                 return null;
             }
         }
@@ -156,6 +158,24 @@ public sealed class ConnectionAdmission
 
         // A scope id would make one address count as many.
         return address.AddressFamily == AddressFamily.InterNetworkV6 && address.ScopeId != 0 ? new IPAddress(address.GetAddressBytes()) : address;
+    }
+
+    /// <summary>
+    /// The key that per-address limits count by. An IPv6 client usually gets a whole /64 network and can pick a new
+    /// address in it for each connection, so an IPv6 address counts as its /64. An IPv4 address counts as itself.
+    /// </summary>
+    internal static IPAddress LimitKey(IPAddress address)
+    {
+        address = Normalize(address);
+
+        if (address.AddressFamily != AddressFamily.InterNetworkV6) {
+            return address;
+        }
+
+        var bytes = address.GetAddressBytes();
+        bytes.AsSpan(8).Clear();
+
+        return new IPAddress(bytes);
     }
 
     private sealed class Lease(ConnectionAdmission admission, IPAddress address) : IDisposable

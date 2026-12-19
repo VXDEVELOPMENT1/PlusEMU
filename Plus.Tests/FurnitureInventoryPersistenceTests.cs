@@ -247,7 +247,10 @@ public sealed class FurnitureInventoryPersistenceTests
                 new ItemDefinition { Id = 101, Type = ItemType.Wall },
                 new ItemDefinition { Id = 102, Type = ItemType.Wall, InteractionType = InteractionType.CameraPicture },
                 new ItemDefinition { Id = 103, Type = ItemType.Wall, InteractionType = InteractionType.Floor },
-                new ItemDefinition { Id = 104, Type = ItemType.Floor, InteractionType = InteractionType.MysteryBox });
+                new ItemDefinition { Id = 104, Type = ItemType.Floor, InteractionType = InteractionType.MysteryBox },
+                new ItemDefinition { Id = 105, Type = ItemType.Floor, InteractionType = InteractionType.Trophy },
+                new ItemDefinition { Id = 106, Type = ItemType.Floor, InteractionType = InteractionType.Mannequin },
+                new ItemDefinition { Id = 107, Type = ItemType.Floor, InteractionType = InteractionType.Lovelock });
             var database = new TestDatabase(builder.ConnectionString);
 
             var loaded = await new FurnitureInventoryLoader(database, definitions).Load(1);
@@ -304,6 +307,15 @@ public sealed class FurnitureInventoryPersistenceTests
             // A mystery box keeps its colour state, or it is placed as an inactive box.
             await connection.ExecuteAsync("INSERT INTO items VALUES (17,1,0,104,'22',0,0)");
             Assert.Equal("22", (await new FurnitureInventoryLoader(database, definitions).Load(1)).Single(item => item.Id == 17).ExtraData.Serialize());
+
+            // A trophy, mannequin or love lock keeps its text, or it is placed empty and a love lock can be locked again.
+            const string trophy = "Gemma\t19-12-2026\tWell done";
+            const string mannequin = "m\u0005.ch-210-1321.lg-285-92\u0005Default Mannequin";
+            const string lovelock = "1\u0005Gemma\u0005Alex\u0005hd-1\u0005hd-2\u000519/12/2026";
+            await connection.ExecuteAsync("INSERT INTO items VALUES (18,1,0,105,@trophy,0,0),(19,1,0,106,@mannequin,0,0),(20,1,0,107,@lovelock,0,0)",
+                new { trophy, mannequin, lovelock });
+            var content = await new FurnitureInventoryLoader(database, definitions).Load(1);
+            Assert.Equal([trophy, mannequin, lovelock], content.Where(item => item.Id >= 18).OrderBy(item => item.Id).Select(item => item.ExtraData.Serialize()));
         }
         finally {
             await server.ExecuteAsync($"DROP DATABASE IF EXISTS `{schema}`");

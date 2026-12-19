@@ -82,19 +82,13 @@ public interface IRoomSettingsService
     void Show(GameClient session, uint roomId);
 }
 
-public sealed class RoomSettingsService(IRoomManager _roomManager, IWordFilterManager _wordFilterManager,
+public sealed class RoomSettingsService(IRoomManager _roomManager, IRoomDataLoader _roomData, IWordFilterManager _wordFilterManager,
     INavigatorManager _navigationManager, IAchievementManager _achievementManager, IRoomSettingsStore store,
     ISettingsManager _settings, IBuildersClubService? _buildersClub = null) : IRoomSettingsService
 {
     public void Show(GameClient session, uint roomId)
     {
-        if (!_roomManager.TryLoadRoom(roomId, out var room)) {
-            return;
-        }
-
-        var habbo = session.GetHabbo();
-
-        if (habbo.Id != room.OwnerId && !habbo.Access.Can(PermissionKeys.RoomOwnerAny)) {
+        if (!MayEdit(session, roomId) || !_roomManager.TryLoadRoom(roomId, out var room)) {
             return;
         }
 
@@ -108,15 +102,17 @@ public sealed class RoomSettingsService(IRoomManager _roomManager, IWordFilterMa
         session.Send(new RoomSettingsDataComposer(snapshot));
     }
 
-    public void Save(GameClient session, RoomSettingsRequest request)
+    // Ownership comes from the room row, so a refused request never loads the room.
+    private bool MayEdit(GameClient session, uint roomId)
     {
-        if (!_roomManager.TryLoadRoom(request.RoomId, out var room)) {
-            return;
-        }
-
         var habbo = session.GetHabbo();
 
-        if (habbo.Id != room.OwnerId && !habbo.Access.Can(PermissionKeys.RoomOwnerAny)) {
+        return _roomData.TryGetData(roomId, out var data) && (habbo.Id == data.OwnerId || habbo.Access.Can(PermissionKeys.RoomOwnerAny));
+    }
+
+    public void Save(GameClient session, RoomSettingsRequest request)
+    {
+        if (!MayEdit(session, request.RoomId) || !_roomManager.TryLoadRoom(request.RoomId, out var room)) {
             return;
         }
 

@@ -113,6 +113,45 @@ public partial class PlacedFurniRoomTests
     }
 
     [Fact]
+    public async Task AGuestWhoseKeyChangedColourWhileWaitingDoesNotOpenTheBox()
+    {
+        var world = PrepareMysteryBox(BlueLocked);
+
+        await world.Use(world.Guest);
+        world.Store.Users[8] = new("", "red");
+        await world.Use(_client);
+
+        Assert.Empty(world.Store.Opened);
+        Assert.Equal(BlueLocked, world.Box.LegacyDataString);
+    }
+
+    [Fact]
+    public async Task AUsedKeyLocksTheOtherBoxesTheGuestUnlocked()
+    {
+        var world = PrepareMysteryBox(BlueLocked);
+        var other = Furni(61, InteractionType.MysteryBox, WiredBoxType.None);
+        other.OwnerId = 9;
+        other.ExtraData = new LegacyDataFormat { Data = BlueLocked };
+        Assert.True(_room.GetRoomItemHandler().SetFloorItem(null, other, 3, 3, 0, true, false, false));
+        world.Store.Users[9] = new("blue", "");
+        var second = AddMysteryGuest(10, "second");
+        world.Store.Users[10] = new("", "blue");
+
+        await world.Use(world.Guest, other.Id);
+        await world.Use(world.Guest);
+        await world.Use(_client);
+
+        AssertOpened(world);
+        Assert.Equal(BlueLocked, other.LegacyDataString);
+
+        await world.Use(second, other.Id);
+
+        Assert.Equal(BlueUnlocked, other.LegacyDataString);
+        Assert.Contains(ServerPacketHeader.ShowMysteryBoxWaitComposer, second.Sent);
+        Assert.DoesNotContain(ServerPacketHeader.RoomNotificationComposer, second.Sent);
+    }
+
+    [Fact]
     public async Task AGuestWhoCancelsTakesTheKeyOutAgain()
     {
         var world = PrepareMysteryBox(BlueLocked);
@@ -369,9 +408,9 @@ public partial class PlacedFurniRoomTests
 
     private sealed record MysteryBoxWorld(PlacedFurniRoomTests Tests, TestMysteryBoxStore Store, MysteryBoxService Service, Item Box, TestClient Guest)
     {
-        public Task Use(TestClient client) =>
+        public Task Use(TestClient client, uint itemId = MysteryBoxId) =>
             new UseFurnitureEvent(new FurnitureUseService(null!, Proxy<IQuestManager>((_, _) => null)), null, Service)
-                .Parse(Tests._room, client, ClientPacket((int)MysteryBoxId, 0));
+                .Parse(Tests._room, client, ClientPacket((int)itemId, 0));
 
         public Task Cancel(TestClient client, int boxOwnerId) =>
             new MysteryBoxWaitingCanceledEvent(Service).Parse(Tests._room, client, ClientPacket(boxOwnerId));

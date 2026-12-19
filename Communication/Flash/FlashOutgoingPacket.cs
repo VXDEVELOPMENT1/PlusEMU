@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Buffers.Binary;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Text.Unicode;
 using Microsoft.IO;
 using Plus.HabboHotel.GameClients;
 
@@ -70,15 +71,10 @@ public class FlashOutgoingPacket : IOutgoingPacket
 
     public void WriteString(string value)
     {
-        var buffer = !string.IsNullOrEmpty(value) ? Encoding.UTF8.GetBytes(value) : Array.Empty<byte>();
-
-        if (buffer.Length <= ushort.MaxValue) {
-            WriteShort((short)buffer.Length);
-
-            if (buffer.Length > 0) {
-                _stream.Write(buffer, 0, buffer.Length);
-            }
-        }
+        var buffer = new byte[Math.Min(Encoding.UTF8.GetByteCount(value ?? string.Empty), ushort.MaxValue)];
+        Utf8.FromUtf16(value, buffer, out _, out var length);
+        WriteShort((short)length);
+        _stream.Write(buffer, 0, length);
     }
 
     public void WriteBytes(ReadOnlySpan<byte> value) => _stream.Write(value);

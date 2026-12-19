@@ -13,6 +13,7 @@ using Plus.HabboHotel.Rooms;
 using Plus.HabboHotel.Rooms.Chat.Filter;
 using Plus.HabboHotel.Subscriptions;
 using Plus.HabboHotel.Users.Authentication;
+using Plus.Utilities;
 using Plus.Utilities.DependencyInjection;
 
 namespace Plus.HabboHotel.Groups;
@@ -61,6 +62,12 @@ public sealed class GroupPurchaseService(
             }
 
             if (!TryPrepare(request, habbo.Id, out var prepared, out var room, out var cost)) {
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(prepared.Name)) {
+                session.Send(new GuildEditFailedComposer(GuildEditFailedComposer.InvalidName));
+
                 return;
             }
 
@@ -124,8 +131,8 @@ public sealed class GroupPurchaseService(
         }
 
         prepared = new(
-            wordFilter.CheckMessage(request.Name),
-            wordFilter.CheckMessage(request.Description),
+            Cut(wordFilter.CheckMessage(Cut(StringCharFilter.Escape(request.Name), Group.MaxNameLength)), Group.MaxNameLength),
+            Cut(wordFilter.CheckMessage(Cut(StringCharFilter.Escape(request.Description, allowBreaks: true), Group.MaxDescriptionLength)), Group.MaxDescriptionLength),
             badge);
 
         return true;
@@ -154,6 +161,9 @@ public sealed class GroupPurchaseService(
 
         return !string.IsNullOrWhiteSpace(badge);
     }
+
+    // The word filter can make a text longer, so the text is cut before and after it.
+    private static string Cut(string text, int length) => text.Length > length ? text[..length] : text;
 
     private readonly record struct PreparedGroup(string Name, string Description, string Badge);
 }

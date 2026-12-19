@@ -2,6 +2,7 @@ using Plus.HabboHotel.GameClients;
 using Plus.HabboHotel.Quests;
 using Plus.HabboHotel.Rooms.Chat.Filter;
 using Plus.HabboHotel.Users.Messenger;
+using Plus.Utilities;
 
 namespace Plus.HabboHotel.Friends;
 
@@ -27,17 +28,20 @@ public sealed class MessengerCommunicationService(
     IMessengerFriendMutationService friends,
     IGameClientManager clients) : IMessengerCommunicationService
 {
+    // `messenger_offline_messages.message` holds 255 characters.
+    private const int MaxMessageLength = 255;
+
     public async Task SendMessage(GameClient session, int friendId, string text)
     {
         var habbo = session.GetHabbo();
-        var messenger = habbo.Messenger;
-        var friend = messenger?.GetFriend(friendId);
 
-        if (friend == null) {
+        if (habbo.Messenger is not { } messenger || messenger.GetFriend(friendId) is not { } friend) {
             output.InstantMessageError(session, MessengerMessageErrors.NotFriends, friendId);
+
+            return;
         }
 
-        var message = wordFilter.CheckMessage(text);
+        var message = Cut(wordFilter.CheckMessage(Cut(StringCharFilter.Escape(text))));
 
         if (string.IsNullOrWhiteSpace(message)) {
             return;
@@ -46,11 +50,6 @@ public sealed class MessengerCommunicationService(
         if (habbo.TimeMuted > 0) {
             output.Notice(session, "Oops, you're currently muted - you cannot send messages.");
 
-            return;
-        }
-
-        // Without a friend there is nothing to deliver to, so the messenger is never asked to send.
-        if (messenger == null || friend == null) {
             return;
         }
 
@@ -67,6 +66,9 @@ public sealed class MessengerCommunicationService(
         await Deliver(session, friend, message);
         rewards.Progress(session, RewardTrackActions.SendMessengerMessage);
     }
+
+    // The word filter can make a text longer, so the text is cut before and after it.
+    private static string Cut(string text) => text.Length > MaxMessageLength ? text[..MaxMessageLength] : text;
 
     private async Task Deliver(GameClient session, MessengerBuddy friend, string message)
     {

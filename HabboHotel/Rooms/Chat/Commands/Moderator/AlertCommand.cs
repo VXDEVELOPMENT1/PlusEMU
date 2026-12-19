@@ -1,5 +1,6 @@
 using Plus.HabboHotel.GameClients;
 using Plus.HabboHotel.Users;
+using Plus.Utilities;
 
 namespace Plus.HabboHotel.Rooms.Chat.Commands.Moderator;
 
@@ -26,7 +27,7 @@ internal class AlertCommand : ITargetChatCommand
         }
 
         var message = CommandManager.MergeParams(parameters);
-        habbo.Client?.SendNotification($"{session.GetHabbo().Username} alerted you with the following message:\n\n{message}");
+        habbo.Client?.SendNotification($"{session.GetHabbo().Username} alerted you with the following message:\n\n{StringCharFilter.WithoutMarkup(message)}");
         session.SendWhisper($"Alert successfully sent to {habbo.Username}");
 
         return Task.CompletedTask;

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Plus.HabboHotel.Permissions;
 using Plus.HabboHotel.Achievements;
 using Microsoft.Extensions.Logging;
@@ -55,7 +56,7 @@ public class Room
     public bool MDisposed;
     public MoodlightData MoodlightData;
 
-    public Dictionary<int, DateTimeOffset> MutedUsers;
+    public ConcurrentDictionary<int, DateTimeOffset> MutedUsers;
 
     public Task ProcessTask;
 
@@ -642,7 +643,7 @@ public class Room
     {
         if (MutedUsers.TryGetValue(session.GetHabbo().Id, out var mutedUntil)) {
             if (now >= mutedUntil) {
-                MutedUsers.Remove(session.GetHabbo().Id);
+                MutedUsers.TryRemove(new KeyValuePair<int, DateTimeOffset>(session.GetHabbo().Id, mutedUntil));
             }
             else {
                 return true;
@@ -1266,9 +1267,7 @@ public class Room
     private void ClearRoomComponents()
     {
 
-        if (WordFilterList.Count > 0) {
-            WordFilterList.Clear();
-        }
+        WordFilterList = [];
 
         _filterComponent?.Cleanup();
         _wiredComponent?.Cleanup();

@@ -40,7 +40,7 @@ public sealed class GroupAppearanceServiceTests
     }
 
     [Fact]
-    public async Task IdentityFilteringPrecedesGroupValidation()
+    public async Task IdentityOfAGroupTheUserDoesNotOwnIsNeverFiltered()
     {
         var order = new List<string>();
         var service = new GroupAppearanceService(
@@ -51,7 +51,7 @@ public sealed class GroupAppearanceServiceTests
 
         await service.UpdateIdentity(client, new(9, "name", "description"));
 
-        Assert.Equal(["filter:name", "filter:description", "lookup"], order);
+        Assert.Equal(["lookup"], order);
         Assert.Empty(sent);
     }
 
@@ -69,6 +69,19 @@ public sealed class GroupAppearanceServiceTests
         var (header, payload) = Assert.Single(sent);
         Assert.Equal(ServerPacketHeader.GuildEditFailedComposer, header);
         Assert.Equal(new byte[] { 0, 0, 0, 1 }, payload);
+    }
+
+    [Fact]
+    public async Task AFilteredIdentityStaysWithinTheColumnSizes()
+    {
+        var group = Group();
+        var (owner, _) = Client(7);
+        var padding = new string('x', 300);
+
+        await Service(group, new RecordingStore(), value => value + padding).UpdateIdentity(owner, new(group.Id, "new", "text"));
+
+        Assert.Equal(("new" + padding)[..50], group.Name);
+        Assert.Equal(("text" + padding)[..255], group.Description);
     }
 
     [Fact]
@@ -199,7 +212,7 @@ public sealed class GroupAppearanceServiceTests
         }
     }
 
-    private static GroupAppearanceService Service(Group group, RecordingStore store) => new(
+    private static GroupAppearanceService Service(Group group, RecordingStore store, Func<string, string>? filter = null) => new(
         Proxy<IGroupManager>((method, args) =>
         {
             if (method == "get_BadgePartIds") {
@@ -210,7 +223,7 @@ public sealed class GroupAppearanceServiceTests
 
             return true;
         }),
-        new RecordingFilter(value => value),
+        new RecordingFilter(filter ?? (value => value)),
         store);
 
     private static Group Group() => new(9, "Crew", "description", "b05114s06114", 42, 7,

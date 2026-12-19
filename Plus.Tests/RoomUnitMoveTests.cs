@@ -286,7 +286,7 @@ public sealed class RoomUnitMoveTests
         world.ViewerPackets.Clear();
 
         using (RoomOwnerScope.Enter(world.Room)) {
-            await new PlaceBotEvent(new BotManagementService(world.BotStore, null!, new FixedRandom(pick)))
+            await new PlaceBotEvent(new BotManagementService(world.BotStore, null!, null!, new FixedRandom(pick)))
                 .Parse(world.Room, owner, HabbiconTestSupport.Incoming(placedBotId, 0, 3));
         }
 
@@ -356,7 +356,7 @@ public sealed class RoomUnitMoveTests
             Room.GetGameMap().Navigation.Admit(Avatar);
 
             Pets = new(PetStore, TestGameClientManager.Empty, CatalogSnapshotTestSupport.Proxy<ISettingsManager>((_, _) => null));
-            Bots = new(BotStore, null!);
+            Bots = new(BotStore, null!, null!);
         }
 
         public void MovePet(GameClient client, int id, int x, int y, int direction)

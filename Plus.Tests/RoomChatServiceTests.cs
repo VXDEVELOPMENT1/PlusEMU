@@ -529,6 +529,26 @@ public sealed class RoomChatServiceTests
     }
 
     [Fact]
+    public void HotelFilterReplacesStrictWordsEverywhereAndOtherWordsOnlyWhole()
+    {
+        var filter = new WordFilterManager(DefaultProxy<Plus.Database.IDatabase>.Create());
+        Set(filter, "_filteredWords", new List<WordFilter> { new("bad", "***", true, false), new("hell", "heck", false, false), new("a.b", "*", true, false) });
+
+        Assert.Equal("*** ***ly hello heck * axb", filter.CheckMessage("Bad BADly hello HELL a.b axb  "));
+    }
+
+    [Fact]
+    public void HotelFilterFindsFilteredAndBannedWordsInAnyLetterCase()
+    {
+        var filter = new WordFilterManager(DefaultProxy<Plus.Database.IDatabase>.Create());
+        Set(filter, "_filteredWords", new List<WordFilter> { new("bad", "***", true, false), new("Spam", "***", true, true) });
+
+        Assert.True(filter.IsFiltered("BaDname"));
+        Assert.True(filter.CheckBannedWords("buy spam"));
+        Assert.False(filter.IsFiltered("good"));
+    }
+
+    [Fact]
     public async Task UtcFloodDeadlinePreservesBeforeExactAndAfterBoundariesInNonUtcZone()
     {
         var zone = TimeZoneInfo.CreateCustomTimeZone("chat-test-plus-two", TimeSpan.FromHours(2), "test", "test");

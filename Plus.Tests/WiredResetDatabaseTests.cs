@@ -7,6 +7,7 @@ using Plus.Database;
 using Plus.HabboHotel.Items;
 using Plus.HabboHotel.Items.Wired.Configuration;
 using Plus.HabboHotel.Items.Wired.Variables;
+using Plus.HabboHotel.Items.Wired.WebApi;
 using Plus.HabboHotel.Rooms;
 using Plus.HabboHotel.Users.Inventory.Furniture;
 using Xunit;
@@ -46,6 +47,22 @@ public class WiredResetDatabaseTests
         // Other variables keep what the boxes hold for them.
         Assert.Equal(2, Count(admin, "wired_variable_values", "definition_id", world.Other));
         Assert.Equal(1, Count(admin, "wired_item_configurations", "item_id", world.Other));
+    }
+
+    [WiredResetDatabaseFact]
+    public void ResetRevokesTheWebApiKeysOfTheBox()
+    {
+        using var admin = Open();
+        var (room, item) = PlacedVariable(admin);
+        var keys = new DatabaseWiredWebApiStore(new TestDatabase());
+        keys.Saved(item.Id, room.Id, WiredWebApiKeyFormat.Create(), WiredWebApiKeyFormat.Create(), false);
+
+        new WiredConfigurationStore(new TestDatabase()).Reset([item.Id]);
+
+        Assert.Empty(keys.RoomKeys(room.Id));
+        // A new read key for the box placed again does not bring the old write key back.
+        keys.Issue(item.Id, room.Id, true, WiredWebApiKeyFormat.Create());
+        Assert.Null(Assert.Single(keys.RoomKeys(room.Id)).WriteHash);
     }
 
     [WiredResetDatabaseFact]

@@ -51,4 +51,34 @@ public sealed class TradeStartTests
         Assert.Equal(new[] { ServerPacketHeader.TradingStartComposer }, alice.Sent);
         Assert.Equal(new[] { ServerPacketHeader.TradingStartComposer }, bob.Sent);
     }
+
+    [Fact]
+    public async Task ATradeWithYourselfDoesNotOpen()
+    {
+        using var f = new TradeConfirmationServiceTests.TradeFixture(plannedShutdown: TestPlannedShutdown.None);
+        f.Room.TradeSettings = 2;
+        var alice = f.Join(1, 7);
+
+        await new InitTradeEvent(f.Trades).Parse(alice.Session, HabbiconTestSupport.Incoming(7));
+
+        Assert.False(alice.RoomUser.IsTrading);
+        Assert.DoesNotContain(ServerPacketHeader.TradingStartComposer, alice.Sent);
+    }
+
+    [Fact]
+    public async Task ASecondStartWithTheSamePartnerKeepsTheOpenTrade()
+    {
+        using var f = new TradeConfirmationServiceTests.TradeFixture(plannedShutdown: TestPlannedShutdown.None);
+        f.Room.TradeSettings = 2;
+        var alice = f.Join(1, 7);
+        var bob = f.Join(2, 8);
+        await new InitTradeEvent(f.Trades).Parse(alice.Session, HabbiconTestSupport.Incoming(8));
+        var first = alice.RoomUser.TradeId;
+
+        await new InitTradeEvent(f.Trades).Parse(alice.Session, HabbiconTestSupport.Incoming(8));
+
+        Assert.Equal((first, first), (alice.RoomUser.TradeId, bob.RoomUser.TradeId));
+        Assert.False(f.Trading.TryGetTrade(first + 1, out _));
+        Assert.Equal(new[] { ServerPacketHeader.TradingStartComposer }, bob.Sent);
+    }
 }

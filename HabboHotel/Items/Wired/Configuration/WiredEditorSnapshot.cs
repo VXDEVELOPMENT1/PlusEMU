@@ -34,7 +34,8 @@ public sealed record WiredEditorSnapshot(
     public ImmutableArray<int> TriggerContextSources { get; init; } = [];
 
     /// <param name="sharedVariablesVisible">False for an editor who may not set a reference up: the list of the owner's other rooms stays empty.</param>
-    public static WiredEditorSnapshot Capture(IWiredConfiguredItem box, bool sharedVariablesVisible = true)
+    /// <param name="webApiKeysVisible">False for a viewer who may not modify: the Web API add-on opens without its keys.</param>
+    public static WiredEditorSnapshot Capture(IWiredConfiguredItem box, bool sharedVariablesVisible = true, bool webApiKeysVisible = true)
     {
         var configuration = box.Configuration;
 
@@ -51,7 +52,8 @@ public sealed record WiredEditorSnapshot(
         return new(box.Item.Id, box.Item.Definition.SpriteId, box.Descriptor, configuration,
             WiredConfigurationLimits.EditorFurniLimit, [])
         {
-            Native = WiredNativeEditorProjection.HotelFrame(box.Descriptor, native),
+            Native = WiredNativeEditorProjection.HotelFrame(box.Descriptor,
+                box.Descriptor.CanonicalName == "wf_xtra_var_web_api" && !webApiKeysVisible ? native with { Text = "" } : native),
             CatalogHash = hash,
             SharedVariables = box.Descriptor.CanonicalName == "wf_var_reference"
                 ? sharedVariablesVisible

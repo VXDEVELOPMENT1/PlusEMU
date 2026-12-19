@@ -9,6 +9,7 @@ using Plus.Database;
 using Plus.HabboHotel.Friends;
 using Plus.HabboHotel.GameClients;
 using Plus.HabboHotel.Quests;
+using Plus.HabboHotel.Rooms.Chat.Filter;
 using Plus.HabboHotel.Users;
 using Plus.HabboHotel.Users.Messenger;
 using Xunit;
@@ -150,6 +151,22 @@ public sealed class MessengerSocialMutationServiceTests
     }
 
     [Fact]
+    public async Task InvitationTextPassesTheWordFilter()
+    {
+        var (sender, _) = Client(1, new Dictionary<int, MessengerBuddy> { [2] = new() { Id = 2 } });
+        var (recipient, recipientPackets) = Client(2);
+        var store = new RecordingInvitationStore();
+        var filter = CatalogSnapshotTestSupport.Proxy<IWordFilterManager>((method, arguments) =>
+            method == nameof(IWordFilterManager.CheckMessage) ? ((string)arguments![0]!).Replace("bad", "***") : throw new NotSupportedException(method));
+        var service = Service(store: store, clients: ClientManager(new Dictionary<int, GameClient> { [2] = recipient }), filter: filter);
+
+        await service.SendRoomInvites(sender, new RoomInvitationRequest([2], "a bad room"));
+
+        Assert.Equal("a *** room", Assert.Single(store.Logs).Message);
+        Assert.Contains("a *** room", System.Text.Encoding.UTF8.GetString(Assert.Single(recipientPackets).Payload));
+    }
+
+    [Fact]
     public async Task InvitationStoreFailurePublishesNothing()
     {
         var (sender, _) = Client(1, new Dictionary<int, MessengerBuddy> { [2] = new() { Id = 2 } });
@@ -267,11 +284,13 @@ public sealed class MessengerSocialMutationServiceTests
         IMessengerDataLoader? loader = null,
         IRoomInvitationStore? store = null,
         IGameClientManager? clients = null,
-        IRewardTrackManager? rewards = null) => new(
+        IRewardTrackManager? rewards = null,
+        IWordFilterManager? filter = null) => new(
             loader ?? CatalogSnapshotTestSupport.Proxy<IMessengerDataLoader>((method, _) => throw new NotSupportedException(method)),
             store ?? new RecordingInvitationStore(),
             clients ?? ClientManager(new Dictionary<int, GameClient>()),
             rewards ?? new RecordingRewards(),
+            filter ?? new FakeWordFilter(),
             new FixedTimeProvider(FixedTimeProvider.Epoch));
 
     private static (GameClient Client, List<(uint Header, byte[] Payload)> Sent) Client(

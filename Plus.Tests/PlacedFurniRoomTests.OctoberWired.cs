@@ -34,6 +34,43 @@ public partial class PlacedFurniRoomTests
         Assert.Null(WiredEditorSnapshot.Capture(clock).TextPlaceholders);
     }
 
+    // The Web API keys let anyone who holds them change the room's variables, so a viewer who may not modify gets the editor without them.
+    [Fact]
+    public async Task OnlyViewersWhoMayModifyGetTheWebApiKeys()
+    {
+        PrepareSpeech(new SpeechClock());
+        _room.UsersWithRights = [];
+        var keys = WiredWebApiKeyFormat.Create() + "\t" + WiredWebApiKeyFormat.Create();
+        AddSpeechBox(301, "wf_xtra_var_web_api", new() { IntParams = [0], Text = keys }, 0);
+        var guest = VbReadOnlyGuest();
+
+        async Task<string> OpenedText(TestClient viewer)
+        {
+            viewer.Packets.Clear();
+            await new Plus.Communication.Packets.Incoming.Rooms.Furni.Wired.OpenWiredEvent().Parse(_room, viewer, ClientPacket(301));
+            var frame = new Plus.Communication.Flash.FlashIncomingPacket
+            {
+                Buffer = Assert.Single(viewer.Packets, packet => packet.Header == ServerPacketHeader.WiredAddonConfigComposer).Body
+            };
+
+            frame.ReadInt();
+
+            for (var lists = 0; lists < 2; lists++) {
+                for (var count = frame.ReadInt(); count > 0; count--) {
+                    frame.ReadInt();
+                }
+            }
+
+            frame.ReadInt();
+            Assert.Equal(301u, frame.ReadUInt());
+
+            return frame.ReadString();
+        }
+
+        Assert.Equal(keys, await OpenedText(_client));
+        Assert.Equal("", await OpenedText(guest));
+    }
+
     // The room sends one ObjectsDataUpdate every 500 ms with every furni whose state changed.
     [Fact]
     public void BoxFlashesGoOutTogetherInOneDataUpdate()

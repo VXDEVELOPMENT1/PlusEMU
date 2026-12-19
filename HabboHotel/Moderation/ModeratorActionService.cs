@@ -8,6 +8,7 @@ using Plus.HabboHotel.GameClients;
 using Plus.HabboHotel.Permissions;
 using Plus.HabboHotel.Rooms;
 using Plus.HabboHotel.Users;
+using Plus.Utilities;
 
 namespace Plus.HabboHotel.Moderation;
 
@@ -83,7 +84,7 @@ public sealed class ModeratorActionService(IGameClientManager clients, IModerato
         }
 
         store.AddCaution(habbo.Id);
-        target!.SendNotification(message);
+        target!.SendNotification(StringCharFilter.WithoutMarkup(message));
     }
 
     public void Mute(GameClient actor, int targetId, int minutes)

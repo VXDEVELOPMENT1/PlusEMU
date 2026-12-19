@@ -10,7 +10,7 @@ public static class WiredNativeEditorProjection
 {
     private const int MaxSelectorAreaCoordinate = 64;
     // The Show Message editor takes eight lines of at most 400 characters.
-    private const int ShowMessageMaxCharacters = 400;
+    internal const int ShowMessageMaxCharacters = 400;
     private static readonly int[] ShowStyles = [34, 200, 201, 202, 210, 211, 212, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 250, 251, 252];
 
     private static readonly HashSet<string> BuiltIn = ["wf_trg_says_something", "wf_trg_walks_on_furni", "wf_trg_periodically",

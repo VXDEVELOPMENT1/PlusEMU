@@ -45,4 +45,10 @@ internal static class StringCharFilter
 
         return _scapesRegex.Replace(str, string.Empty);
     }
+
+    /// <summary>
+    /// Swaps angle brackets for look-alike quote marks, so player text cannot form markup in an alert that the client shows as HTML.
+    /// HTML entities would show as raw text in the client's plain text alert views.
+    /// </summary>
+    public static string WithoutMarkup(string text) => text.Replace('<', '‹').Replace('>', '›');
 }

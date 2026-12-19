@@ -69,7 +69,7 @@ internal sealed class LoginThrottle : ILoginThrottle
         }
 
         lock (_lock) {
-            return _entries.TryGetValue(visitor.Address, out var entry) && entry.BlockedUntil > _clock.GetUtcNow();
+            return _entries.TryGetValue(ConnectionAdmission.LimitKey(visitor.Address), out var entry) && entry.BlockedUntil > _clock.GetUtcNow();
         }
     }
 
@@ -80,9 +80,10 @@ internal sealed class LoginThrottle : ILoginThrottle
         }
 
         var now = _clock.GetUtcNow();
+        var key = ConnectionAdmission.LimitKey(visitor.Address);
 
         lock (_lock) {
-            if (!_entries.TryGetValue(visitor.Address, out var entry)) {
+            if (!_entries.TryGetValue(key, out var entry)) {
                 if (_entries.Count >= _capacity) {
                     RemoveExpired(now);
                 }
@@ -93,7 +94,7 @@ internal sealed class LoginThrottle : ILoginThrottle
                 }
 
                 entry = new();
-                _entries[visitor.Address] = entry;
+                _entries[key] = entry;
             }
 
             if (entry.BlockedUntil > now) {

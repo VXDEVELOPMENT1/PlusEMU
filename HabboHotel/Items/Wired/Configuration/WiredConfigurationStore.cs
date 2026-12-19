@@ -97,6 +97,7 @@ public sealed class WiredConfigurationStore(IDatabase database) : IWiredConfigur
         connection.Execute("SELECT definition_id FROM wired_variable_locks WHERE definition_id IN @Ids ORDER BY definition_id FOR UPDATE", ids, transaction);
         connection.Execute("DELETE FROM wired_variable_values WHERE definition_id IN @Ids", ids, transaction);
         connection.Execute("DELETE FROM wired_reward_state WHERE item_id IN @Ids", ids, transaction);
+        connection.Execute("DELETE FROM wired_web_api_keys WHERE item_id IN @Ids", ids, transaction);
         transaction.Commit();
     }
 

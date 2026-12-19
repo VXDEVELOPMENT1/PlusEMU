@@ -1,5 +1,6 @@
 using Plus.HabboHotel.Permissions;
 using Plus.HabboHotel.GameClients;
+using Plus.Utilities;
 
 namespace Plus.HabboHotel.Rooms.Chat.Commands.Moderator;
 
@@ -27,7 +28,7 @@ internal class RoomKickCommand : IChatCommand
                 continue;
             }
 
-            roomUser.GetClient().SendNotification($"You have been kicked by a moderator: {message}");
+            roomUser.GetClient().SendNotification($"You have been kicked by a moderator: {StringCharFilter.WithoutMarkup(message)}");
             room.GetRoomUserManager().RemoveUserFromRoom(roomUser.GetClient(), true);
         }
 

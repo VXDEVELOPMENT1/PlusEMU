@@ -1,6 +1,5 @@
 using Dapper;
 using Plus.Core;
-using System.Text.RegularExpressions;
 using Plus.Database;
 using Plus.Utilities;
 
@@ -9,12 +8,11 @@ namespace Plus.HabboHotel.Rooms.Chat.Filter;
 public sealed class WordFilterManager : IWordFilterManager, IStartable
 {
     private readonly IDatabase _database;
-    private readonly List<WordFilter> _filteredWords;
+    private List<WordFilter> _filteredWords = [];
 
     public WordFilterManager(IDatabase database)
     {
         _database = database;
-        _filteredWords = new();
     }
 
     public int StartOrder => 20;
@@ -25,29 +23,19 @@ public sealed class WordFilterManager : IWordFilterManager, IStartable
     {
         using var connection = _database.Connection();
         var filters = await connection.QueryAsync<WordFilter>("SELECT word, replacement, strict, bannable FROM wordfilter");
-        _filteredWords.Clear();
-        _filteredWords.AddRange(filters);
+        _filteredWords = filters.Where(filter => filter.Word.Length > 0).ToList();
     }
 
     public string CheckMessage(string message)
     {
-        foreach (var filter in _filteredWords.ToList()) {
-            if (message.ToLower().Contains(filter.Word) && filter.IsStrict || message == filter.Word) {
-                message = Regex.Replace(message, filter.Word, filter.Replacement, RegexOptions.IgnoreCase);
+        foreach (var filter in _filteredWords) {
+            if (!message.Contains(filter.Word, StringComparison.OrdinalIgnoreCase)) {
+                continue;
             }
-            else if (message.ToLower().Contains(filter.Word) && !filter.IsStrict || message == filter.Word) {
-                var words = message.Split(' ');
-                message = "";
 
-                foreach (var word in words.ToList()) {
-                    if (word.ToLower() == filter.Word) {
-                        message += $"{filter.Replacement} ";
-                    }
-                    else {
-                        message += $"{word} ";
-                    }
-                }
-            }
+            message = filter.IsStrict
+                ? message.Replace(filter.Word, filter.Replacement, StringComparison.OrdinalIgnoreCase)
+                : string.Join(' ', message.Split(' ').Select(word => word.Equals(filter.Word, StringComparison.OrdinalIgnoreCase) ? filter.Replacement : word));
         }
 
         return message.TrimEnd(' ');
@@ -57,12 +45,12 @@ public sealed class WordFilterManager : IWordFilterManager, IStartable
     {
         message = message.Replace(" ", "").Replace(".", "").Replace("_", "").ToLower();
 
-        foreach (var filter in _filteredWords.ToList()) {
+        foreach (var filter in _filteredWords) {
             if (!filter.IsBannable) {
                 continue;
             }
 
-            if (message.Contains(filter.Word)) {
+            if (message.Contains(filter.Word, StringComparison.OrdinalIgnoreCase)) {
                 return true;
             }
         }
@@ -72,8 +60,8 @@ public sealed class WordFilterManager : IWordFilterManager, IStartable
 
     public bool IsFiltered(string message)
     {
-        foreach (var filter in _filteredWords.ToList()) {
-            if (message.Contains(filter.Word)) {
+        foreach (var filter in _filteredWords) {
+            if (message.Contains(filter.Word, StringComparison.OrdinalIgnoreCase)) {
                 return true;
             }
         }

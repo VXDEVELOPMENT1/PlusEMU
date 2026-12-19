@@ -24,6 +24,7 @@ public abstract record FurnitureDataSnapshot(FurniDataStructure Structure)
     {
         EmptyDataFormat => new Empty(),
         RecolorableDataFormat value => new Map(value.WireMap(value.Data)),
+        GiftDataFormat value => new Map(value.WireMap()),
         LegacyDataFormat value => new Legacy(value.Data),
         MapDataFormat value => new Map(value.Data.ToImmutableArray()),
         StringArrayDataFormat value => new Strings(value.Data.ToImmutableArray()),

@@ -1,5 +1,6 @@
 using Plus.HabboHotel.Items.Wired.Configuration;
 using Plus.HabboHotel.Items.Wired.Modern.Selectors;
+using Plus.HabboHotel.Items.Wired.Runtime;
 
 namespace Plus.HabboHotel.Items.Wired.Modern.Addons;
 
@@ -162,9 +163,9 @@ public sealed class WiredAddonModule
                             return text;
                         }
 
-                        var value = P(0) == 2 ? string.Join(parts[1], names) : names.FirstOrDefault() ?? "";
+                        var value = P(0) == 2 ? WiredTextPlaceholders.Join(parts[1], names) : names.FirstOrDefault() ?? "";
 
-                        return text.Replace(token, value, StringComparison.Ordinal);
+                        return WiredTextPlaceholders.Fill(text, token, value);
                     });
                     break;
                 }

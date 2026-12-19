@@ -44,7 +44,8 @@ public sealed class NavigatorSearchService(INavigatorManager navigator, INavigat
 
     private ImmutableArray<NavigatorResultBlock> SearchText(bool expanded, NavigatorQuery query)
     {
-        if (query.Text.Length == 0) {
+        // Room names and tags are at most 100 characters (`rooms.caption`, `rooms.tags`).
+        if (query.Text.Length is 0 or > 100) {
             return [];
         }
 

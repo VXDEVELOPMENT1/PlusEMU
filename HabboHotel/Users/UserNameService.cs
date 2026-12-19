@@ -35,17 +35,6 @@ public sealed class UserNameService(
 
     public async Task Check(GameClient session, string name)
     {
-        var habbo = session.GetHabbo();
-        var inUse = await users.HabboExists(name);
-        var lowerName = name.ToLower();
-
-        if (lowerName.Any(character => !AllowedCharacters.Contains(character)) ||
-            wordFilter.IsFiltered(name) || HasReservedCheckPrefix(habbo, lowerName)) {
-            session.Send(new NameChangeUpdateComposer(name, NameChangeError.InvalidName));
-
-            return;
-        }
-
         if (name.Length > 15) {
             session.Send(new NameChangeUpdateComposer(name, NameChangeError.TooLong));
 
@@ -54,6 +43,17 @@ public sealed class UserNameService(
 
         if (name.Length < 3) {
             session.Send(new NameChangeUpdateComposer(name, NameChangeError.TooShort));
+
+            return;
+        }
+
+        var habbo = session.GetHabbo();
+        var inUse = await users.HabboExists(name);
+        var lowerName = name.ToLower();
+
+        if (lowerName.Any(character => !AllowedCharacters.Contains(character)) ||
+            wordFilter.IsFiltered(name) || HasReservedCheckPrefix(habbo, lowerName)) {
+            session.Send(new NameChangeUpdateComposer(name, NameChangeError.InvalidName));
 
             return;
         }
@@ -102,14 +102,14 @@ public sealed class UserNameService(
             return;
         }
 
-        if (await users.HabboExists(newName)) {
-            return;
-        }
-
         var lowerName = newName.ToLower();
 
         if (lowerName.Any(character => !AllowedCharacters.Contains(character)) ||
-            HasReservedChangePrefix(habbo, lowerName) || newName.Length is > 15 or < 3) {
+            HasReservedChangePrefix(habbo, lowerName) || newName.Length is > 15 or < 3 || wordFilter.IsFiltered(newName)) {
+            return;
+        }
+
+        if (await users.HabboExists(newName)) {
             return;
         }
 

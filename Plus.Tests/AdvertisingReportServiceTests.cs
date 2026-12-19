@@ -1,5 +1,10 @@
+using System.Data;
 using System.Reflection;
+using System.Text;
+using Microsoft.Extensions.Logging.Abstractions;
 using Plus.Communication.Packets.Incoming.Help;
+using Plus.Communication.Packets.Outgoing;
+using Plus.Database;
 using Plus.HabboHotel.GameClients;
 using Plus.HabboHotel.Moderation;
 using Plus.HabboHotel.Permissions;
@@ -106,6 +111,35 @@ public sealed class AdvertisingReportServiceTests
         Assert.Equal(42, service.TargetId);
     }
 
+    [Fact]
+    public void ReportShowsTheChatLinesToModeratorsWithoutMarkup()
+    {
+        var lines = new DataTable();
+        lines.Columns.Add("message", typeof(string));
+        lines.Rows.Add("Open in housekeeping</a>");
+        lines.Rows.Add("<a href=\"https://evil.example/hk\">");
+        var clients = new GameClientManager(new ChatLogDatabase(lines), NullLogger<GameClientManager>.Instance);
+        var (moderator, sent) = HabbiconTestSupport.Client(new Habbo
+        {
+            Id = 3,
+            Username = "moderator",
+            Access = UserAccess.Create([], [new(PermissionKeys.ModerationTool, false)])
+        });
+        clients.RegisterClient(moderator, 3, "moderator");
+        var (reporter, _) = HabbiconTestSupport.Client(new Habbo { Id = 1, Username = "reporter" });
+        var (target, _) = HabbiconTestSupport.Client(new Habbo { Id = 2, Username = "target" });
+
+        clients.DoAdvertisingReport(reporter, target);
+
+        var (header, payload) = Assert.Single(sent);
+        Assert.Equal(ServerPacketHeader.MOTDNotificationComposer, header);
+        var text = Encoding.UTF8.GetString(payload.AsSpan(6));
+        Assert.Contains("Open in housekeeping", text);
+        Assert.Contains("https://evil.example/hk", text);
+        Assert.DoesNotContain('<', text);
+        Assert.DoesNotContain('>', text);
+    }
+
     private static IGameClientManager Manager(Func<string, object?[], object?> invoke)
     {
         var manager = DispatchProxy.Create<IGameClientManager, ManagerProxy>();
@@ -129,6 +163,12 @@ public sealed class AdvertisingReportServiceTests
 
             return Now;
         }
+    }
+
+    private sealed class ChatLogDatabase(DataTable lines) : IDatabase
+    {
+        public bool IsConnected() => true;
+        public IDbConnection Connection() => new PlacedFurniRoomTests.NoOpConnection(read: _ => lines);
     }
 
     private sealed class RecordingService : IAdvertisingReportService

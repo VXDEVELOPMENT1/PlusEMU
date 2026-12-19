@@ -200,6 +200,18 @@ public sealed class ConnectionAdmissionTests
     }
 
     [Fact]
+    public void IPv6AddressesInOneSlash64ShareTheLimitAndIPv4AddressesDoNot()
+    {
+        var admission = Admission(Limit(1));
+
+        Assert.NotNull(admission.TryAdmit(new ClientAddress(IPAddress.Parse("2001:db8:1:2::5"), true)));
+        Assert.Null(admission.TryAdmit(new ClientAddress(IPAddress.Parse("2001:db8:1:2:abcd::9"), true)));
+        Assert.NotNull(admission.TryAdmit(new ClientAddress(IPAddress.Parse("2001:db8:1:3::5"), true)));
+        Assert.NotNull(admission.TryAdmit(new ClientAddress(IPAddress.Parse("203.0.113.7"), true)));
+        Assert.NotNull(admission.TryAdmit(new ClientAddress(IPAddress.Parse("203.0.113.8"), true)));
+    }
+
+    [Fact]
     public void ClosingAConnectionFreesExactlyOneSlot()
     {
         var admission = Admission(Limit(2));
@@ -311,6 +323,32 @@ public sealed class ConnectionAdmissionTests
 
             Assert.True(first.Upgraded);
             Assert.True(second.Upgraded);
+        }
+        finally {
+            server.Stop();
+        }
+    }
+
+    [Fact]
+    public async Task ADirectWebSocketConnectionCountsBeforeItUpgrades()
+    {
+        using var server = new RecordingServer(Admission(new() { TrustedProxies = [], MaxConnectionsPerIp = 1 }));
+        Assert.True(server.Start());
+
+        try {
+            using var idle = new TcpClient();
+            await idle.ConnectAsync(IPAddress.Loopback, ((IPEndPoint)server.Endpoint).Port);
+
+            using var refused = await Connect(server, null);
+            Assert.False(refused.Upgraded);
+
+            idle.Dispose();
+            Assert.True(await Eventually(async () =>
+            {
+                using var retry = await Connect(server, null);
+
+                return retry.Upgraded;
+            }));
         }
         finally {
             server.Stop();

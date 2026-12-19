@@ -47,6 +47,26 @@ public sealed class ModeratorUserInfoTests
     }
 
     [Fact]
+    public void UserInfoShowsPlayerTextWithoutMarkup()
+    {
+        var text = UserInfo([PermissionKeys.CommandUserinfo, EmailRight], ["target"], "<a href=\"https://evil.example\">x</a>");
+
+        Assert.Contains("https://evil.example", text);
+        Assert.DoesNotContain('<', text);
+        Assert.DoesNotContain('>', text);
+    }
+
+    [Fact]
+    public void UserInfoShowsAnUnknownNameWithoutMarkup()
+    {
+        var text = UserInfo([PermissionKeys.CommandUserinfo], ["<b>nobody</b>"]);
+
+        Assert.Contains("nobody", text);
+        Assert.DoesNotContain('<', text);
+        Assert.DoesNotContain('>', text);
+    }
+
+    [Fact]
     public void UserInfoReadsTheUsernameRightAfterTheCommand()
     {
         var text = UserInfo([PermissionKeys.CommandUserinfo], ["target"]);
@@ -87,21 +107,21 @@ public sealed class ModeratorUserInfoTests
         return email;
     }
 
-    private static string UserInfo(string[] rights, string[] parameters)
+    private static string UserInfo(string[] rights, string[] parameters, string mail = Mail)
     {
         var (session, sent) = HabbiconTestSupport.Client(Viewer(rights));
         var clients = RoomChatServiceTests.ClientDirectory.Create(out _);
 
-        new UserInfoCommand(new Users(), clients, AccessLookup.Create()).Execute(session, null!, parameters);
+        new UserInfoCommand(new Users(mail), clients, AccessLookup.Create()).Execute(session, null!, parameters);
 
         return Encoding.UTF8.GetString(Assert.Single(sent).Payload);
     }
 
     private static Habbo Viewer(string[] rights) => new() { Id = 1, Username = "viewer", Access = EditorTestSupport.Access(rights, 50) };
 
-    private sealed class Users : IModerationUserStore
+    private sealed class Users(string mail = Mail) : IModerationUserStore
     {
-        private readonly ModerationUserData _target = new() { Id = 42, Username = "target", Look = "figure", Mail = Mail };
+        private readonly ModerationUserData _target = new() { Id = 42, Username = "target", Look = "figure", Mail = mail };
         public ModerationUserData? Find(int userId) => userId == _target.Id ? _target : null;
         public ModerationUserData? Find(string username) => username == _target.Username ? _target : null;
     }

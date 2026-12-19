@@ -1,3 +1,5 @@
+using System.Buffers.Binary;
+using Microsoft.Extensions.Time.Testing;
 using Plus.Communication.Flash;
 using Plus.Communication.Revisions;
 using Plus.HabboHotel.GameClients;
@@ -36,6 +38,37 @@ public class FlashFramingTests
         Assert.Equal(new uint[] { 1 }, server.MessageIds);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void FrameSentInManySmallPiecesIsDeliveredOnceWithTheNextFrame(bool encrypted)
+    {
+        var server = new FakeServer();
+        var client = Client(server, 1u, 2u);
+        var bodies = new List<byte[]>();
+        server.Receive = (_, packet) => bodies.Add(packet.Buffer.ToArray());
+        var body = Enumerable.Range(0, 200_000).Select(i => (byte)i).ToArray();
+        var frames = new byte[6 + body.Length + 6];
+        BinaryPrimitives.WriteInt32BigEndian(frames, body.Length + 2);
+        frames[5] = 1;
+        body.CopyTo(frames, 6);
+        new byte[] { 0, 0, 0, 2, 0, 2 }.CopyTo(frames, 6 + body.Length);
+
+        if (encrypted) {
+            var key = new byte[] { 1, 2, 3, 4 };
+            client.ActivateLegacyCrypto(key);
+            new Arc4(key).Encrypt(ref frames);
+        }
+
+        for (var offset = 0; offset < frames.Length; offset += 1000) {
+            client.OnReceived(frames, offset, Math.Min(1000, frames.Length - offset));
+        }
+
+        Assert.Equal(new uint[] { 1, 2 }, server.MessageIds);
+        Assert.Equal(body, bodies[0]);
+        Assert.Empty(bodies[1]);
+    }
+
     [Fact]
     public void FramePlusPartialNextFrameIsNotReplayed()
     {
@@ -62,6 +95,42 @@ public class FlashFramingTests
 
         Assert.Equal(1, disconnected);
         Assert.Equal(0, server.Count);
+    }
+
+    [Fact]
+    public void ABurstOverThePacketLimitClosesTheConnectionBeforeTheRest()
+    {
+        var server = new FakeServer();
+        var client = Client(server, new FakeTimeProvider(), 1u);
+        var disconnected = 0;
+        client.DisconnectRequested = () => disconnected++;
+        var frames = Frames(GameClient.PacketBurstLimit + 10);
+
+        client.OnReceived(frames, 0, frames.Length);
+
+        Assert.Equal(1, disconnected);
+        Assert.Equal(GameClient.PacketBurstLimit, server.Count);
+    }
+
+    [Fact]
+    public void ASteadyStreamBelowThePacketRateStaysOpen()
+    {
+        var clock = new FakeTimeProvider();
+        var server = new FakeServer();
+        var client = Client(server, clock, 1u);
+        var disconnected = 0;
+        client.DisconnectRequested = () => disconnected++;
+        var perSecond = GameClient.PacketsPerSecond - 10;
+        var frames = Frames(perSecond);
+        var seconds = 2 * GameClient.PacketBurstLimit / perSecond;
+
+        for (var second = 0; second < seconds; second++) {
+            client.OnReceived(frames, 0, frames.Length);
+            clock.Advance(TimeSpan.FromSeconds(1));
+        }
+
+        Assert.Equal(0, disconnected);
+        Assert.Equal(seconds * perSecond, server.Count);
     }
 
     [Fact]
@@ -224,6 +293,22 @@ public class FlashFramingTests
     }
 
     [Fact]
+    public void TooLongStringIsCutAtACharacterAndTheNextFieldStaysReadable()
+    {
+        using var stream = PlusMemoryStream.GetStream();
+        var packet = new FlashOutgoingPacket(stream);
+
+        packet.WriteString(new string('é', 40_000));
+        packet.WriteInt(7);
+
+        var written = stream.ToArray()[6..];
+        Assert.Equal(new byte[] { 0xFF, 0xFE }, written[..2]);
+        var incoming = new FlashIncomingPacket { Buffer = written };
+        Assert.Equal(new string('é', 32_767), incoming.ReadString());
+        Assert.Equal(7, incoming.ReadInt());
+    }
+
+    [Fact]
     public void CryptoActivatedByHandshakeDecryptsCoalescedRemainder()
     {
         var key = new byte[] { 1, 2, 3, 4 };
@@ -327,7 +412,9 @@ public class FlashFramingTests
         Assert.Equal(0, sends);
     }
 
-    private static FlashGameClient Client(FakeServer server, params uint[] messageIds)
+    private static FlashGameClient Client(FakeServer server, params uint[] messageIds) => Client(server, TimeProvider.System, messageIds);
+
+    private static FlashGameClient Client(FakeServer server, TimeProvider clock, params uint[] messageIds)
     {
         var client = new FlashGameClient(server, new FlashPacketFactory(), TestLogging.GameClient)
         {
@@ -335,11 +422,14 @@ public class FlashFramingTests
             {
                 IncomingIdToInternalIdMapping = messageIds.ToDictionary(id => id, id => id)
             },
-            DisconnectRequested = () => { }
+            DisconnectRequested = () => { },
+            Clock = clock
         };
 
         return client;
     }
+
+    private static byte[] Frames(int count) => Enumerable.Repeat(new byte[] { 0, 0, 0, 2, 0, 1 }, count).SelectMany(frame => frame).ToArray();
 
     private sealed class FakeServer : IGameServer
     {

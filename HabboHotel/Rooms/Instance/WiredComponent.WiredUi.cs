@@ -69,11 +69,18 @@ public partial class WiredComponent
             result = WiredUiRules.Check(layout, header.Type, window, OtherCutsceneIds(furniId));
 
             if (result == WiredUiSaveResult.Ok) {
-                var saved = WiredUiRules.Stored(window, filter);
+                var filtered = false;
+                var saved = WiredUiRules.Stored(window, text =>
+                {
+                    var clean = filter(text);
+                    filtered |= clean != text;
+
+                    return clean;
+                });
                 UiWindowStore.Save(saved, item.Definition.ItemName);
                 _ui.Remember(saved);
 
-                if (saved != window) {
+                if (filtered) {
                     session.Send(new RoomNotificationComposer("content_moderation.message_blocked", new Dictionary<string, string>
                     {
                         { "context", "WIRED_CHAT" },

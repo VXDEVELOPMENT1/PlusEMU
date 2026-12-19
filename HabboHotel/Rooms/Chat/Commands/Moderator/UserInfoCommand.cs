@@ -2,6 +2,7 @@ using Plus.HabboHotel.Permissions;
 using Plus.HabboHotel.Moderation;
 using System.Text;
 using Plus.HabboHotel.GameClients;
+using Plus.Utilities;
 
 namespace Plus.HabboHotel.Rooms.Chat.Commands.Moderator;
 
@@ -35,7 +36,7 @@ internal class UserInfoCommand : IChatCommand
         var userData = _users.Find(username)?.VisibleTo(session.GetHabbo().Access);
 
         if (userData == null) {
-            session.SendNotification($"Oops, there is no user in the database with that username ({username})!");
+            session.SendNotification(StringCharFilter.WithoutMarkup($"Oops, there is no user in the database with that username ({username})!"));
 
             return;
         }
@@ -78,6 +79,6 @@ internal class UserInfoCommand : IChatCommand
             }
         }
 
-        session.SendNotification(habboInfo.ToString());
+        session.SendNotification(StringCharFilter.WithoutMarkup(habboInfo.ToString()));
     }
 }
