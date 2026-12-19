@@ -2,6 +2,7 @@ using Plus.HabboHotel.Permissions;
 using Plus.HabboHotel.Moderation;
 using System.Text;
 using Plus.HabboHotel.GameClients;
+using Plus.Utilities;
 
 namespace Plus.HabboHotel.Rooms.Chat.Commands.Moderator;
 
@@ -78,6 +79,6 @@ internal class UserInfoCommand : IChatCommand
             }
         }
 
-        session.SendNotification(habboInfo.ToString());
+        session.SendNotification(StringCharFilter.WithoutMarkup(habboInfo.ToString()));
     }
 }
