@@ -260,7 +260,7 @@ public sealed class RoomItemMetadataService(IRoomItemMetadataStore store, IFigur
     }
 
     private const string BackgroundRejectedMessage =
-        "These background settings were not saved. Use an http or https image address from an allowed website, and whole numbers for the offsets.";
+        "These background settings were not saved. Use an http or https address from an allowed website that ends in an image file type such as .png or .jpg, and whole numbers for the offsets.";
 
     public void SetBranding(GameClient session, BrandingRequest request)
     {
