@@ -102,14 +102,14 @@ public sealed class UserNameService(
             return;
         }
 
-        if (await users.HabboExists(newName)) {
-            return;
-        }
-
         var lowerName = newName.ToLower();
 
         if (lowerName.Any(character => !AllowedCharacters.Contains(character)) ||
             HasReservedChangePrefix(habbo, lowerName) || newName.Length is > 15 or < 3) {
+            return;
+        }
+
+        if (await users.HabboExists(newName)) {
             return;
         }
 

@@ -47,6 +47,20 @@ public sealed class UserNameServiceTests
         Assert.Contains("Dennis100", System.Text.Encoding.UTF8.GetString(inUse.Sent[0].Payload));
     }
 
+    [Theory]
+    [InlineData("ab")]
+    [InlineData("abcdefghijklmnop")]
+    [InlineData("bad<name")]
+    public async Task ChangeRefusesAnInvalidNameBeforeTheDatabaseLookup(string name)
+    {
+        var context = Context(lookupAllowed: false);
+
+        await context.Service.Change(context.Client, name);
+
+        Assert.Equal("Dennis", context.Habbo.Username);
+        Assert.Empty(context.ClientNames.Updates);
+    }
+
     [Fact]
     public async Task StoreFailureRollsBackReservationWithoutPublishingOrChangingHabbo()
     {
@@ -277,7 +291,7 @@ public sealed class UserNameServiceTests
         }
     }
 
-    private static TestContext Context(bool storeSucceeds = true, bool nameExists = false, bool wordFiltered = false)
+    private static TestContext Context(bool storeSucceeds = true, bool nameExists = false, bool wordFiltered = false, bool lookupAllowed = true)
     {
         var room = (Room)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(Room));
         room.Id = 7;
@@ -300,7 +314,7 @@ public sealed class UserNameServiceTests
         var store = new RecordingStore(storeSucceeds);
         var clock = new CountingClock(new DateTimeOffset(2040, 2, 3, 4, 5, 6, TimeSpan.Zero));
         var service = new UserNameService(
-            Proxy<IUserDataFactory>((method, _) => method == nameof(IUserDataFactory.HabboExists)
+            Proxy<IUserDataFactory>((method, _) => method == nameof(IUserDataFactory.HabboExists) && lookupAllowed
                 ? Task.FromResult(nameExists)
                 : throw new NotSupportedException(method)),
             Proxy<IWordFilterManager>((method, _) => method == nameof(IWordFilterManager.IsFiltered)
