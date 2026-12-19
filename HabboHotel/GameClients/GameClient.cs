@@ -15,7 +15,6 @@ namespace Plus.HabboHotel.GameClients;
 public abstract class GameClient
 {
     private static readonly AddressLogThrottle LimitWarnings = new(TimeProvider.System);
-    private static readonly AddressLogThrottle PacketErrors = new(TimeProvider.System);
 
     private readonly IGameServer _server;
     private readonly IPacketFactory _packetFactory;
@@ -387,9 +386,7 @@ public abstract class GameClient
                     }
                 }
                 catch (Exception e) {
-                    if (PacketErrors.ShouldLog(RemoteAddress?.Address ?? IPAddress.None)) {
-                        _logger.LogError(e, "Error handling packet {MessageId}", messageId);
-                    }
+                    _logger.LogError(e, "Error handling packet {MessageId}", messageId);
                 }
 
                 memory = memory.Slice(headerLength + length);
