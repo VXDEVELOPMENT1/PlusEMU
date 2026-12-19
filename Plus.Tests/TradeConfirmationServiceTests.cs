@@ -106,7 +106,7 @@ public sealed class TradeConfirmationServiceTests
         f.Trades.Accept(alice.Session);
         f.Trades.Accept(bob.Session);
         Assert.False(trade.CanChange);
-        f.Trades.Accept(alice.Session);
+        f.Trades.Confirm(alice.Session);
         alice.Packets.Clear();
         bob.Packets.Clear();
 
@@ -114,6 +114,23 @@ public sealed class TradeConfirmationServiceTests
         Assert.Empty(alice.Sent);
         Assert.Empty(bob.Sent);
         Assert.True(trade.Users[0].HasAccepted);
+    }
+
+    [Fact]
+    public void AcceptInTheConfirmStepDoesNotConfirm()
+    {
+        using var f = new TradeFixture();
+        var (alice, bob) = (f.Join(1, 7), f.Join(2, 8));
+        var trade = f.Start(alice, bob);
+        f.Trades.Accept(alice.Session);
+        f.Trades.Accept(bob.Session);
+
+        f.Trades.Accept(bob.Session);
+        f.Trades.Confirm(alice.Session);
+
+        Assert.True(f.Trading.TryGetTrade(trade.Id, out _));
+        Assert.False(trade.Users[1].HasAccepted);
+        Assert.Empty(f.Store.Logged);
     }
 
     [Fact]
@@ -189,7 +206,7 @@ public sealed class TradeConfirmationServiceTests
         f.Trades.Accept(alice.Session);
         f.Trades.Accept(bob.Session);
         Assert.False(trade.CanChange);
-        f.Trades.Accept(bob.Session);
+        f.Trades.Confirm(bob.Session);
         Assert.True(trade.Users[1].HasAccepted);
         alice.Packets.Clear();
         bob.Packets.Clear();

@@ -37,6 +37,7 @@ public sealed class Trade
     private readonly ISettingsManager _settings;
 
     public int Id { get; set; }
+    internal Lock Sync { get; } = new();
     public TradeUser[] Users { get; set; }
     public bool CanChange { get; set; }
 
