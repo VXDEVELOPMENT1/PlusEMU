@@ -169,7 +169,8 @@ public sealed partial class WiredWebApiService : IWiredWebApiService
             return NotFound(WiredWebApiErrors.RoomNotFound);
         }
 
-        return room.HasAddon(granted.ItemId) ? handle(new(room, read, write, readError, writeError)) : Forbidden(WiredWebApiErrors.ApiDisabled);
+        return (read is null || room.HasAddon(read.ItemId)) && (write is null || room.HasAddon(write.ItemId))
+            ? handle(new(room, read, write, readError, writeError)) : Forbidden(WiredWebApiErrors.ApiDisabled);
     }
 
     // A room without a key of that kind answers key_missing whatever is sent.
