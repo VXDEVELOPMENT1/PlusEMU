@@ -65,6 +65,12 @@ public sealed class GroupPurchaseService(
                 return;
             }
 
+            if (string.IsNullOrWhiteSpace(prepared.Name)) {
+                session.Send(new GuildEditFailedComposer(GuildEditFailedComposer.InvalidName));
+
+                return;
+            }
+
             if (habbo.Credits < cost) {
                 session.Send(new BroadcastMessageAlertComposer(
                     $"A group costs {cost} credits! You only have {habbo.Credits}!"));

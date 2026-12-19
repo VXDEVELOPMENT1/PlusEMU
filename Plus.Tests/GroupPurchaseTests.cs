@@ -156,6 +156,18 @@ public class GroupPurchaseTests
     }
 
     [Theory]
+    [InlineData("\u0001")]
+    [InlineData("                                                  x")]
+    public async Task ANameThatIsBlankAfterCleaningSendsTheEditFailureAndDoesNotChargeOrCreate(string name)
+    {
+        await _handler.Parse(_client, PurchasePacket(3, 1, name: name));
+
+        Assert.Equal(1000, _client.GetHabbo().Credits);
+        Assert.Null(_createdBadge);
+        Assert.Equal(new[] { ServerPacketHeader.GuildEditFailedComposer }, _client.Sent);
+    }
+
+    [Theory]
     [InlineData("-1")]
     [InlineData("2147483648")]
     [InlineData("invalid")]
@@ -242,11 +254,11 @@ public class GroupPurchaseTests
         Assert.Empty(_client.Sent);
     }
 
-    private static FlashIncomingPacket PurchasePacket(int count, int parts, int symbolId = 22)
+    private static FlashIncomingPacket PurchasePacket(int count, int parts, int symbolId = 22, string name = "test")
     {
         using var stream = new MemoryStream();
 
-        foreach (var text in new[] { "test", "description" }) {
+        foreach (var text in new[] { name, "description" }) {
             var bytes = Encoding.UTF8.GetBytes(text);
             var length = new byte[2];
             BinaryPrimitives.WriteUInt16BigEndian(length, (ushort)bytes.Length);
