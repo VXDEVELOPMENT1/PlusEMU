@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using Microsoft.Extensions.Time.Testing;
 using Plus.Communication.Flash;
 using Plus.Communication.Revisions;
 using Plus.HabboHotel.GameClients;
@@ -94,6 +95,42 @@ public class FlashFramingTests
 
         Assert.Equal(1, disconnected);
         Assert.Equal(0, server.Count);
+    }
+
+    [Fact]
+    public void ABurstOverThePacketLimitClosesTheConnectionBeforeTheRest()
+    {
+        var server = new FakeServer();
+        var client = Client(server, new FakeTimeProvider(), 1u);
+        var disconnected = 0;
+        client.DisconnectRequested = () => disconnected++;
+        var frames = Frames(GameClient.PacketBurstLimit + 10);
+
+        client.OnReceived(frames, 0, frames.Length);
+
+        Assert.Equal(1, disconnected);
+        Assert.Equal(GameClient.PacketBurstLimit, server.Count);
+    }
+
+    [Fact]
+    public void ASteadyStreamBelowThePacketRateStaysOpen()
+    {
+        var clock = new FakeTimeProvider();
+        var server = new FakeServer();
+        var client = Client(server, clock, 1u);
+        var disconnected = 0;
+        client.DisconnectRequested = () => disconnected++;
+        var perSecond = GameClient.PacketsPerSecond - 10;
+        var frames = Frames(perSecond);
+        var seconds = 2 * GameClient.PacketBurstLimit / perSecond;
+
+        for (var second = 0; second < seconds; second++) {
+            client.OnReceived(frames, 0, frames.Length);
+            clock.Advance(TimeSpan.FromSeconds(1));
+        }
+
+        Assert.Equal(0, disconnected);
+        Assert.Equal(seconds * perSecond, server.Count);
     }
 
     [Fact]
@@ -375,7 +412,9 @@ public class FlashFramingTests
         Assert.Equal(0, sends);
     }
 
-    private static FlashGameClient Client(FakeServer server, params uint[] messageIds)
+    private static FlashGameClient Client(FakeServer server, params uint[] messageIds) => Client(server, TimeProvider.System, messageIds);
+
+    private static FlashGameClient Client(FakeServer server, TimeProvider clock, params uint[] messageIds)
     {
         var client = new FlashGameClient(server, new FlashPacketFactory(), TestLogging.GameClient)
         {
@@ -383,11 +422,14 @@ public class FlashFramingTests
             {
                 IncomingIdToInternalIdMapping = messageIds.ToDictionary(id => id, id => id)
             },
-            DisconnectRequested = () => { }
+            DisconnectRequested = () => { },
+            Clock = clock
         };
 
         return client;
     }
+
+    private static byte[] Frames(int count) => Enumerable.Repeat(new byte[] { 0, 0, 0, 2, 0, 1 }, count).SelectMany(frame => frame).ToArray();
 
     private sealed class FakeServer : IGameServer
     {

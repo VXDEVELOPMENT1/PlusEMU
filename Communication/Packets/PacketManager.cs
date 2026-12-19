@@ -1,10 +1,12 @@
 using Microsoft.Extensions.Logging;
+using Plus.Communication.Abstractions;
 using Plus.Communication.Attributes;
 using Plus.Communication.Packets.Incoming;
 using Plus.Communication.Packets.Incoming.Camera;
 using Plus.Communication.Packets.Incoming.Handshake;
 using Plus.HabboHotel.GameClients;
 using System.Diagnostics;
+using System.Net;
 using System.Reflection;
 
 namespace Plus.Communication.Packets;
@@ -13,6 +15,7 @@ public sealed class PacketManager : IPacketManager, IDisposable
 {
     private readonly ILogger<PacketManager> _logger;
     private readonly TimeProvider _clock;
+    private readonly AddressLogThrottle _malformedWarnings;
 
     private readonly Dictionary<uint, IPacketEvent> _incomingPackets = new();
     private readonly HashSet<Type> _handshakePackets = new();
@@ -26,6 +29,7 @@ public sealed class PacketManager : IPacketManager, IDisposable
     {
         _logger = logger;
         _clock = clock ?? TimeProvider.System;
+        _malformedWarnings = new(_clock);
 
         foreach (var packet in incomingPackets) {
             var field = typeof(ClientPacketHeader).GetField(packet.GetType().Name, BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy);
@@ -71,7 +75,7 @@ public sealed class PacketManager : IPacketManager, IDisposable
         }
 
         if (!_handshakePackets.Contains(pak.GetType()) && session.GetHabbo() == null) {
-            _logger.LogDebug($"Session {session.Id} tried execute packet {messageId} but didn't handshake yet.");
+            _logger.LogDebug("Session {Session} tried execute packet {MessageId} but didn't handshake yet.", session.Id, messageId);
 
             return;
         }
@@ -98,9 +102,11 @@ public sealed class PacketManager : IPacketManager, IDisposable
         // The packet reader throws these when a packet ends before the fields a handler reads.
         // Only a connection that has not logged in is closed for it.
         catch (Exception e) when (e is ArgumentOutOfRangeException or IndexOutOfRangeException or EndOfStreamException) {
-            _logger.LogWarning("Malformed packet {packetId} for session {session} @ Habbo {username} from {address}: {message}",
-                pak.GetType().Name, session.Id, session.GetHabbo()?.Username ?? string.Empty, session.RemoteAddress?.Address, e.Message);
-            _logger.LogDebug(e, "Malformed packet {packetId} for session {session}", pak.GetType().Name, session.Id);
+            if (_malformedWarnings.ShouldLog(session.RemoteAddress?.Address ?? IPAddress.None)) {
+                _logger.LogWarning("Malformed packet {packetId} for session {session} @ Habbo {username} from {address}: {message}",
+                    pak.GetType().Name, session.Id, session.GetHabbo()?.Username ?? string.Empty, session.RemoteAddress?.Address, e.Message);
+                _logger.LogDebug(e, "Malformed packet {packetId} for session {session}", pak.GetType().Name, session.Id);
+            }
 
             if (session.GetHabbo() == null) {
                 session.Disconnect();

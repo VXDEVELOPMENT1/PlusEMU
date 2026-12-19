@@ -28,6 +28,8 @@ public abstract class GameClient
     private bool _loggingIn;
     private bool _loginDeadlinePassed;
     private long _receivedUnhandled;
+    private double _packetAllowance = PacketBurstLimit;
+    private long _packetAllowanceAt;
 
     public RecyclableMemoryStream? _incompleteStream;
     public Arc4? Rc4Client { get; set; }
@@ -102,6 +104,8 @@ public abstract class GameClient
 
     public Guid Id { get; set; }
 
+    internal TimeProvider Clock { get; init; } = TimeProvider.System;
+
     /// <summary>Set by the transport once it knows where the connection comes from.</summary>
     public ClientAddress? RemoteAddress { get; internal set; }
 
@@ -122,6 +126,11 @@ public abstract class GameClient
 
     /// <summary>The most a connection may have waiting to be sent. A client that leaves more unread is not reading.</summary>
     internal const int SendBufferLimit = 8 * 1024 * 1024;
+
+    /// <summary>The most packets a connection may send in one burst. It earns back <see cref="PacketsPerSecond"/> each second.</summary>
+    internal const int PacketBurstLimit = 500;
+
+    internal const int PacketsPerSecond = 50;
 
 
     private Revision RequiredRevision => Revision ?? throw new InvalidOperationException("The client has no packet revision.");
@@ -361,6 +370,12 @@ public abstract class GameClient
                     break;
                 }
 
+                if (!TryTakePacket()) {
+                    CloseOverLimit("packet rate");
+
+                    break;
+                }
+
                 try {
                     if (RequiredRevision.IncomingIdToInternalIdMapping.TryGetValue(messageId, out var internalMessageId)) {
                         await using var packetStream = PlusMemoryStream.GetStream(memory.Slice(headerLength, length).Span);
@@ -396,6 +411,22 @@ public abstract class GameClient
         finally {
             _receiveLock.Release();
         }
+    }
+
+    // Runs under the receive lock, so it needs no lock of its own.
+    private bool TryTakePacket()
+    {
+        var now = Clock.GetTimestamp();
+        _packetAllowance = Math.Min(PacketBurstLimit, _packetAllowance + Clock.GetElapsedTime(_packetAllowanceAt, now).TotalSeconds * PacketsPerSecond);
+        _packetAllowanceAt = now;
+
+        if (_packetAllowance < 1) {
+            return false;
+        }
+
+        _packetAllowance--;
+
+        return true;
     }
 
     public Habbo GetHabbo() => _habbo!;
