@@ -124,14 +124,15 @@ public sealed class MalformedPacketTests
             var frame = new byte[] { 0, 0, 0, 2, 0, 0 };
             BinaryPrimitives.WriteUInt16BigEndian(frame.AsSpan(4), (ushort)ClientPacketHeader.ClientHelloEvent);
 
+            var handled = _server.Handled = new(TaskCreationOptions.RunContinuationsAsynchronously);
             Client.OnReceived(frame, 0, frame.Length);
-            await _server.Handled.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            await handled.Task.WaitAsync(TimeSpan.FromSeconds(5));
         }
     }
 
     private sealed class RoutingServer(PacketManager manager) : IGameServer
     {
-        public TaskCompletionSource Handled { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Handled { get; set; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public bool Start() => true;
         public bool Stop() => true;
 
