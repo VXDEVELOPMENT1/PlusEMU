@@ -62,6 +62,17 @@ public sealed class UserNameServiceTests
     }
 
     [Fact]
+    public async Task ChangeRefusesAFilteredName()
+    {
+        var context = Context(wordFiltered: true);
+
+        await context.Service.Change(context.Client, "Renamed");
+
+        Assert.Equal("Dennis", context.Habbo.Username);
+        Assert.Empty(context.ClientNames.Updates);
+    }
+
+    [Fact]
     public async Task StoreFailureRollsBackReservationWithoutPublishingOrChangingHabbo()
     {
         var context = Context(storeSucceeds: false);

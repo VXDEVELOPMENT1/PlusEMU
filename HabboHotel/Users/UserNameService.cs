@@ -105,7 +105,7 @@ public sealed class UserNameService(
         var lowerName = newName.ToLower();
 
         if (lowerName.Any(character => !AllowedCharacters.Contains(character)) ||
-            HasReservedChangePrefix(habbo, lowerName) || newName.Length is > 15 or < 3) {
+            HasReservedChangePrefix(habbo, lowerName) || newName.Length is > 15 or < 3 || wordFilter.IsFiltered(newName)) {
             return;
         }
 
