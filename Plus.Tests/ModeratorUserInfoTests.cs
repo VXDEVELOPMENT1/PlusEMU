@@ -57,6 +57,16 @@ public sealed class ModeratorUserInfoTests
     }
 
     [Fact]
+    public void UserInfoShowsAnUnknownNameWithoutMarkup()
+    {
+        var text = UserInfo([PermissionKeys.CommandUserinfo], ["<b>nobody</b>"]);
+
+        Assert.Contains("nobody", text);
+        Assert.DoesNotContain('<', text);
+        Assert.DoesNotContain('>', text);
+    }
+
+    [Fact]
     public void UserInfoReadsTheUsernameRightAfterTheCommand()
     {
         var text = UserInfo([PermissionKeys.CommandUserinfo], ["target"]);
