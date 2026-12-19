@@ -95,12 +95,24 @@ public sealed class MalformedPacketTests
         Assert.All(connection.PacketLog.Entries, entry => Assert.Contains("didn't handshake", entry.Message));
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task HandlerThatFailsForAnotherReasonIsLoggedAsAnErrorAndKeepsTheConnection(bool loggedIn)
+    [Fact]
+    public async Task AHandlerThatKeepsFailingLogsOneErrorForTheAddress()
     {
-        var connection = new Connection(new Failing.ClientHelloEvent(), loggedIn ? new Habbo { Id = 1, Username = "alice" } : null);
+        var connection = new Connection(new Failing.ClientHelloEvent(), new Habbo { Id = 1, Username = "alice" }, address: IPAddress.Parse("203.0.113.71"));
+
+        await connection.ReceiveEmptyPacket();
+        await connection.ReceiveEmptyPacket();
+
+        Assert.False(connection.Client.Closed.IsCancellationRequested);
+        Assert.Single(connection.ClientLog.Entries);
+    }
+
+    [Theory]
+    [InlineData(false, "203.0.113.72")]
+    [InlineData(true, "203.0.113.73")]
+    public async Task HandlerThatFailsForAnotherReasonIsLoggedAsAnErrorAndKeepsTheConnection(bool loggedIn, string address)
+    {
+        var connection = new Connection(new Failing.ClientHelloEvent(), loggedIn ? new Habbo { Id = 1, Username = "alice" } : null, address: IPAddress.Parse(address));
 
         await connection.ReceiveEmptyPacket();
         await connection.ClientLog.FirstEntry.WaitAsync(TimeSpan.FromSeconds(5));
