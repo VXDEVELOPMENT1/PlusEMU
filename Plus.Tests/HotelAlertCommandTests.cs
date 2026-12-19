@@ -63,6 +63,25 @@ public partial class PlacedFurniRoomTests
         Assert.Contains(":hal %link% %message% - ", list);
     }
 
+    [Fact]
+    public async Task RoomAlertShowsTheTypedTextToVisitorsWithoutMarkup()
+    {
+        EnterAsOwner();
+        AddLeaver(out var visitor);
+        _client.GetHabbo().Access = UserAccess.Create([], [new(PermissionKeys.CommandRoomalert, false)]);
+        var clients = Proxy<IGameClientManager>((method, _) => throw new InvalidOperationException(method));
+        var commands = new CommandManager([new RoomAlertCommand()], clients, _database, _interactionClock, NullLogger<CommandManager>.Instance);
+        visitor.Packets.Clear();
+
+        Assert.True(await commands.Parse(_client, ":roomalert <a href=\"https://evil.example/hk\">Open</a> <b>now</b>"));
+
+        var alert = Assert.Single(visitor.Packets, packet => packet.Header == ServerPacketHeader.BroadcastMessageAlertComposer);
+        var text = Encoding.UTF8.GetString(alert.Body.AsSpan(2));
+        Assert.Contains("https://evil.example/hk", text);
+        Assert.DoesNotContain('<', text);
+        Assert.DoesNotContain('>', text);
+    }
+
     private (CommandManager Commands, List<IServerPacket> Sent) HotelAlertCommands()
     {
         EnterAsOwner();

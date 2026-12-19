@@ -1,6 +1,7 @@
 using Plus.Communication.Attributes;
 using Plus.HabboHotel.Permissions;
 using Plus.HabboHotel.GameClients;
+using Plus.Utilities;
 
 namespace Plus.Communication.Packets.Incoming.Moderation;
 
@@ -28,7 +29,7 @@ internal class ModerationMsgEvent : IPacketEvent
             return Task.CompletedTask;
         }
 
-        client.SendNotification(message);
+        client.SendNotification(StringCharFilter.WithoutMarkup(message));
 
         return Task.CompletedTask;
     }

@@ -1,5 +1,6 @@
 using Plus.HabboHotel.GameClients;
 using Plus.HabboHotel.Users;
+using Plus.Utilities;
 
 namespace Plus.HabboHotel.Rooms.Chat.Commands.Moderator;
 
@@ -32,7 +33,7 @@ internal class KickCommand : ITargetChatCommand
         }
 
         if (parameters.Any()) {
-            target.Client?.SendNotification($"A moderator has kicked you from the room for the following reason: {CommandManager.MergeParams(parameters)}");
+            target.Client?.SendNotification($"A moderator has kicked you from the room for the following reason: {StringCharFilter.WithoutMarkup(CommandManager.MergeParams(parameters))}");
         }
         else {
             target.Client?.SendNotification("A moderator has kicked you from the room.");

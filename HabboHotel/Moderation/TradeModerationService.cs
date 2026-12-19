@@ -2,6 +2,7 @@ using Plus.HabboHotel.GameClients;
 using Plus.HabboHotel.Permissions;
 using Plus.HabboHotel.Users;
 using Plus.HabboHotel.Users.UserData;
+using Plus.Utilities;
 
 namespace Plus.HabboHotel.Moderation;
 
@@ -28,6 +29,6 @@ public sealed class TradeModerationService(IUserDataFactory users, IGameClientMa
 
         var days = Math.Clamp(minutes / 1440.0, 1, 365);
         tradingLocks.Set(userId, TimeSpan.FromDays(days));
-        clients.GetClientByUserId(userId)?.SendNotification($"You have been trade banned for {days} day(s)!\r\rReason:\r\r{reason}");
+        clients.GetClientByUserId(userId)?.SendNotification($"You have been trade banned for {days} day(s)!\r\rReason:\r\r{StringCharFilter.WithoutMarkup(reason)}");
     }
 }

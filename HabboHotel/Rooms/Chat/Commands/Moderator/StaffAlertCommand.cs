@@ -1,5 +1,6 @@
 using Plus.Communication.Packets.Outgoing.Moderation;
 using Plus.HabboHotel.GameClients;
+using Plus.Utilities;
 
 namespace Plus.HabboHotel.Rooms.Chat.Commands.Moderator;
 
@@ -27,6 +28,6 @@ internal class StaffAlertCommand : IChatCommand
             return;
         }
 
-        _gameClientManager.StaffAlert(new BroadcastMessageAlertComposer($"Staff Alert:\r\r{message}\r\n- {session.GetHabbo().Username}"));
+        _gameClientManager.StaffAlert(new BroadcastMessageAlertComposer($"Staff Alert:\r\r{StringCharFilter.WithoutMarkup(message)}\r\n- {session.GetHabbo().Username}"));
     }
 }

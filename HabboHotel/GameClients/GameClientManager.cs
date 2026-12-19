@@ -10,6 +10,7 @@ using Plus.Core;
 using Plus.Communication.Packets.Outgoing.Notifications;
 using Plus.Database;
 using Plus.HabboHotel.Users.Messenger;
+using Plus.Utilities;
 
 namespace Plus.HabboHotel.GameClients;
 
@@ -185,7 +186,7 @@ public class GameClientManager : IGameClientManager
             }
 
             if (client.GetHabbo().Access.Can(PermissionKeys.ModerationTool) && !client.GetHabbo().Access.Can(PermissionKeys.StaffIgnoreAdvertisementReports)) {
-                client.Send(new MOTDNotificationComposer(builder.ToString()));
+                client.Send(new MOTDNotificationComposer(StringCharFilter.WithoutMarkup(builder.ToString())));
             }
         }
     }
