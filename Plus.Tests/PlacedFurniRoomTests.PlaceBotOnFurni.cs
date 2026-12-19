@@ -20,7 +20,7 @@ public partial class PlacedFurniRoomTests
         _room.GetRoomUserManager().SerializeStatusUpdates();
         _client.Packets.Clear();
 
-        await new PlaceBotEvent(new BotManagementService(new PlacingBotStore(), null!)).Parse(_room, _client, HabbiconTestSupport.Incoming(31, 2, 2));
+        await new PlaceBotEvent(new BotManagementService(new PlacingBotStore(), null!, null!)).Parse(_room, _client, HabbiconTestSupport.Incoming(31, 2, 2));
         _room.GetRoomUserManager().SerializeStatusUpdates();
 
         var bot = Assert.IsType<HabboHotel.Rooms.RoomUser>(_room.GetRoomUserManager().GetBotByName("Robbie"));

@@ -11,6 +11,7 @@ using Plus.HabboHotel.GameClients;
 using Plus.HabboHotel.Permissions;
 using Plus.HabboHotel.Rooms.AI.Speech;
 using Plus.HabboHotel.Rooms.Chat;
+using Plus.HabboHotel.Rooms.Chat.Filter;
 using Plus.HabboHotel.Subscriptions;
 using Plus.Utilities;
 
@@ -115,7 +116,7 @@ public interface IBotManagementService
     void ShowAction(GameClient session, int botId, int actionId);
 }
 
-public sealed class BotManagementService(IBotManagementStore store, IFigureDataManager figures, Random? random = null) : IBotManagementService
+public sealed class BotManagementService(IBotManagementStore store, IFigureDataManager figures, IWordFilterManager wordFilter, Random? random = null) : IBotManagementService
 {
     // The editor gets every line back in one packet string of at most 65535 bytes. 100 lines of 200 characters fit at 3 bytes per character.
     private const int MaxSpeechLines = 100;
@@ -322,7 +323,7 @@ public sealed class BotManagementService(IBotManagementStore store, IFigureDataM
         }
     }
 
-    private static bool ValidName(GameClient session, string name)
+    private bool ValidName(GameClient session, string name)
     {
         if (name.Length == 0) {
             session.SendWhisper("Come on, atleast give the bot a name!");
@@ -336,8 +337,14 @@ public sealed class BotManagementService(IBotManagementStore store, IFigureDataM
             return false;
         }
 
-        if (name.Contains("<img src") || name.Contains("<font ") || name.Contains("</font>") || name.Contains("</a>") || name.Contains("<i>")) {
+        if (name.Contains('<') || name.Contains('>')) {
             session.SendWhisper("No HTML, please :<");
+
+            return false;
+        }
+
+        if (wordFilter.IsFiltered(name)) {
+            session.SendWhisper("Oops, that name is not allowed.");
 
             return false;
         }
