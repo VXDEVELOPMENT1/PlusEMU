@@ -164,6 +164,7 @@ public partial class PlacedFurniRoomTests
     [Theory]
     [InlineData("https://images.example/room.png", "")]
     [InlineData("http://images.example/room.png?v=2", "https://example.com/")]
+    [InlineData("https://images.example/ROOM.JPG?v=2#top", "")]
     [InlineData("", "")]
     public void BackgroundSavesWebImageAndClickAddresses(string imageUrl, string clickUrl)
     {
@@ -201,6 +202,8 @@ public partial class PlacedFurniRoomTests
     [InlineData("imageUrl", "https://images.example/a.png\toffsetX")]
     [InlineData("imageUrl", @"https://images.example/\u0009a.png")]
     [InlineData("imageUrl", "https://images.example/a b.png")]
+    [InlineData("imageUrl", "https://evil.example/furni.hab")]
+    [InlineData("imageUrl", "https://evil.example/room.png?.json")]
     [InlineData("clickUrl", "javascript:alert(1)")]
     [InlineData("offsetX", "https://images.example/a.png")]
     [InlineData("url", "https://images.example/a.png")]
