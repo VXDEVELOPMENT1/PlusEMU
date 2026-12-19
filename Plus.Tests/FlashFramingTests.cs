@@ -256,6 +256,22 @@ public class FlashFramingTests
     }
 
     [Fact]
+    public void TooLongStringIsCutAtACharacterAndTheNextFieldStaysReadable()
+    {
+        using var stream = PlusMemoryStream.GetStream();
+        var packet = new FlashOutgoingPacket(stream);
+
+        packet.WriteString(new string('é', 40_000));
+        packet.WriteInt(7);
+
+        var written = stream.ToArray()[6..];
+        Assert.Equal(new byte[] { 0xFF, 0xFE }, written[..2]);
+        var incoming = new FlashIncomingPacket { Buffer = written };
+        Assert.Equal(new string('é', 32_767), incoming.ReadString());
+        Assert.Equal(7, incoming.ReadInt());
+    }
+
+    [Fact]
     public void CryptoActivatedByHandshakeDecryptsCoalescedRemainder()
     {
         var key = new byte[] { 1, 2, 3, 4 };
