@@ -35,6 +35,31 @@ public partial class PlacedFurniRoomTests
     }
 
     [Fact]
+    public void AnAcceptedDoorbellVisitorEntersWhenTheRoomUnloadsBeforeGoToFlat()
+    {
+        var (visitor, host) = DoorbellRoom();
+        visitor.PrepareRoom(RoomId, "");
+        Doorbell(host).AnswerDoor(_room, host, "visitor", true);
+        var unloaded = Proxy<IRoomManager>((method, args) =>
+        {
+            if (method != nameof(IRoomManager.TryLoadRoom)) {
+                return false;
+            }
+
+            args[1] = _room;
+
+            return true;
+        });
+        visitor.SetHotelServices(TestGameClientManager.Empty, unloaded, roomEntry: Entry(), roomData: Proxy<IRoomDataLoader>((_, args) => { args[1] = _room.Data; return true; }));
+        _client.Sent.Clear();
+
+        GoToFlat(RoomId);
+
+        Assert.Same(_room, visitor.CurrentRoom);
+        Assert.DoesNotContain(ServerPacketHeader.FlatAccessDeniedComposer, _client.Sent);
+    }
+
+    [Fact]
     public void GoToFlatBeforeAnAnswerKeepsTheVisitorAtTheDoor()
     {
         var (visitor, _) = DoorbellRoom();

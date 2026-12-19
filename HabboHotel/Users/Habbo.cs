@@ -491,7 +491,7 @@ public class Habbo
             return false;
         }
 
-        if (RefusedBeforeLoad(Client, id, password, openConnection, arrival)) {
+        if (RefusedBeforeLoad(Client, id, password, openConnection, arrival, admitted)) {
             return false;
         }
 
@@ -585,7 +585,7 @@ public class Habbo
     }
 
     // A room that is not loaded has nobody inside, so its row answers the full, doorbell and password checks without loading it.
-    private bool RefusedBeforeLoad(GameClient client, uint id, string password, bool openConnection, uint arrival)
+    private bool RefusedBeforeLoad(GameClient client, uint id, string password, bool openConnection, uint arrival, bool admitted)
     {
         if (_roomData == null || HotelRooms.TryGetRoom(id, out _) || !_roomData.TryGetData(id, out var data)) {
             return false;
@@ -600,7 +600,7 @@ public class Habbo
 
         var owner = (Id == data.OwnerId && data.Type == "private") || Access.Can(PermissionKeys.RoomOwnerAny);
 
-        if (owner || arrival == id || Access.Can(PermissionKeys.RoomEnterLocked)) {
+        if (owner || admitted || arrival == id || Access.Can(PermissionKeys.RoomEnterLocked)) {
             return false;
         }
 
