@@ -112,6 +112,12 @@ public sealed class WiredConfigurationService(
                 native = native with { Text = FilterMessageText(native.Text) };
             }
 
+            // Bot talk is "bot TAB message". Only the message is filtered, so a bot name that holds a filtered word still matches its bot.
+            if (descriptor.CanonicalName is "wf_act_bot_talk" or "wf_act_bot_talk_to_avatar") {
+                var message = native.Text.IndexOf('\t') + 1;
+                native = native with { Text = native.Text[..message] + FilterMessageText(native.Text[message..]) };
+            }
+
             // The Web API add-on saves only keys this server made for it.
             if (descriptor.CanonicalName == "wf_xtra_var_web_api" && !room.GetWired().WebApiKeysAccepted(selectedItem.Id, native.Text)) {
                 session.Send(new WiredValidationErrorComposer("These Web API keys were not made for this add-on."));
