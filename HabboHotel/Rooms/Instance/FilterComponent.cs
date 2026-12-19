@@ -20,7 +20,7 @@ public class FilterComponent
     {
         var words = _instance.WordFilterList;
 
-        if (word.Length is 0 or > MaxWordLength || words.Count >= MaxWords || words.Contains(word)) {
+        if (word.Length is 0 or > MaxWordLength || words.Count >= MaxWords || words.Contains(word, StringComparer.OrdinalIgnoreCase)) {
             return false;
         }
 
