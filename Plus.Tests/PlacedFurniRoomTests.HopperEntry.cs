@@ -131,6 +131,21 @@ public partial class PlacedFurniRoomTests
         Assert.NotNull(_room.GetRoomUserManager().GetRoomUserByHabbo(habbo.Id));
     }
 
+    [Fact]
+    public void AWrongPasswordDoesNotLoadTheRoom()
+    {
+        var habbo = LockedRoomVisitor();
+        var calls = new List<string>();
+        var rooms = Proxy<IRoomManager>((method, _) => { calls.Add(method); return false; });
+        habbo.SetHotelServices(TestGameClientManager.Empty, rooms, roomEntry: Entry(), roomData: Proxy<IRoomDataLoader>((_, args) => { args[1] = _room.Data; return true; }));
+        _client.Sent.Clear();
+
+        habbo.PrepareRoom(RoomId, "wrong");
+
+        Assert.DoesNotContain(nameof(IRoomManager.TryLoadRoom), calls);
+        Assert.Equal([ServerPacketHeader.OpenConnectionComposer, ServerPacketHeader.GenericErrorComposer, ServerPacketHeader.CloseConnectionComposer], _client.Sent);
+    }
+
     private Habbo LockedRoomVisitor()
     {
         _room.OwnerId = 99;

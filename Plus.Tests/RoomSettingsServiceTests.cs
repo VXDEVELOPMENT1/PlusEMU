@@ -23,9 +23,24 @@ public sealed class RoomSettingsServiceTests
         var room = Room();
         var (client, sent) = HabbiconTestSupport.Client(new Habbo { Id = 8, Username = "owner", Access = EditorTestSupport.Access([]) });
         var store = new Store();
-        new RoomSettingsService(Rooms(room), null!, null!, null!, store, null!).Save(client, Request());
+        new RoomSettingsService(Rooms(room), Data(room), null!, null!, null!, store, null!).Save(client, Request());
         Assert.Null(store.Saved);
         Assert.Equal("Original", room.Name);
+        Assert.Empty(sent);
+    }
+
+    [Fact]
+    public void NonOwnerSettingsRequestsDoNotLoadTheRoom()
+    {
+        var room = Room();
+        var (client, sent) = HabbiconTestSupport.Client(new Habbo { Id = 8, Username = "visitor", Access = EditorTestSupport.Access([]) });
+        var calls = new List<string>();
+        var service = new RoomSettingsService(Proxy<IRoomManager>((method, _) => { calls.Add(method); return false; }), Data(room), null!, null!, null!, new Store(), null!);
+
+        service.Show(client, room.Id);
+        service.Save(client, Request());
+
+        Assert.Empty(calls);
         Assert.Empty(sent);
     }
 
@@ -37,7 +52,7 @@ public sealed class RoomSettingsServiceTests
         var room = Room();
         var (client, sent) = HabbiconTestSupport.Client(new Habbo { Id = 7, Username = "owner", Access = EditorTestSupport.Access([]) });
         var store = new Store { Fail = fail, Before = () => { Assert.Equal("Original", room.Name); Assert.Equal(0, room.WhoCanKick); Assert.Empty(sent); } };
-        var service = new RoomSettingsService(Rooms(room), Proxy<IWordFilterManager>((_, a) => a[0]),
+        var service = new RoomSettingsService(Rooms(room), Data(room), Proxy<IWordFilterManager>((_, a) => a[0]),
             Proxy<INavigatorManager>((method, a) => { Assert.Equal("TryGetSearchResultList", method); a[1] = null; return false; }),
             Proxy<IAchievementManager>((method, _) => method == "ProgressAchievement" ? true : throw new NotSupportedException(method)),
             store, Proxy<ISettingsManager>((_, _) => null));
@@ -95,7 +110,7 @@ public sealed class RoomSettingsServiceTests
         var access = Plus.HabboHotel.Permissions.UserAccess.Create([], canOverride
             ? [new(Plus.HabboHotel.Permissions.PermissionKeys.RoomOwnerAny, false)] : []);
         var (client, sent) = HabbiconTestSupport.Client(new Habbo { Id = actorId, Username = username, Access = access });
-        new RoomSettingsService(Rooms(room), null!, null!, null!, null!, null!).Show(client, room.Id);
+        new RoomSettingsService(Rooms(room), Data(room), null!, null!, null!, null!, null!).Show(client, room.Id);
         Assert.Equal(allowed ? 1 : 0, sent.Count);
     }
 
@@ -180,7 +195,7 @@ public sealed class RoomSettingsServiceTests
         var access = EditorTestSupport.Access(club ? [PermissionKeys.ClubAccess] : []);
         var (client, sent) = HabbiconTestSupport.Client(new Habbo { Id = 7, Username = "owner", Access = access });
         var store = new Store();
-        var service = new RoomSettingsService(Rooms(room), Proxy<IWordFilterManager>((_, a) => a[0]),
+        var service = new RoomSettingsService(Rooms(room), Data(room), Proxy<IWordFilterManager>((_, a) => a[0]),
             Proxy<INavigatorManager>((_, a) => { a[1] = null; return false; }),
             Proxy<IAchievementManager>((_, _) => true), store, Proxy<ISettingsManager>((_, _) => null));
 
@@ -204,6 +219,7 @@ public sealed class RoomSettingsServiceTests
         return room;
         void Set(string field, object value) => typeof(Room).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(room, value);
     }
+    private static IRoomDataLoader Data(Room room) => Proxy<IRoomDataLoader>((method, args) => { Assert.Equal("TryGetData", method); args[1] = room.Data; return true; });
     private static IRoomManager Rooms(Room room) => Proxy<IRoomManager>((method, args) => { Assert.Equal("TryLoadRoom", method); args[1] = room; return true; });
     private static T Proxy<T>(Func<string, object?[], object?> call) where T : class
     {
