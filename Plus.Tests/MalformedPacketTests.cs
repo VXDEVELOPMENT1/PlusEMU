@@ -80,6 +80,21 @@ public sealed class MalformedPacketTests
         Assert.Single(connection.PacketLog.Entries);
     }
 
+    [Fact]
+    public async Task PacketsBeforeLoginFromOneAddressLogOneLineAMinute()
+    {
+        var clock = new FakeTimeProvider();
+        var connection = new Connection(new NeedsLogin.ClientHelloEvent(), null, clock, packetLogLevel: LogLevel.Debug);
+
+        await connection.ReceiveEmptyPacket();
+        await connection.ReceiveEmptyPacket();
+        clock.Advance(TimeSpan.FromMinutes(1));
+        await connection.ReceiveEmptyPacket();
+
+        Assert.Equal(2, connection.PacketLog.Entries.Count);
+        Assert.All(connection.PacketLog.Entries, entry => Assert.Contains("didn't handshake", entry.Message));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -106,12 +121,21 @@ public sealed class MalformedPacketTests
         }
     }
 
+    private static class NeedsLogin
+    {
+        public sealed class ClientHelloEvent : IPacketEvent
+        {
+            public Task Parse(GameClient session, IIncomingPacket packet) => Task.CompletedTask;
+        }
+    }
+
     private sealed class Connection
     {
         private readonly RoutingServer _server;
 
-        public Connection(IPacketEvent handler, Habbo? habbo, TimeProvider? clock = null, IPAddress? address = null)
+        public Connection(IPacketEvent handler, Habbo? habbo, TimeProvider? clock = null, IPAddress? address = null, LogLevel packetLogLevel = LogLevel.Information)
         {
+            PacketLog = new(packetLogLevel);
             _server = new RoutingServer(new PacketManager(new[] { handler }, PacketLog, clock));
             Client = new FlashGameClient(_server, new FlashPacketFactory(), ClientLog)
             {
@@ -129,8 +153,8 @@ public sealed class MalformedPacketTests
         }
 
         public FlashGameClient Client { get; }
-        public RecordingLogger<PacketManager> PacketLog { get; } = new();
-        public RecordingLogger<GameClient> ClientLog { get; } = new();
+        public RecordingLogger<PacketManager> PacketLog { get; }
+        public RecordingLogger<GameClient> ClientLog { get; } = new(LogLevel.Information);
 
         public async Task ReceiveEmptyPacket()
         {
@@ -163,7 +187,7 @@ public sealed class MalformedPacketTests
         public bool HasOutgoingPacketInjectors(uint messageId) => false;
     }
 
-    private sealed class RecordingLogger<T> : ILogger<T>
+    private sealed class RecordingLogger<T>(LogLevel minimum) : ILogger<T>
     {
         private readonly TaskCompletionSource _firstEntry = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly List<(LogLevel Level, string Message, Exception? Exception)> _entries = new();
@@ -181,7 +205,7 @@ public sealed class MalformedPacketTests
         }
 
         public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
-        public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Information;
+        public bool IsEnabled(LogLevel logLevel) => logLevel >= minimum;
 
         public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
         {

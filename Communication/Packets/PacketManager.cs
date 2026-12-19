@@ -16,6 +16,7 @@ public sealed class PacketManager : IPacketManager, IDisposable
     private readonly ILogger<PacketManager> _logger;
     private readonly TimeProvider _clock;
     private readonly AddressLogThrottle _malformedWarnings;
+    private readonly AddressLogThrottle _loginWarnings;
 
     private readonly Dictionary<uint, IPacketEvent> _incomingPackets = new();
     private readonly HashSet<Type> _handshakePackets = new();
@@ -30,6 +31,7 @@ public sealed class PacketManager : IPacketManager, IDisposable
         _logger = logger;
         _clock = clock ?? TimeProvider.System;
         _malformedWarnings = new(_clock);
+        _loginWarnings = new(_clock);
 
         foreach (var packet in incomingPackets) {
             var field = typeof(ClientPacketHeader).GetField(packet.GetType().Name, BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy);
@@ -75,7 +77,9 @@ public sealed class PacketManager : IPacketManager, IDisposable
         }
 
         if (!_handshakePackets.Contains(pak.GetType()) && session.GetHabbo() == null) {
-            _logger.LogDebug("Session {Session} tried execute packet {MessageId} but didn't handshake yet.", session.Id, messageId);
+            if (_loginWarnings.ShouldLog(session.RemoteAddress?.Address ?? IPAddress.None)) {
+                _logger.LogDebug("Session {Session} tried execute packet {MessageId} but didn't handshake yet.", session.Id, messageId);
+            }
 
             return;
         }
