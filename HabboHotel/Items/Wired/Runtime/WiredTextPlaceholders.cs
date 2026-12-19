@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Text;
 using Plus.HabboHotel.Items.Wired.Configuration;
 
 namespace Plus.HabboHotel.Items.Wired.Runtime;
@@ -13,6 +14,9 @@ public sealed record WiredTextPlaceholders(ImmutableArray<string> PlaceholderNam
 
     /// <summary>The placeholder a "user says keyword" trigger brings to its stack, filled with what was said.</summary>
     public const string TriggerTextName = "trigger_text";
+
+    /// <summary>A filled text is at most as long as the longest message a Wired box sends.</summary>
+    public const int MaxLength = Plus.HabboHotel.Items.Wired.Links.WiredLinkDataframeCodec.MaxLinkMessageBytes;
 
     private static readonly string TriggerTextToken = "$(" + TriggerTextName + ")";
 
@@ -76,7 +80,7 @@ public sealed record WiredTextPlaceholders(ImmutableArray<string> PlaceholderNam
     {
         if (context.Event.Kind == WiredEventKind.Speech && context.Trigger is { } trigger && IsSaysKeyword(trigger)
             || context.Event.Kind == WiredEventKind.LinkMessage && context.Trigger is IWiredConfiguredItem { Descriptor.CanonicalName: "wf_trg_receive_message" }) {
-            text = text.Replace(TriggerTextToken, context.Event.Message, StringComparison.Ordinal);
+            text = Fill(text, TriggerTextToken, context.Event.Message);
         }
 
         if (!text.Contains("$(", StringComparison.Ordinal)) {
@@ -87,15 +91,55 @@ public sealed record WiredTextPlaceholders(ImmutableArray<string> PlaceholderNam
             && context.Trigger is IWiredConfiguredItem { Descriptor.CanonicalName: "wf_trg_receive_dataframe" } receiver) {
             foreach (var (key, placeholder) in DataframePlaceholders(context.ConfigurationOf(receiver))) {
                 var shown = link.Rows.FirstOrDefault(row => row.Key == key) is { } value ? value.Text : "null";
-                text = text.Replace("$(" + placeholder + ")", shown, StringComparison.OrdinalIgnoreCase);
+                text = Fill(text, "$(" + placeholder + ")", shown, StringComparison.OrdinalIgnoreCase);
             }
         }
 
         foreach (var (name, value) in context.Room.GetWired()?.GlobalPlaceholders() ?? new Dictionary<string, string>()) {
-            text = text.Replace("$(" + name + ")", value, StringComparison.OrdinalIgnoreCase);
+            text = Fill(text, "$(" + name + ")", value, StringComparison.OrdinalIgnoreCase);
         }
 
         return text;
+    }
+
+    /// <summary>Replaces each token with the value, but stops at MaxLength, so many tokens or a long value cannot build a huge text.</summary>
+    public static string Fill(string text, string token, string value, StringComparison comparison = StringComparison.Ordinal)
+    {
+        var at = text.IndexOf(token, comparison);
+
+        if (at < 0) {
+            return text;
+        }
+
+        var filled = new StringBuilder();
+        var from = 0;
+
+        for (; at >= 0 && filled.Length < MaxLength; at = text.IndexOf(token, from, comparison)) {
+            filled.Append(text, from, at - from).Append(value);
+            from = at + token.Length;
+        }
+
+        filled.Append(text, from, text.Length - from);
+
+        return filled.Length > MaxLength ? filled.ToString(0, MaxLength) : filled.ToString();
+    }
+
+    /// <summary>Joins the values like string.Join, but stops once the text reaches MaxLength.</summary>
+    public static string Join(string separator, IEnumerable<string> values)
+    {
+        var joined = new StringBuilder();
+        var first = true;
+
+        foreach (var value in values) {
+            if (joined.Length >= MaxLength) {
+                break;
+            }
+
+            joined.Append(first ? "" : separator).Append(value);
+            first = false;
+        }
+
+        return joined.ToString();
     }
 
     // Kind 0 rows of a Receive Link Dataframe trigger: the normalized key and the placeholder it fills.
