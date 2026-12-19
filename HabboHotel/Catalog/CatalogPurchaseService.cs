@@ -189,12 +189,16 @@ public sealed class CatalogPurchaseService : ICatalogPurchaseService
         }
 
         var amountPurchase = product.Amount > 1 ? product.Amount : amount;
-        var totalCreditsCost = amount > 1 ? offer.CostCredits * amount - (int)Math.Floor((double)amount / 6) * offer.CostCredits : offer.CostCredits;
-        var totalPointsCost = amount > 1 ? offer.CostPoints * amount - (int)Math.Floor((double)amount / 6) * offer.CostPoints : offer.CostPoints;
+        var paidAmount = amount - amount / 6;
+        var totalCredits = (long)offer.CostCredits * paidAmount;
+        var totalPoints = (long)offer.CostPoints * paidAmount;
 
-        if (session.GetHabbo().Credits < totalCreditsCost || session.GetHabbo().Currencies[offer.PointsType] < totalPointsCost) {
+        if (session.GetHabbo().Credits < totalCredits || session.GetHabbo().Currencies[offer.PointsType] < totalPoints) {
             return;
         }
+
+        var totalCreditsCost = (int)totalCredits;
+        var totalPointsCost = (int)totalPoints;
 
         var limitedEditionSells = 0u;
         var limitedEditionStack = 0u;

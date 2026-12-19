@@ -89,6 +89,18 @@ public sealed class CatalogPurchaseServiceTests
         Assert.Contains(context.Sent, packet => packet.Header == ServerPacketHeader.FurniListUpdateComposer);
     }
 
+    [Fact]
+    public async Task ABulkPurchaseWhoseTotalDoesNotFitIsRefused()
+    {
+        var context = Context(credits: 51_130_564);
+
+        await context.Service.Purchase(context.Client, new(1, 2, "", 100));
+
+        Assert.Equal(0, context.Rewards.Charges);
+        Assert.Equal(0, context.Factory.Creates);
+        Assert.Equal(100, context.Habbo.Credits);
+    }
+
     [Theory]
     [InlineData(InteractionType.Teleport)]
     [InlineData(InteractionType.WiredRoomLinker)]
@@ -669,7 +681,8 @@ public sealed class CatalogPurchaseServiceTests
         string itemName = "chair", CatalogProduct? product = null, Plus.HabboHotel.Catalog.BuildersClub.IBuildersClubService? buildersClub = null,
         IReadOnlyList<CatalogProduct>? products = null, RecordingMembership? memberships = null, IPlannedShutdown? plannedShutdown = null,
         IBadgeManager? badges = null, IAvatarEffectStore? effects = null, IHabbiconService? habbicons = null,
-        IHabbiconAchievementService? habbiconAchievements = null, IAchievementManager? achievements = null, IGamePlugins? plugins = null, int clubCredits = 0)
+        IHabbiconAchievementService? habbiconAchievements = null, IAchievementManager? achievements = null, IGamePlugins? plugins = null, int clubCredits = 0,
+        int credits = 10)
     {
         var definition = new ItemDefinition
         {
@@ -682,7 +695,7 @@ public sealed class CatalogPurchaseServiceTests
         var offer = new CatalogOffer
         {
             Id = 2,
-            CostCredits = 10,
+            CostCredits = credits,
             CostPoints = points,
             PointsType = pointsType,
             LocalizationKey = "chair",
