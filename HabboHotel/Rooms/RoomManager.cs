@@ -22,7 +22,7 @@ public class RoomManager : IRoomManager, IStartable
     private readonly IRoomFactory _roomFactory;
     private readonly IRoomDataLoader _roomData;
 
-    private readonly Dictionary<string, RoomModel> _roomModels;
+    private readonly ConcurrentDictionary<string, RoomModel> _roomModels;
 
     private readonly ConcurrentDictionary<uint, Room> _rooms;
 
@@ -141,7 +141,7 @@ public class RoomManager : IRoomManager, IStartable
         _roomModels.Clear();
 
         foreach (var row in models) {
-            _roomModels.Add(row.Id, CreateModel(row, false));
+            _roomModels[row.Id] = CreateModel(row, false);
         }
     }
 
@@ -150,16 +150,23 @@ public class RoomManager : IRoomManager, IStartable
 
     public bool LoadModel(string id)
     {
-        using var connection = _database.Connection();
-        var row = connection.QuerySingleOrDefault<ModelRow>(SelectModel + "WHERE custom = TRUE AND id = @id LIMIT 1", new { id });
+        var model = ReadCustomModel(id);
 
-        if (row == null) {
+        if (model == null) {
             return false;
         }
 
-        _roomModels.TryAdd(row.Id, CreateModel(row, true));
+        _roomModels.TryAdd(model.Id, model);
 
         return true;
+    }
+
+    private RoomModel? ReadCustomModel(string id)
+    {
+        using var connection = _database.Connection();
+        var row = connection.QuerySingleOrDefault<ModelRow>(SelectModel + "WHERE custom = TRUE AND id = @id LIMIT 1", new { id });
+
+        return row == null ? null : CreateModel(row, true);
     }
 
     private static RoomModel CreateModel(ModelRow row, bool custom) => new(row.Id, row.DoorX, row.DoorY, row.DoorZ,
@@ -185,21 +192,20 @@ public class RoomManager : IRoomManager, IStartable
 
     public void ReloadModel(string id)
     {
-        if (!_roomModels.ContainsKey(id)) {
-            LoadModel(id);
+        var model = ReadCustomModel(id);
+
+        if (model == null) {
+            _roomModels.TryRemove(id, out _);
 
             return;
         }
 
-        _roomModels.Remove(id);
-        LoadModel(id);
+        _roomModels[id] = model;
     }
 
     public bool TryGetModel(string id, [NotNullWhen(true)] out RoomModel? model)
     {
-        if (_roomModels.ContainsKey(id)) {
-            model = _roomModels[id];
-
+        if (_roomModels.TryGetValue(id, out model)) {
             return true;
         }
 
