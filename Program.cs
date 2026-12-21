@@ -13,6 +13,7 @@ using Plus.Communication.Http;
 using Plus.Communication.Http.Air;
 using Plus.Communication.Nitro;
 using Plus.Communication.RCON;
+using Plus.Communication.Revisions;
 using Plus.Database;
 using Plus.Database.Migrator;
 using Plus.HabboHotel.Camera;
@@ -37,6 +38,12 @@ public static class Program
 
         if (args is [PluginHostProgram.Switch, .. var hostArguments]) {
             Environment.Exit(PluginHostProgram.Run(hostArguments));
+
+            return;
+        }
+
+        if (args is ["--air-build"]) {
+            WriteAirBuild(Console.Out);
 
             return;
         }
@@ -212,6 +219,9 @@ public static class Program
 
         return true;
     }
+
+    // Writes the one AIR build whose clients can connect, so a release can ship the matching client.
+    public static void WriteAirBuild(TextWriter output) => output.WriteLine(new RevisionsCache().InternalRevision.Name);
 
     // Writes a new 2048-bit handshake key (exponent 65537, what the AIR client uses) and prints its public modulus.
     private static int GenerateRsaKey(string[] args)

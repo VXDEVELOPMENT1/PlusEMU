@@ -61,6 +61,15 @@ jobs:
             (cd CameraRenderer && cp README.md package.json package-lock.json $(ls *.mjs | grep -v '\.test\.mjs$') "../out/$rid/CameraRenderer/")
           done
 
+      # A release without its AIR client would lock out every player who uses that client.
+      - name: Check the AIR client of this build is published
+        run: |
+          build=$("out/linux-x64/Plus Emulator" --air-build)
+          bash .github/scripts/check-air-client.sh "$build"
+          for rid in linux-x64 linux-arm64 win-x64; do
+            printf '%s\n' "$build" > "out/$rid/air-build.txt"
+          done
+
       - name: Package
         run: |
           mkdir dist

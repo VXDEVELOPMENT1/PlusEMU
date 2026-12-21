@@ -12,6 +12,17 @@ namespace Plus.Tests;
 public class CurrentRevisionTests
 {
     [Fact]
+    public void AirBuildCommandWritesOnlyTheRevisionThatClientsMustSend()
+    {
+        var output = new StringWriter();
+
+        Program.WriteAirBuild(output);
+
+        Assert.Equal(new RevisionsCache().InternalRevision.Name + output.NewLine, output.ToString());
+        Assert.Matches(@"^[A-Z]+[0-9]+-[0-9]{12}-[0-9]+\r?\n$", output.ToString());
+    }
+
+    [Fact]
     public async Task EmptyRevisionDirectoryStartsWithOnlyTheCompiledCurrentContract()
     {
         await InDirectory(async (cache, directory) =>
