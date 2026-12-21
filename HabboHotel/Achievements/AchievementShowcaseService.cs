@@ -27,7 +27,6 @@ public sealed class AchievementShowcaseService(IAchievementManager achievements,
             session.Send(new GameAccountStatusComposer(gameId));
         }
 
-        session.Send(new PlayableGamesComposer(gameId));
         session.Send(new GameAchievementListComposer(gameId, snapshots.Capture(session.GetHabbo(), achievements.GetGameAchievements(gameId))));
     }
 }

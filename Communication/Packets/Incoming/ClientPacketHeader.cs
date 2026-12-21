@@ -185,7 +185,6 @@ public static class ClientPacketHeader
     public const uint RemoveFriendEvent = 164;
     public const uint RefreshCampaignEvent = 3634;
     public const uint AcceptFriendEvent = 875;
-    public const uint YouTubeVideoInformationEvent = 65401; // The client has no composer for this id; 2488 is TryPhoneNumber
     public const uint FollowFriendEvent = 2215;
     public const uint SaveBotActionEvent = 1601;
     public const uint LetUserInEvent = 3546;
@@ -196,7 +195,6 @@ public static class ClientPacketHeader
     public const uint DeleteRoomEvent = 1333;
     public const uint SetSoundSettingsEvent = 3456;
     public const uint GetSoundSettingsEvent = 3601;
-    public const uint InitializeGameCenterEvent = 65468;
     public const uint RedeemOfferCreditsEvent = 2467;
     public const uint FriendListUpdateEvent = 348;
     public const uint FriendFurniConfirmLockEvent = 3328;
@@ -220,7 +218,6 @@ public static class ClientPacketHeader
     public const uint KickUserEvent = 716;
     public const uint GetRoomSettingsEvent = 3603;
     public const uint GetThreadsListDataEvent = 2103;
-    public const uint GetForumUserProfileEvent = 2513;
     public const uint OpenWiredEvent = 2133;
     public const uint WiredMonitorRequestEvent = 10021;
     public const uint WiredRoomLogsPageEvent = 2918;
@@ -287,7 +284,6 @@ public static class ClientPacketHeader
     public const uint RedeemVoucherEvent = 1227;
     public const uint ThrowDiceEvent = 181;
     public const uint CraftSecretEvent = 158;
-    public const uint GetGameListEvent = 65391;
     public const uint SetRelationshipEvent = 1136;
     public const uint RequestFriendEvent = 598;
     public const uint MemoryPerformanceEvent = 2453;
@@ -357,7 +353,6 @@ public static class ClientPacketHeader
     public const uint MuteUserEvent = 3044;
     public const uint ApplyHorseEffectEvent = 936;
     public const uint ClientHelloEvent = 4000; //4000
-    public const uint OnBullyClickEvent = 65455;
     public const uint HabboSearchEvent = 3024;
     public const uint PickTicketEvent = 2806;
     public const uint GetGiftWrappingConfigurationEvent = 934;

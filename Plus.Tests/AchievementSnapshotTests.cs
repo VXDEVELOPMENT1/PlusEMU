@@ -190,9 +190,9 @@ public class AchievementSnapshotTests
 
         await new GetGameAchievementsEvent(new AchievementShowcaseService(manager, Service)).Parse(client, Packet(9));
 
-        Assert.Equal(new[] { ServerPacketHeader.GameAccountStatusComposer, ServerPacketHeader.PlayableGamesComposer, ServerPacketHeader.GameAchievementListComposer },
+        Assert.Equal(new[] { ServerPacketHeader.GameAccountStatusComposer, ServerPacketHeader.GameAchievementListComposer },
             sent.Select(message => message.Header));
-        var list = sent[2].Payload;
+        var list = sent[1].Payload;
         Assert.Equal(9, BinaryPrimitives.ReadInt32BigEndian(list));
         Assert.Equal(1, BinaryPrimitives.ReadInt32BigEndian(list.AsSpan(4)));
     }
@@ -207,7 +207,7 @@ public class AchievementSnapshotTests
 
         await new GetGameAchievementsEvent(new AchievementShowcaseService(manager, Service)).Parse(client, Packet(0));
 
-        Assert.Equal(new[] { ServerPacketHeader.PlayableGamesComposer, ServerPacketHeader.GameAchievementListComposer }, sent.Select(message => message.Header));
+        Assert.Equal(new[] { ServerPacketHeader.GameAchievementListComposer }, sent.Select(message => message.Header));
     }
 
     // Levels are (level, requirement); reward pixels follow the level number, as the fixtures always did.

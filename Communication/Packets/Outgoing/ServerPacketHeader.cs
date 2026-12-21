@@ -223,7 +223,6 @@ public static class ServerPacketHeader
     public const uint NewGroupInfoComposer = 3253;
     public const uint GroupInfoComposer = 2814;
     public const uint GroupCreationWindowComposer = 22;
-    public const uint SetGroupIdComposer = 621;
     public const uint GroupMembersComposer = 3646;
     public const uint UpdateFavouriteGroupComposer = 1803;
     public const uint GroupMemberUpdatedComposer = 1444;
@@ -254,7 +253,6 @@ public static class ServerPacketHeader
     public const uint SoundSettingsComposer = 1089;
 
     public const uint AvatarAspectUpdateComposer = 708;
-    public const uint HelperToolComposer = 134;
     public const uint RoomErrorNotifComposer = 3525;
     public const uint FollowFriendFailedComposer = 3400;
 
@@ -265,8 +263,6 @@ public static class ServerPacketHeader
     public const uint MessengerErrorComposer = 1100;
     public const uint MarketplaceCanMakeOfferResultComposer = 3894;
     public const uint GameAccountStatusComposer = 3963;
-    public const uint GuestRoomSearchResultComposer = 3304;
-    public const uint NewUserExperienceGiftOfferComposer = 2878;
     public const uint UpdateUsernameComposer = 2031;
     public const uint VoucherRedeemOkComposer = 3130;
     public const uint FigureSetIdsComposer = 3660;
@@ -306,8 +302,6 @@ public static class ServerPacketHeader
     public const uint RecyclerFinishedComposer = 1085;
     public const uint GetRoomBannedUsersComposer = 220;
     public const uint RoomRatingComposer = 2939;
-    public const uint PlayableGamesComposer = 65482;
-    public const uint TalentTrackLevelComposer = 3422;
     public const uint JoinQueueComposer = 65499;
     public const uint MarketPlaceOwnOffersComposer = 2221;
     public const uint PetBreedingComposer = 1364;
@@ -349,14 +343,9 @@ public static class ServerPacketHeader
     public const uint GetYouTubeVideoComposer = 741;
     public const uint CheckPetNameComposer = 511;
     public const uint RespectPetNotificationComposer = 2607;
-    public const uint EnforceCategoryUpdateComposer = 374;
-    public const uint CommunityGoalHallOfFameComposer = 2652;
     public const uint RoomOccupiedTilesComposer = 2634;
-    public const uint SendGameInvitationComposer = 65415;
     public const uint GiftWrappingErrorComposer = 634;
     public const uint PromoArticlesComposer = 1916;
-    public const uint Game1WeeklyLeaderboardComposer = 65423;
-    public const uint RentableSpacesErrorComposer = 1008;
     public const uint AddExperiencePointsComposer = 1481;
     public const uint GetRoomFilterListComposer = 1397;
     public const uint GameAchievementListComposer = 49;
@@ -383,7 +372,6 @@ public static class ServerPacketHeader
     public const uint UpdateMagicTileComposer = 65486;
     public const uint MaintenanceStatusComposer = 3376;
     public const uint Game3WeeklyLeaderboardComposer = 1764;
-    public const uint GameListComposer = 65500;
     public const uint RoomMuteSettingsComposer = 631;
     public const uint RoomInviteComposer = 124;
     public const uint FriendFurniOtherLockConfirmedComposer = 2495;

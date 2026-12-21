@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
 using Plus.Communication.Flash;
 using Plus.Communication.Packets.Incoming.Game.Lobby;
@@ -17,9 +16,7 @@ public sealed class GameLobbyPresentationTests
     public async Task HandlersDecodeAndDelegate()
     {
         var service = new RecordingService();
-        await new GetGameListEvent(service).Parse(null!, HabbiconTestSupport.Incoming());
         await new JoinQueueEvent(service).Parse(null!, HabbiconTestSupport.Incoming(9));
-        Assert.True(service.ListRequested);
         Assert.Equal(9, service.GameId);
     }
 
@@ -58,17 +55,13 @@ public sealed class GameLobbyPresentationTests
     }
 
     [Fact]
-    public void CapturedGameListAndLoadPacketsPreserveExactFieldsAndRecompose()
+    public void CapturedLoadPacketPreservesExactFieldsAndRecomposes()
     {
         var source = new List<GameData> { Game() };
-        var list = new GameListComposer(source.Select(GameListEntry.Capture).ToImmutableArray());
         var load = new LoadGameComposer(GameLoadSnapshot.Capture(source[0]), "ticket");
         source.Clear();
 
         for (var index = 0; index < 2; index++) {
-            var listPacket = new HabbiconTestSupport.RecordingPacket();
-            list.Compose(listPacket);
-            Assert.Equal(new object[] { 1, 9, "game", "AA", "BB", "path/", "three" }, listPacket.Writes);
             var loadPacket = new HabbiconTestSupport.RecordingPacket();
             load.Compose(loadPacket);
             Assert.Equal(new object[]
@@ -78,21 +71,6 @@ public sealed class GameLobbyPresentationTests
                 "gameServerHost", "host", "gameServerPort", "3000", "socketPolicyPort", "host"
             }, loadPacket.Writes);
         }
-    }
-
-    [Fact]
-    public void ServiceShowsTheCurrentGameListIncludingEmptyLists()
-    {
-        var games = new Games();
-        var (client, sent) = HabbiconTestSupport.Client(new Habbo());
-        var service = new GameLobbyService(games);
-        service.ShowGames(client);
-        Assert.Equal(0, new FlashIncomingPacket { Buffer = Assert.Single(sent).Payload }.ReadInt());
-        games.GameData.Add(Game());
-        sent.Clear();
-        service.ShowGames(client);
-        Assert.Equal(ServerPacketHeader.GameListComposer, Assert.Single(sent).Header);
-        Assert.Equal(1, new FlashIncomingPacket { Buffer = sent[0].Payload }.ReadInt());
     }
 
     private static GameData Game() => new(9, "game", "AA", "BB", "path/", "three", "game.swf", "assets", "host", "3000", true);
@@ -112,9 +90,7 @@ public sealed class GameLobbyPresentationTests
 
     private sealed class RecordingService : IGameLobbyService
     {
-        public bool ListRequested { get; private set; }
         public int GameId { get; private set; }
-        public void ShowGames(GameClient session) => ListRequested = true;
         public void JoinQueue(GameClient session, int gameId) => GameId = gameId;
     }
 }
