@@ -39,6 +39,11 @@ public partial class WiredAvatarPacketHookTests
             .Parse(world.Room, world.Client, hand);
         Assert.Equal(17, service.HandTarget);
         Assert.False(hand.HasDataRemaining());
+        var petHand = Packet(50);
+        await new Plus.Communication.Packets.Incoming.Rooms.AI.Pets.PassCarryItemToPetEvent(service)
+            .Parse(world.Room, world.Client, petHand);
+        Assert.Equal(50, service.PetHandTarget);
+        Assert.False(petHand.HasDataRemaining());
         Assert.Empty(world.SentPackets);
     }
 
@@ -513,8 +518,10 @@ public partial class WiredAvatarPacketHookTests
         public List<bool> Typing { get; } = [];
         public (int X, int Y) MoveTarget;
         public int HandTarget;
+        public int PetHandTarget;
         public void Move(GameClient session, int x, int y) => MoveTarget = (x, y);
         public void GiveHandItem(Room room, GameClient session, int userId) => HandTarget = userId;
+        public void GiveHandItemToPet(Room room, GameClient session, int petId) => PetHandTarget = petId;
         public void PerformAction(Room room, GameClient session, int action) => Action = action;
         public void Dance(Room room, GameClient session, int danceId) => DanceId = danceId;
         public void SetPosture(GameClient session, int posture) => Posture = posture;

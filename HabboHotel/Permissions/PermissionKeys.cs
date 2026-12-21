@@ -15,6 +15,7 @@ public static class PermissionKeys
     public const string CameraUse = "camera.use";
     public const string CampaignCalendarForce = "campaign.calendar.force";
     public const string CatalogGiftStaff = "catalog.gift.staff";
+    public const string CatalogSelfDonation = "catalog.self_donation";
     public const string ChatFilterBypass = "chat.filter_bypass";
     public const string ChatReportUnlimited = "chat.report.unlimited";
     public const string ChatStyleStaff = "chat.style.staff";

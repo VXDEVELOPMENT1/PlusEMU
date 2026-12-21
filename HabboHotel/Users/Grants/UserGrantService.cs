@@ -33,7 +33,7 @@ public interface IUserGrantService
     Task<GrantOutcome> TakeBadgeFromSession(int userId, string? code);
 
     /// <summary>Gives furni of one definition to the inventory, online or offline. The rules of a bundle decide which furni may be given.</summary>
-    Task<GrantOutcome> GiveFurni(int userId, uint definitionId, int amount);
+    Task<GrantOutcome> GiveFurni(int userId, uint definitionId, int amount, string extraData = "");
 
     /// <summary>Sets the settings the logout save writes from memory (home room, friend bar state), online or offline.</summary>
     Task<GrantOutcome> UpdateSettings(int userId, string? payloadBase64);
@@ -115,7 +115,7 @@ public sealed class UserGrantService(IUserGrantStore store, IAccountSessionGate 
         return GrantOutcome.Success(new { userId, badge = definition.Code, granted, online = habbo != null });
     }
 
-    public async Task<GrantOutcome> GiveFurni(int userId, uint definitionId, int amount)
+    public async Task<GrantOutcome> GiveFurni(int userId, uint definitionId, int amount, string extraData = "")
     {
         if (userId <= 0 || amount is < 1 or > Bundle.MaxFurnitureAmount) {
             return GrantOutcome.Fail(GrantOutcome.InvalidPayload, $"userId must be positive and the amount 1..{Bundle.MaxFurnitureAmount}.");
@@ -136,7 +136,7 @@ public sealed class UserGrantService(IUserGrantStore store, IAccountSessionGate 
             return GrantOutcome.Fail(GrantOutcome.UserNotFound);
         }
 
-        var created = items.CreateMultipleItems(definition!, userId, "", amount);
+        var created = items.CreateMultipleItems(definition!, userId, extraData, amount);
 
         // The items are stored; an online user whose inventory is not loaded picks them up from storage later.
         // So a failure to show them does not undo the gift.

@@ -21,6 +21,9 @@ public class ItemDefinition
     public string DisplayName => FurniName.Length > 0 ? FurniName : PublicName;
     public ItemType Type { get; set; }
 
+    /// <summary>Every poster shares this wall furni; its extra data holds the poster id.</summary>
+    public bool IsPoster => Type == ItemType.Wall && ItemName == "poster";
+
     /// <summary>The furniture row's type letter: s, i, p, e, r or b. Purchase reads this; <see cref="Type"/> only distinguishes floor and wall.</summary>
     public string ProductType { get; set; } = "s";
     public FurniCategory Category { get; set; } = FurniCategory.Default;

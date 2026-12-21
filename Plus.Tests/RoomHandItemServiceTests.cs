@@ -74,4 +74,48 @@ public partial class PlacedFurniRoomTests
         Assert.Equal(0, target.CarryItemId);
         Assert.Empty(_client.Sent);
     }
+
+    [Fact]
+    public void PassingTheHandItemToAPetEmptiesTheGiversHand()
+    {
+        var actor = LegacyRider();
+        actor.CarryItemId = 7;
+        actor.CarryTimer = 20;
+        var pet = LegacyHorse(actor.X + 2, actor.Y + 2);
+        new RoomAvatarActionService(TimeProvider.System, null!, null!).GiveHandItemToPet(_room, _client, 50);
+        Assert.Equal((0, 0, 0), (actor.CarryItemId, actor.CarryTimer, pet.CarryItemId));
+        Assert.Equal(new[] { ServerPacketHeader.CarryObjectComposer }, _client.Sent);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PetHandItemDistanceGateKeepsTheModeratorOverride(bool moderator)
+    {
+        var actor = LegacyRider();
+        actor.CarryItemId = 7;
+        actor.CarryTimer = 20;
+        LegacyHorse(actor.X + 3, actor.Y);
+        _client.GetHabbo().Access = EditorTestSupport.Access(moderator ? [PermissionKeys.ModerationTool] : []);
+        new RoomAvatarActionService(TimeProvider.System, null!, null!).GiveHandItemToPet(_room, _client, 50);
+        Assert.Equal(moderator ? 0 : 7, actor.CarryItemId);
+        Assert.Equal(moderator ? 1 : 0, _client.Sent.Count);
+    }
+
+    [Fact]
+    public void UnknownPetEmptyHandAndStaleRoomNeverTakeTheHandItem()
+    {
+        var actor = LegacyRider();
+        actor.CarryItemId = 7;
+        LegacyHorse(actor.X + 1, actor.Y);
+        var service = new RoomAvatarActionService(TimeProvider.System, null!, null!);
+        service.GiveHandItemToPet(_room, _client, 50);
+        actor.CarryTimer = 20;
+        service.GiveHandItemToPet(_room, _client, 99);
+        service.GiveHandItemToPet(_room, _client, 9);
+        _client.GetHabbo().CurrentRoom = null!;
+        service.GiveHandItemToPet(_room, _client, 50);
+        Assert.Equal(7, actor.CarryItemId);
+        Assert.Empty(_client.Sent);
+    }
 }

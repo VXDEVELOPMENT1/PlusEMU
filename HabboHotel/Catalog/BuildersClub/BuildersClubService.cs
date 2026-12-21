@@ -354,7 +354,7 @@ public sealed class BuildersClubService(ICatalogManager catalog, IBuildersClubSt
     {
         { InteractionType: InteractionType.Recolorable } => RecolorableDataFormat.FormatCatalogueColor(RecolorablePalette.PurchaseColor(
             definition.ItemName, RecolorableDataFormat.TryParseCatalogueColor(clientParam, out var chosen) ? chosen : null)),
-        { Type: ItemType.Wall, ItemName: "poster" } => productParam,
+        { IsPoster: true } => productParam,
         { Type: ItemType.Wall, InteractionType: InteractionType.None, Modes: > 1 } => "0",
         _ => ""
     };

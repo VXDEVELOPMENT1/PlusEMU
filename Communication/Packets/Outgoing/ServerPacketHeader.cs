@@ -17,7 +17,7 @@ public static class ServerPacketHeader
     public const uint GenericErrorComposer = 1425;
     public const uint ErrorReportComposer = 2708;
     public const uint DisconnectReasonComposer = 4000;
-    public const uint SetUniqueIdComposer = 65511;
+    public const uint SetUniqueIdComposer = 2170;
     public const uint AvailabilityStatusComposer = 1696;
 
     // Avatar
@@ -371,11 +371,14 @@ public static class ServerPacketHeader
     public const uint LoadGameComposer = 65477;
     public const uint UpdateMagicTileComposer = 65486;
     public const uint MaintenanceStatusComposer = 3376;
+    public const uint InfoHotelClosingComposer = 1581;
+    public const uint InfoHotelClosedComposer = 1717;
+    public const uint LoginFailedHotelClosedComposer = 1906;
     public const uint Game3WeeklyLeaderboardComposer = 1764;
     public const uint RoomMuteSettingsComposer = 631;
     public const uint RoomInviteComposer = 124;
     public const uint FriendFurniOtherLockConfirmedComposer = 2495;
-    public const uint FriendFurniCancelLockComposer = 65420;
+    public const uint FriendFurniCancelLockComposer = 865;
     public const uint BroadcastMessageAlertComposer = 3464;
     public const uint ModeratorMessageComposer = 3203;
     public const uint MarketplaceCancelOfferResultComposer = 450;
@@ -518,6 +521,8 @@ public static class ServerPacketHeader
     public const uint WiredContractUpdateResultComposer = 3189;
     public const uint WiredClickFurniResponseComposer = 3571;
 
+    // Answers SelfDonateItem.
+    public const uint SelfDonationResultComposer = 274;
     // Wired monitor.
     public const uint WiredRoomStatsComposer = 2406;
     public const uint WiredErrorLogsComposer = 3687;
