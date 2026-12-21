@@ -23,7 +23,6 @@ using Plus.HabboHotel.Users.Process;
 using Plus.Utilities;
 
 using Dapper;
-using Plus.HabboHotel.Users.Navigator;
 using Plus.HabboHotel.Catalog.BuildersClub;
 
 namespace Plus.HabboHotel.Users;
@@ -72,7 +71,6 @@ public class Habbo
 
     public HabboMessenger? Messenger { get; set; }
 
-    public NavigatorPreferences? NavigatorPreferences { get; set; }
     public UserAccess Access { get; set; } = UserAccess.Empty;
 
     // Should be deleted / refactored to a standalone service; only InitProcess and OnDisconnect use it.

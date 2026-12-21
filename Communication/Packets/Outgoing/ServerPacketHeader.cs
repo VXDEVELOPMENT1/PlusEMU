@@ -160,6 +160,8 @@ public static class ServerPacketHeader
     public const uint NavigatorFlatCatsComposer = 380;
     public const uint NavigatorMetaDataParserComposer = 2794;
     public const uint NavigatorCollapsedCategoriesComposer = 3017;
+    public const uint NavigatorSavedSearchesComposer = 1230;
+    public const uint CategoriesWithVisitorCountComposer = 3286;
 
     // Messenger
     public const uint BuddyListComposer = 2882;

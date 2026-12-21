@@ -49,7 +49,7 @@ public sealed class NavigatorSearchSnapshotTests
         }
 
         var roomManager = CatalogSnapshotTestSupport.Proxy<IRoomManager>((method, _) => throw new InvalidOperationException(method));
-        var service = new NavigatorSearchService(navigator, store, roomManager, groups, loader);
+        var service = new NavigatorSearchService(navigator, store, roomManager, groups, loader, new MemoryNavigatorPreferenceStore());
 
         var snapshot = service.Search(client, "cat", query);
 
@@ -83,7 +83,7 @@ public sealed class NavigatorSearchSnapshotTests
         var roomManager = CatalogSnapshotTestSupport.Proxy<IRoomManager>((method, _) => throw new InvalidOperationException(method));
         var (client, _) = HabbiconTestSupport.Client(new() { Id = 42 });
 
-        var snapshot = new NavigatorSearchService(navigator, unused, roomManager, groups, new Rooms()).Search(client, "official_view", "");
+        var snapshot = new NavigatorSearchService(navigator, unused, roomManager, groups, new Rooms(), new MemoryNavigatorPreferenceStore()).Search(client, "official_view", "");
 
         var block = Assert.Single(snapshot.Results);
         Assert.Equal("official-root", block.CategoryIdentifier);

@@ -1,6 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
 using Plus.HabboHotel.GameClients;
-using Plus.HabboHotel.Users.Navigator.SavedSearches;
 
 namespace Plus.HabboHotel.Navigator;
 
@@ -18,6 +17,5 @@ public interface INavigatorManager
     bool TryGetFeaturedRoom(uint roomId, [NotNullWhen(true)] out FeaturedRoom? publicRoom);
     IReadOnlyCollection<FeaturedRoom> FeaturedRooms { get; }
     PublicRoomChange SetPublic(uint roomId, bool isPublic);
-    Task<Dictionary<int, SavedSearch>> LoadUserNavigatorPreferences(int habboId);
     Task SaveHomeRoom(GameClient session, uint roomId);
 }

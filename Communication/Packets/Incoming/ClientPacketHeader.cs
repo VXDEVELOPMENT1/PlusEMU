@@ -60,6 +60,13 @@ public static class ClientPacketHeader
     public const uint PollAnswerEvent = 1229;
 
     // Navigator
+    public const uint NavigatorAddSavedSearchEvent = 399;
+    public const uint NavigatorDeleteSavedSearchEvent = 1145;
+    public const uint SetNewNavigatorWindowPreferencesEvent = 2581;
+    public const uint NavigatorSetSearchCodeViewModeEvent = 2238;
+    public const uint NavigatorAddCollapsedCategoryEvent = 1694;
+    public const uint NavigatorRemoveCollapsedCategoryEvent = 462;
+    public const uint GetCategoriesWithUserCountEvent = 2675;
 
     // Messenger
     public const uint GetFriendRequestsEvent = 379;

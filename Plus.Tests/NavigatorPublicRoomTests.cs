@@ -237,7 +237,6 @@ public sealed class NavigatorPublicRoomTests
         public bool TryGetTopLevelItem(int id, [NotNullWhen(true)] out TopLevelItem? topLevelItem) => throw new InvalidOperationException();
         public bool TryGetSearchResultList(int id, [NotNullWhen(true)] out SearchResultList? searchResultList) => throw new InvalidOperationException();
         public IReadOnlyCollection<FeaturedRoom> FeaturedRooms => throw new InvalidOperationException();
-        public Task<Dictionary<int, Plus.HabboHotel.Users.Navigator.SavedSearches.SavedSearch>> LoadUserNavigatorPreferences(int habboId) => throw new InvalidOperationException();
         public Task SaveHomeRoom(GameClient session, uint roomId) => throw new InvalidOperationException();
     }
 
