@@ -292,6 +292,9 @@ public static class ServerPacketHeader
     public const uint BonusRareInfoComposer = 2480;
     public const uint RoomEventComposer = 2171;
     public const uint MarketplaceItemStatsComposer = 3314;
+    public const uint IncomeRewardStatusComposer = 3667;
+    public const uint IncomeRewardClaimResponseComposer = 33;
+    public const uint IncomeRewardNotificationComposer = 2534;
     public const uint HabboSearchResultComposer = 3059;
     public const uint PetHorseFigureInformationComposer = 184;
     public const uint PetInventoryComposer = 765;

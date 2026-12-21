@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using MySqlConnector;
 using Plus.Core.Settings;
 using Plus.HabboHotel.Catalog;
+using Plus.HabboHotel.Earnings;
 using Plus.HabboHotel.GameClients;
 using Plus.HabboHotel.Items;
 using Plus.HabboHotel.Permissions;
@@ -431,10 +432,34 @@ public class ClubMembershipDatabaseTests : IDisposable
         Assert.Equal(99, _rewards.Kickback(_habbo).Spent);
         _clock.Now = new(2026, 11, 1, 0, 0, 0, TimeSpan.Zero);
         await Task.WhenAll(Task.Run(_rewards.RunPaydays), Task.Run(_rewards.RunPaydays));
-        Assert.Equal(815, _habbo.Credits); // 801 + 5 (28-day streak) + floor(99 * .1)
-        Assert.Equal(815, Scalar("SELECT credits FROM users WHERE id = 957001"));
+        // The payday goes to the vault, so the wallet keeps 801.
+        Assert.Equal(801, _habbo.Credits);
+        Assert.Equal(801, Scalar("SELECT credits FROM users WHERE id = 957001"));
+        // 5 (28-day streak) + floor(99 * .1)
+        Assert.Equal(new IncomeReward(IncomeRewardCategory.HabboClub, IncomeRewardType.Credits, 14), Assert.Single(Vault()));
         Assert.Equal(1, Scalar("SELECT COUNT(*) FROM club_paydays WHERE user_id = 957001"));
         Assert.Equal(14, _rewards.Kickback(_habbo).Rewarded);
+        var notice = Assert.Single(_sent, packet => packet.Header == Plus.Communication.Packets.Outgoing.ServerPacketHeader.IncomeRewardNotificationComposer);
+        Assert.Equal(new byte[] { 4 }, notice.Body);
+        Assert.DoesNotContain(_sent, packet => packet.Header == Plus.Communication.Packets.Outgoing.ServerPacketHeader.CreditBalanceComposer);
+    }
+    [ClubDatabaseFact]
+    public void AnOfflinePaydayWaitsInTheVault()
+    {
+        _memberships.Purchase(_habbo, Month);
+        Assert.True(_rewards.Charge(_habbo, 99));
+        _clock.Now = new(2026, 11, 1, 0, 0, 0, TimeSpan.Zero);
+        _clients.Registered = false;
+        _rewards.RunPaydays();
+        Assert.Equal(801, Scalar("SELECT credits FROM users WHERE id = 957001"));
+        Assert.Equal(new IncomeReward(IncomeRewardCategory.HabboClub, IncomeRewardType.Credits, 14), Assert.Single(Vault()));
+    }
+    private IReadOnlyList<IncomeReward> Vault()
+    {
+        using var connection = _database.Connection();
+
+        return connection.Query<(byte Category, byte Type, int Amount)>("SELECT category, reward_type, amount FROM user_income_rewards WHERE user_id = 957001")
+            .Select(row => new IncomeReward((IncomeRewardCategory)row.Category, (IncomeRewardType)row.Type, row.Amount)).ToArray();
     }
     [ClubDatabaseFact]
     public void ExpiredAtPaydayRecordsMissedCreditsAndOfflinePayoutsPersist()
@@ -448,6 +473,7 @@ public class ClubMembershipDatabaseTests : IDisposable
         _rewards.RunPaydays();
         Assert.Equal(801, Scalar("SELECT credits FROM users WHERE id = 957001"));
         Assert.Equal(9, _rewards.Kickback(_habbo).Missed);
+        Assert.Empty(Vault());
     }
     private sealed class AccountLockWait
     {
@@ -538,7 +564,7 @@ public class ClubMembershipDatabaseTests : IDisposable
         return connection.ExecuteScalar<DateTime?>(sql);
     }
     private void Clean() => Sql("DROP TRIGGER IF EXISTS club_test_gift_failure; DELETE FROM user_club_memberships WHERE user_id IN (957001, 957003); DELETE FROM club_membership_intervals WHERE user_id IN (957001, 957003); " +
-        "DELETE FROM club_credit_spending WHERE user_id IN (957001, 957002); DELETE FROM club_paydays WHERE user_id = 957001; DELETE FROM club_gift_claims WHERE user_id = 957001; " +
+        "DELETE FROM club_credit_spending WHERE user_id IN (957001, 957002); DELETE FROM club_paydays WHERE user_id = 957001; DELETE FROM user_income_rewards WHERE user_id = 957001; DELETE FROM club_gift_claims WHERE user_id = 957001; " +
         "DELETE FROM items WHERE user_id = 957001; DELETE FROM acl_audit_log WHERE target_id IN (957001, 957003); DELETE FROM user_permissions WHERE user_id = 957001; DELETE FROM users WHERE id IN (957001, 957002, 957003); DELETE FROM catalog_club_offers WHERE id IN (957101, 957102); " +
         "DELETE FROM catalog_offer_limited WHERE offer_id = 1000065398; DELETE FROM club_gift_offers WHERE offer_id = 1000065398; DELETE FROM catalog_offers WHERE id = 1000065398");
     public void Dispose()

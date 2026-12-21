@@ -101,7 +101,7 @@ namespace Plus.Tests
             replay.Service.Start(replay.Client, "SafetyQuiz1");
             Assert.False(fixture.Store.Read(7, "SafetyQuiz1")!.AwardPending);
             Assert.Equal(1, replay.Habbo.GetAchievementData("ACH_SafetyQuizGraduate")!.Level);
-            Assert.Equal((5, 5), (replay.Habbo.Duckets, Assert.IsType<HabboStats>(replay.Habbo.HabboStats).AchievementPoints));
+            Assert.Equal((0, 5), (replay.Habbo.Duckets, Assert.IsType<HabboStats>(replay.Habbo.HabboStats).AchievementPoints));
             Assert.Equal(1, fixture.Connection.ExecuteScalar<int>("SELECT COUNT(*) FROM user_achievements WHERE userid=7 AND `group`='ACH_SafetyQuizGraduate' AND level=1"));
             Assert.Equal(1, fixture.Connection.ExecuteScalar<int>("SELECT COUNT(*) FROM user_talent_rewards WHERE user_id=7 AND level=0"));
             Assert.Contains(replay.Packets, packet => packet.Header == ServerPacketHeader.TalentLevelUpComposer);
@@ -109,7 +109,7 @@ namespace Plus.Tests
             replay.Service.Submit(replay.Client, "HabboWay1", fixture.Answers(replay.Packets, "HabboWay1"));
             Assert.False(fixture.Store.Read(7, "HabboWay1")!.AwardPending);
             Assert.Equal(1, replay.Habbo.GetAchievementData("ACH_HabboWayGraduate")!.Level);
-            Assert.Equal((5, 5), (replay.Habbo.Duckets, replay.Habbo.HabboStats.AchievementPoints));
+            Assert.Equal((0, 5), (replay.Habbo.Duckets, replay.Habbo.HabboStats.AchievementPoints));
             replay.Service.Start(replay.Client, "HabboWay1");
             Assert.Equal(2, fixture.Connection.ExecuteScalar<int>("SELECT COUNT(*) FROM user_achievements WHERE userid=7 AND level=1"));
             Assert.Equal(2, fixture.Connection.ExecuteScalar<int>("SELECT COUNT(*) FROM user_badges WHERE user_id=7"));
@@ -135,14 +135,14 @@ namespace Plus.Tests
             Assert.False(fixture.Store.Read(7, "SafetyQuiz1")!.AwardPending);
             Assert.Equal(1, replay.Habbo.GetAchievementData("ACH_SafetyQuizGraduate")!.Level);
             replay.Habbo.Save();
-            Assert.Equal((5, 5), fixture.Connection.QuerySingle<(int, int)>("SELECT COALESCE(c.amount,0),s.AchievementScore FROM users u JOIN user_statistics s ON s.id=u.id LEFT JOIN user_currencies c ON c.user_id=u.id AND c.type=0 WHERE u.id=7"));
+            Assert.Equal((0, 5), fixture.Connection.QuerySingle<(int, int)>("SELECT COALESCE(c.amount,0),s.AchievementScore FROM users u JOIN user_statistics s ON s.id=u.id LEFT JOIN user_currencies c ON c.user_id=u.id AND c.type=0 WHERE u.id=7"));
 
             // The production login task loads the committed level, so replay cannot repeat its economic reward.
             fixture.Connection.Execute("UPDATE user_safety_quizzes SET award_pending=TRUE WHERE user_id=7");
             var loaded = await fixture.Runtime();
             Assert.Equal(1, loaded.Habbo.GetAchievementData("ACH_SafetyQuizGraduate")!.Level);
             loaded.Service.Start(loaded.Client, "SafetyQuiz1");
-            Assert.Equal((5, 5), (loaded.Habbo.Duckets, Assert.IsType<HabboStats>(loaded.Habbo.HabboStats).AchievementPoints));
+            Assert.Equal((0, 5), (loaded.Habbo.Duckets, Assert.IsType<HabboStats>(loaded.Habbo.HabboStats).AchievementPoints));
             Assert.False(fixture.Store.Read(7, "SafetyQuiz1")!.AwardPending);
             Assert.Equal(1, fixture.Connection.ExecuteScalar<int>("SELECT COUNT(*) FROM user_achievements"));
             Assert.Equal(1, fixture.Connection.ExecuteScalar<int>("SELECT COUNT(*) FROM user_talent_rewards"));
@@ -186,6 +186,7 @@ namespace Plus.Tests
                     Connection.Execute("ALTER TABLE users ADD bubble_id TINYINT NOT NULL DEFAULT 0; ALTER TABLE user_stats RENAME TO user_statistics");
                     Connection.Execute(File.ReadAllText(HabbiconPacketTests.Repo("Database/Migrations/47_TalentTrackRewards.sql")));
                     Connection.Execute(File.ReadAllText(HabbiconPacketTests.Repo("Database/Migrations/59_UserCurrencies.sql")));
+                    Connection.Execute(File.ReadAllText(Directory.GetFiles(HabbiconPacketTests.Repo("Database/Migrations"), "*_IncomeRewards.sql").Single()));
                     Connection.Execute("INSERT INTO users(id,username,auth_ticket) VALUES(7,'quiz','quiz-ticket'); INSERT INTO users_settings(user_id) VALUES(7); INSERT INTO user_statistics(id) VALUES(7); INSERT INTO talents(type,level,data_actions,data_gifts) VALUES('citizenship',0,'TRADE',''),('citizenship',1,'TRADE',''); INSERT INTO talents_sub_levels(talent_type,talent_level,sub_level,badge_code,required_progress) VALUES('citizenship',0,1,'ACH_SafetyQuizGraduate1',1),('citizenship',1,1,'ACH_HabboWayGraduate1',1)");
                     Migrate();
                     // The official achievement set the hotel runs with; ACH_HabboWayGraduate is not official and stays hidden.

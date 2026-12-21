@@ -204,6 +204,8 @@ public static class ClientPacketHeader
     public const uint SetSoundSettingsEvent = 3456;
     public const uint GetSoundSettingsEvent = 3601;
     public const uint RedeemOfferCreditsEvent = 2467;
+    public const uint IncomeRewardStatusEvent = 3726;
+    public const uint IncomeRewardClaimEvent = 1472;
     public const uint FriendListUpdateEvent = 348;
     public const uint FriendFurniConfirmLockEvent = 3328;
     public const uint UseHabboWheelEvent = 3029;
