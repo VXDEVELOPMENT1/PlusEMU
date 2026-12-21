@@ -12,18 +12,18 @@ public class HabbiconFloodTests
         var messenger = new HabboMessenger(new(), new(), new(), clock);
 
         for (int i = 0; i < 10; i++) {
-            Assert.True(messenger.TrySendHabbicon(clock.GetUtcNow()));
+            Assert.Null(messenger.SendMessage(":toast_toast:"));
         }
 
         Assert.Null(messenger.SendMessage("eleventh"));
-        Assert.False(messenger.TrySendHabbicon(clock.GetUtcNow()));
+        Assert.Equal(MessageError.Flooding, messenger.SendMessage(":toast_toast:"));
         Assert.Equal(MessageError.Flooding, messenger.SendMessage("blocked"));
         clock.Advance(TimeSpan.FromSeconds(21));
-        Assert.False(messenger.TrySendHabbicon(clock.GetUtcNow()));
+        Assert.Equal(MessageError.Flooding, messenger.SendMessage(":toast_toast:"));
         clock.Advance(TimeSpan.FromSeconds(38));
-        Assert.False(messenger.TrySendHabbicon(clock.GetUtcNow()));
+        Assert.Equal(MessageError.Flooding, messenger.SendMessage(":toast_toast:"));
         clock.Advance(TimeSpan.FromSeconds(1));
-        Assert.True(messenger.TrySendHabbicon(clock.GetUtcNow()));
+        Assert.Null(messenger.SendMessage(":toast_toast:"));
         Assert.Null(messenger.SendMessage("after cooldown"));
     }
 
@@ -34,16 +34,16 @@ public class HabbiconFloodTests
         var messenger = new HabboMessenger(new(), new(), new(), clock);
 
         for (int i = 0; i < 25; i++) {
-            Assert.True(messenger.TrySendHabbicon(clock.GetUtcNow()));
+            Assert.Null(messenger.SendMessage(":toast_toast:"));
             clock.Advance(TimeSpan.FromSeconds(6));
         }
 
         for (int i = 0; i < 9; i++) {
-            Assert.True(messenger.TrySendHabbicon(clock.GetUtcNow()));
+            Assert.Null(messenger.SendMessage(":toast_toast:"));
         }
 
         clock.Advance(TimeSpan.FromSeconds(21));
-        Assert.True(messenger.TrySendHabbicon(clock.GetUtcNow()));
+        Assert.Null(messenger.SendMessage(":toast_toast:"));
     }
 
     [Fact]
@@ -77,14 +77,14 @@ public class HabbiconFloodTests
         var messenger = new HabboMessenger(new(), new(), new(), clock);
 
         for (var i = 0; i < 11; i++) {
-            Assert.True(messenger.TrySendHabbicon(clock.Now));
+            Assert.Null(messenger.SendMessage(":toast_toast:"));
         }
 
-        Assert.False(messenger.TrySendHabbicon(clock.Now));
-        Assert.False(messenger.TrySendHabbicon(clock.Now));
+        Assert.Equal(MessageError.Flooding, messenger.SendMessage(":toast_toast:"));
+        Assert.Equal(MessageError.Flooding, messenger.SendMessage(":toast_toast:"));
         clock.Now = clock.Now.AddTicks(-1);
         Assert.Equal(MessageError.Flooding, messenger.SendMessage("backwards"));
-        Assert.Equal(2, clock.Reads);
+        Assert.Equal(15, clock.Reads);
     }
 
     private sealed class CountingClock : TimeProvider

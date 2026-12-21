@@ -529,14 +529,14 @@ public class HabbiconDatabaseTests
         Plus.HabboHotel.Habbicons.HabbiconMessages.Publish(client, change);
 
     [HabbiconDatabaseFact]
-    public async Task DirectFriendHabiconSendsOneTypedOnlineMessageAndUsesExistingOfflineFallback()
+    public async Task FriendHabbiconReachesTheConsoleAsATypedMessageAndIsQueuedForAnOfflineFriend()
     {
-        Execute("CREATE TABLE IF NOT EXISTS chatlogs_console (id INT PRIMARY KEY AUTO_INCREMENT, from_id INT NOT NULL, to_id INT NOT NULL, message TEXT NOT NULL, timestamp DATETIME(6) NOT NULL) ENGINE=InnoDB");
-        Execute("CREATE TABLE IF NOT EXISTS messenger_offline_messages (id INT PRIMARY KEY AUTO_INCREMENT, from_id INT NOT NULL, to_id INT NOT NULL, message VARCHAR(255) NOT NULL, timestamp DATETIME(6) NOT NULL) ENGINE=InnoDB");
+        Execute(File.ReadAllText(HabbiconPacketTests.Repo("Database/Migrations/202_ConsoleMessageHistory.sql")));
         Execute("DELETE FROM chatlogs_console WHERE from_id = 910001; DELETE FROM messenger_offline_messages WHERE from_id = 910001");
         var sender = new Habbo
         {
             Id = UserId,
+            Username = "habicon_tests",
             Messenger = new Plus.HabboHotel.Users.Messenger.HabboMessenger(
             new() { [910002] = new() { Id = 910002 } }, new(), new(), new FixedTimeProvider(FixedTimeProvider.Epoch))
         };
@@ -551,29 +551,34 @@ public class HabbiconDatabaseTests
         var (target, received) = HabbiconTestSupport.Client(recipient);
         var clients = new Plus.HabboHotel.GameClients.GameClientManager(null!, null!);
         clients.RegisterClient(target, recipient.Id, "habicon_recipient");
-        var handler = new Plus.Communication.Packets.Incoming.FriendList.SendMessengerMessageEvent(new Plus.HabboHotel.Friends.HabbiconMessengerService(_service, clients,
-            new Plus.HabboHotel.Friends.HabbiconMessengerStore(_database),
-            Microsoft.Extensions.Logging.Abstractions.NullLogger<Plus.HabboHotel.Friends.HabbiconMessengerService>.Instance,
-            new FixedTimeProvider(FixedTimeProvider.Epoch)));
-        await handler.Parse(client, HabbiconTestSupport.Incoming(0, 910002, 7, 4, "28", ""));
-        Assert.Equal(Plus.Communication.Packets.Outgoing.ServerPacketHeader.MessengerMessageComposer, Assert.Single(received).Header);
-        Assert.Single(sent, p => p.Header == Plus.Communication.Packets.Outgoing.ServerPacketHeader.MessengerMessageAckComposer);
-        Assert.DoesNotContain(received, p => p.Header == Plus.Communication.Packets.Outgoing.ServerPacketHeader.NewConsoleMessageComposer);
+        var store = new Plus.HabboHotel.Friends.ConsoleMessageStore(_database, new FixedTimeProvider(FixedTimeProvider.Epoch));
+        var handler = new Plus.Communication.Packets.Incoming.FriendList.SendHabbiconEvent(new Plus.HabboHotel.Friends.MessengerCommunicationService(
+            null!, null!, store, _service, null!, null!, new Plus.Communication.Packets.Outgoing.FriendList.MessengerCommunicationOutput(), null!, clients));
+
+        await handler.Parse(client, HabbiconTestSupport.Incoming(910002, 28, 7));
+
+        var messageId = Scalar("SELECT MAX(id) FROM chatlogs_console WHERE from_id = 910001");
+        Assert.Equal(new object[] { UserId, 1, 28, 0, messageId.ToString(), 0, UserId, "habicon_tests", "" },
+            ConsolePayload.NewConsole(Assert.Single(received).Payload));
+        Assert.Equal(new object[] { 910002, 1, 28, 0, messageId.ToString(), 7, UserId, "habicon_tests", "" },
+            ConsolePayload.NewConsole(Assert.Single(sent, p => p.Header == Plus.Communication.Packets.Outgoing.ServerPacketHeader.NewConsoleMessageComposer).Payload));
         Assert.Equal(new[] { 28 }, _service.Load(UserId).Recent);
-        Assert.Equal(1, Scalar("SELECT COUNT(*) FROM chatlogs_console WHERE from_id = 910001"));
+        Assert.Equal(28, Scalar("SELECT habbicon_id FROM chatlogs_console WHERE from_id = 910001"));
         Assert.Equal(0, Scalar("SELECT COUNT(*) FROM messenger_offline_messages WHERE from_id = 910001"));
         sent.Clear();
         received.Clear();
-        await handler.Parse(client, HabbiconTestSupport.Incoming(0, 910002, 8, 4, "61", ""));
-        Assert.Equal(Plus.Communication.Packets.Outgoing.ServerPacketHeader.MessengerMessageFailedComposer, Assert.Single(sent).Header);
+
+        await handler.Parse(client, HabbiconTestSupport.Incoming(910002, 61, 8));
+        Assert.Empty(sent);
         Assert.Empty(received);
         Assert.Equal(1, Scalar("SELECT COUNT(*) FROM chatlogs_console WHERE from_id = 910001"));
+
         clients.UnregisterClient(target, recipient.Id, "habicon_recipient");
-        sent.Clear();
-        await handler.Parse(client, HabbiconTestSupport.Incoming(0, 910002, 9, 4, "28", ""));
-        Assert.Single(sent, p => p.Header == Plus.Communication.Packets.Outgoing.ServerPacketHeader.MessengerMessageAckComposer);
+        await handler.Parse(client, HabbiconTestSupport.Incoming(910002, 28, 9));
+        Assert.Empty(received);
         using var connection = _database.Connection();
-        Assert.Equal(":duck_duck:", connection.QuerySingle<string>("SELECT message FROM messenger_offline_messages WHERE from_id = 910001"));
+        Assert.Equal((":duck_duck:", Scalar("SELECT MAX(id) FROM chatlogs_console WHERE from_id = 910001")),
+            connection.QuerySingle<(string, int)>("SELECT message, message_id FROM messenger_offline_messages WHERE from_id = 910001"));
     }
 
     [HabbiconDatabaseFact]

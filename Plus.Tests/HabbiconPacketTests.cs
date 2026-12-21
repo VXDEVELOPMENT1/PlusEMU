@@ -118,7 +118,7 @@ public class HabbiconPacketTests
             [nameof(UnfavoriteHabbiconEvent)] = ClientPacketHeader.UnfavoriteHabbiconEvent,
             [nameof(UnseenResetCategoryEvent)] = ClientPacketHeader.UnseenResetCategoryEvent,
             [nameof(UnseenResetItemsEvent)] = ClientPacketHeader.UnseenResetItemsEvent,
-            ["SendMessengerMessageEvent"] = ClientPacketHeader.SendMessengerMessageEvent
+            ["SendHabbiconEvent"] = ClientPacketHeader.SendHabbiconEvent
         };
         var expectedOutgoing = new Dictionary<string, uint>
         {
@@ -126,10 +126,7 @@ public class HabbiconPacketTests
             [nameof(UserHabbiconsComposer)] = ServerPacketHeader.UserHabbiconsComposer,
             [nameof(UserHabbiconStatusChangedComposer)] = ServerPacketHeader.UserHabbiconStatusChangedComposer,
             [nameof(HabbiconShopDataComposer)] = ServerPacketHeader.HabbiconShopDataComposer,
-            [nameof(HabbiconInfoComposer)] = ServerPacketHeader.HabbiconInfoComposer,
-            [nameof(MessengerMessageAckComposer)] = ServerPacketHeader.MessengerMessageAckComposer,
-            [nameof(MessengerMessageFailedComposer)] = ServerPacketHeader.MessengerMessageFailedComposer,
-            [nameof(MessengerMessageComposer)] = ServerPacketHeader.MessengerMessageComposer
+            [nameof(HabbiconInfoComposer)] = ServerPacketHeader.HabbiconInfoComposer
         };
 
         foreach (var (type, expected) in new[] { (typeof(ClientPacketHeader), expectedIncoming), (typeof(ServerPacketHeader), expectedOutgoing) }) {
@@ -282,42 +279,6 @@ public class HabbiconPacketTests
             "habbicon", 61, "61", 1, false, 0, false, false, "" }, packet.Writes);
         Assert.False(ItemUtility.CanGiftItem(item));
         Assert.False(ItemUtility.CanSelectAmount(item));
-    }
-
-    [Fact]
-    public void MessengerHabiconPayloadsMatchAcknowledgementFailureAndTypedMessageParsers()
-    {
-        var ack = new RecordingPacket();
-        new MessengerMessageAckComposer(2, 9, 123).Compose(ack);
-        Assert.Equal(new object[] { 2, 0, 9, 123 }, ack.Writes);
-        var fail = new RecordingPacket();
-        new MessengerMessageFailedComposer(2, 6).Compose(fail);
-        Assert.Equal(new object[] { 2, 6 }, fail.Writes);
-        var message = new RecordingPacket();
-        new MessengerMessageComposer(9, 4, 61, 123).Compose(message);
-        Assert.Equal(new object[] { 0, 9, 4, 4, "61", "", 123 }, message.Writes);
-    }
-
-    [Theory]
-    [InlineData(0, 2, 4, "61", "", 6)] // Nonfriend.
-    [InlineData(9, 2, 4, "61", "", 1)] // Unsupported group conversation.
-    [InlineData(0, 2, 4, "unknown", "", 1)]
-    [InlineData(0, 1, 4, "61", "", 1)] // Cannot send to self.
-    [InlineData(0, 2, 1, "hello", "", 1)] // Legacy text uses its original header.
-    public async Task InvalidDirectMessengerRequestsFailWithoutRecentUse(int conversation, int recipient, int type, string text, string metadata, int error)
-    {
-        var service = new Service();
-        var habbo = new Habbo { Id = 1, Messenger = new HabboHotel.Users.Messenger.HabboMessenger(new(), new(), new(), new FixedTimeProvider(FixedTimeProvider.Epoch)) };
-        var (client, sent) = Client(habbo);
-        var handler = new Plus.Communication.Packets.Incoming.FriendList.SendMessengerMessageEvent(new Plus.HabboHotel.Friends.HabbiconMessengerService(service, null!,
-            new Plus.HabboHotel.Friends.HabbiconMessengerStore(null!), NullLogger<Plus.HabboHotel.Friends.HabbiconMessengerService>.Instance,
-            new FixedTimeProvider(FixedTimeProvider.Epoch)));
-        await handler.Parse(client, Incoming(conversation, recipient, 7, type, text, metadata));
-        Assert.Equal(ServerPacketHeader.MessengerMessageFailedComposer, Assert.Single(sent).Header);
-        var payload = new Communication.Flash.FlashIncomingPacket { Buffer = sent[0].Payload };
-        Assert.Equal(7, payload.ReadInt());
-        Assert.Equal(error, payload.ReadInt());
-        Assert.Empty(service.Used);
     }
 
     // The revision table the emulator writes at startup, built from the compiled header constants.

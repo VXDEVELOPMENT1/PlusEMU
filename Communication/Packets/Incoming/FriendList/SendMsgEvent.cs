@@ -9,7 +9,8 @@ internal class SendMsgEvent(IMessengerCommunicationService messenger) : IPacketE
     {
         var userId = packet.ReadInt();
         var text = packet.ReadString();
+        var confirmationId = packet.ReadInt();
 
-        return messenger.SendMessage(session, userId, text);
+        return messenger.SendMessage(session, userId, text, confirmationId);
     }
 }

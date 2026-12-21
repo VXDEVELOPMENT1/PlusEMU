@@ -143,54 +143,6 @@ internal class MessengerDataLoader : IMessengerDataLoader
         }
     }
 
-    public async Task LogPrivateMessage(int fromId, int toId, string message)
-    {
-        using var connection = _database.Connection();
-        await connection.ExecuteAsync("INSERT INTO chatlogs_console (from_id, to_id, message, timestamp) VALUES (@fromId, @toId, @message, @createdAtUtc)",
-            new { fromId, toId, message, createdAtUtc = _clock.GetUtcNow().UtcDateTime });
-    }
-
-    public async Task LogPrivateOfflineMessage(int fromId, int toId, string message)
-    {
-        using var connection = _database.Connection();
-        await connection.ExecuteAsync("INSERT INTO `messenger_offline_messages` (`to_id`, `from_id`, `message`, `timestamp`) VALUES (@toId, @fromId, @message, @createdAtUtc)",
-            new { toId, fromId, message, createdAtUtc = _clock.GetUtcNow().UtcDateTime });
-    }
-
-    public async Task<Dictionary<int, List<(string Message, int SecondsAgo)>>> GetAndDeleteOfflineMessages(int userId)
-    {
-        using var connection = _database.Connection();
-        connection.Open();
-        using var transaction = connection.BeginTransaction();
-        var readAt = _clock.GetUtcNow();
-        // Rows are locked as they are read, then only those IDs are deleted, so messages that arrive after the read survive.
-        var rows = (await connection.QueryAsync<OfflineMessageRow>("SELECT id AS Id, from_id AS FromId, message AS Message, timestamp AS SentAt FROM messenger_offline_messages WHERE to_id = @userId ORDER BY id FOR UPDATE", new { userId }, transaction)).ToList();
-        await DeleteReadOfflineMessages(connection, transaction, rows.Select(row => row.Id).ToArray());
-        transaction.Commit();
-
-        return rows.GroupBy(row => row.FromId).ToDictionary(group => group.Key, group => group
-            .OrderBy(row => row.SentAt).ThenBy(row => row.Id)
-            .Select(row => (row.Message, MessengerTime.SecondsBetween(readAt, row.SentAt))).ToList());
-    }
-
-    private sealed class OfflineMessageRow
-    {
-        public int Id { get; set; }
-        public int FromId { get; set; }
-        public string Message { get; set; } = string.Empty;
-        public DateTimeOffset? SentAt { get; set; }
-    }
-
-    internal static async Task DeleteReadOfflineMessages(System.Data.IDbConnection connection, System.Data.IDbTransaction transaction, int[] ids)
-    {
-        if (ids.Length == 0) {
-            return;
-        }
-
-        await connection.ExecuteAsync("DELETE FROM messenger_offline_messages WHERE id IN @ids", new { ids }, transaction);
-    }
-
-
     public async Task<int> GetFriendCount(int userId)
     {
         using var connection = _database.Connection();

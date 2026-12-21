@@ -45,7 +45,7 @@ public sealed class MessengerCommunicationServiceTests
         var (session, sent) = f.RealSession(messenger);
         f.Filter.Output = "hello";
 
-        await f.ServiceWithRealOutput().SendMessage(session, 99, "hello");
+        await f.ServiceWithRealOutput().SendMessage(session, 99, "hello", 1);
 
         Assert.Empty(f.Filter.Checked);
         Assert.Single(sent);
@@ -62,7 +62,7 @@ public sealed class MessengerCommunicationServiceTests
         var (session, _) = f.Session(f.Messenger(friend: 2));
         f.Filter.Output = "hello";
 
-        await f.Service().SendMessage(session, 2, "a\u0001" + new string('b', 300));
+        await f.Service().SendMessage(session, 2, "a\u0001" + new string('b', 300), 1);
 
         Assert.Equal(new[] { "a" + new string('b', 254) }, f.Filter.Checked);
     }
@@ -74,7 +74,7 @@ public sealed class MessengerCommunicationServiceTests
         var (session, _) = f.Session(f.Messenger(friend: 2));
         f.Filter.Output = new string('x', 300);
 
-        await f.Service().SendMessage(session, 2, "hi");
+        await f.Service().SendMessage(session, 2, "hi", 1);
 
         Assert.Equal(new[] { new string('x', 255) }, f.Delivered);
     }
@@ -86,12 +86,12 @@ public sealed class MessengerCommunicationServiceTests
         var messenger = f.Messenger(friend: 2);
         var (session, _) = f.Session(messenger);
         f.Filter.Output = "   ";
-        await f.Service().SendMessage(session, 2, "x");
+        await f.Service().SendMessage(session, 2, "x", 1);
         Assert.Empty(f.Output.Calls);
 
         f.Filter.Output = "hi";
         session.GetHabbo().TimeMuted = 60;
-        await f.Service().SendMessage(session, 2, "hi");
+        await f.Service().SendMessage(session, 2, "hi", 1);
         Assert.Equal(new[] { "notice Oops, you're currently muted - you cannot send messages." }, f.Output.Calls);
         Assert.Empty(f.Rewards.Progressed);
         Assert.Empty(f.Delivered);
@@ -104,22 +104,22 @@ public sealed class MessengerCommunicationServiceTests
         var messenger = f.Messenger(friend: 2);
 
         for (var i = 0; i < 10; i++) {
-            Assert.True(messenger.TrySendHabbicon(f.Clock.GetUtcNow()));
+            Assert.Null(messenger.SendMessage("x"));
         }
 
         var (session, _) = f.Session(messenger);
         f.Filter.Output = "hi";
 
-        await f.Service().SendMessage(session, 2, "hi");
+        await f.Service().SendMessage(session, 2, "hi", 1);
         Assert.Equal(new[] { "send_messenger_message" }, f.Rewards.Progressed);
         Assert.Equal(new[] { "hi" }, f.Delivered);
-        Assert.Empty(f.Output.Calls);
+        Assert.Equal(new[] { "console 2 41 1" }, f.Output.Calls);
 
-        await f.Service().SendMessage(session, 2, "blocked");
+        await f.Service().SendMessage(session, 2, "blocked", 1);
         Assert.Equal(new[] { "send_messenger_message" }, f.Rewards.Progressed);
         Assert.Equal(new[] { "hi" }, f.Delivered);
-        Assert.Single(f.Output.Calls);
-        Assert.StartsWith("notice You cannot send a message, you have flooded the console.", f.Output.Calls[0]);
+        Assert.Equal(2, f.Output.Calls.Count);
+        Assert.StartsWith("notice You cannot send a message, you have flooded the console.", f.Output.Calls[1]);
     }
 
     [Fact]
@@ -226,7 +226,7 @@ public sealed class MessengerCommunicationServiceTests
         var (session, _) = f.Session(f.Messenger(friend: 2));
         f.Filter.Output = "hello";
 
-        await f.Service().SendMessage(session, 2, "raw");
+        await f.Service().SendMessage(session, 2, "raw", 1);
 
         Assert.Equal(new[] { "hello" }, f.Delivered);
         Assert.Equal(new[] { "send_messenger_message" }, f.Rewards.Progressed);
@@ -239,8 +239,8 @@ public sealed class MessengerCommunicationServiceTests
         var session = new FlashGameClient(TestGameServer.Instance, new FlashPacketFactory(), TestLogging.GameClient);
         session.SetHabbo(new Habbo { Id = 1, Username = "Alice" });
 
-        await new SendMsgEvent(service).Parse(session, Packet(7, "hi"));
-        Assert.Equal(new[] { "send 7 hi" }, service.Calls);
+        await new SendMsgEvent(service).Parse(session, Packet(7, "hi", 3));
+        Assert.Equal(new[] { "send 7 hi 3" }, service.Calls);
 
         service.Calls.Clear();
         await Assert.ThrowsAnyAsync<ArgumentException>(() => new SendMsgEvent(service).Parse(session, Packet(7)));
@@ -283,12 +283,14 @@ public sealed class MessengerCommunicationServiceTests
     private sealed class RecordingCommunication : IMessengerCommunicationService
     {
         public List<string> Calls { get; } = [];
-        public Task SendMessage(GameClient session, int friendId, string text)
+        public Task SendMessage(GameClient session, int friendId, string text, int confirmationId)
         {
-            Calls.Add($"send {friendId} {text}");
+            Calls.Add($"send {friendId} {text} {confirmationId}");
 
             return Task.CompletedTask;
         }
+        public Task SendHabbicon(GameClient session, int friendId, int habbiconId, int confirmationId) => throw new NotSupportedException();
+        public Task SendHistory(GameClient session, int friendId, string beforeMessageId) => throw new NotSupportedException();
         public Task RequestFriend(GameClient session, string username)
         {
             Calls.Add($"request {username}");
@@ -308,6 +310,9 @@ public sealed class MessengerCommunicationServiceTests
         public List<string> Calls { get; } = [];
         public void InstantMessageError(GameClient session, MessengerMessageErrors error, int userId) => Calls.Add($"error {error} {userId}");
         public void Notice(GameClient session, string text) => Calls.Add("notice " + text);
+        public void ConsoleMessage(GameClient session, int chatId, ConsoleMessage message, int confirmationId) => Calls.Add($"console {chatId} {message.Id} {confirmationId}");
+        public void ConsoleHistory(GameClient session, int chatId, IReadOnlyList<ConsoleMessage> messages) => Calls.Add($"history {chatId} {messages.Count}");
+        public void Habbicons(GameClient session, Plus.HabboHotel.Habbicons.HabbiconSnapshot habbicons) => Calls.Add("habbicons");
     }
 
     private sealed class FakeLoader
@@ -324,7 +329,8 @@ public sealed class MessengerCommunicationServiceTests
         public readonly RecordingOutput Output = new();
         public readonly FakeLoader Loader = new();
         public readonly List<string> Order = [];
-        public readonly List<string> Delivered = [];
+        public readonly RecordingConsoleStore Store = new();
+        public IEnumerable<string> Delivered => Store.Records.Select(record => record.Content.Text);
 
         public MessengerFixture()
         {
@@ -387,9 +393,9 @@ public sealed class MessengerCommunicationServiceTests
         }
 
         public MessengerCommunicationService ServiceWithRealOutput() =>
-            new(Filter, LoaderProxy(), Quests, Rewards, new MessengerCommunicationOutput(), Friends, TestGameClientManager.Empty);
+            new(Filter, LoaderProxy(), Store, new HabbiconTestSupport.Service(), Quests, Rewards, new MessengerCommunicationOutput(), Friends, TestGameClientManager.Empty);
 
-        public MessengerCommunicationService Service() => new(Filter, LoaderProxy(), Quests, Rewards, Output, Friends, TestGameClientManager.Empty);
+        public MessengerCommunicationService Service() => new(Filter, LoaderProxy(), Store, new HabbiconTestSupport.Service(), Quests, Rewards, Output, Friends, TestGameClientManager.Empty);
 
         // Memory-only stand-in for the persisted workflow: these tests check reward and quest ordering around the result.
         public readonly MemoryFriendMutations Friends = new();
@@ -427,19 +433,10 @@ public sealed class MessengerCommunicationServiceTests
             ((ServiceProxy)(object)loader).Handler = (method, args) => method.Name switch
             {
                 nameof(IMessengerDataLoader.CanReceiveFriendRequests) => Loader.Next,
-                nameof(IMessengerDataLoader.LogPrivateMessage) => Log((string)args![2]!),
-                nameof(IMessengerDataLoader.LogPrivateOfflineMessage) => Task.CompletedTask,
                 _ => throw new NotSupportedException(method.Name),
             };
 
             return (IMessengerDataLoader)(object)loader;
-        }
-
-        private Task Log(string message)
-        {
-            Delivered.Add(message);
-
-            return Task.CompletedTask;
         }
 
         internal static List<object> Decode(byte[] payload)

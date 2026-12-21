@@ -29,7 +29,6 @@ public static class CustomPacketRanges
     public static readonly IReadOnlyList<CustomPacketRange> All =
     [
         new("client_extensions_client", PacketRangeDirection.ClientToServer, 4080, 4099, "client_extensions"),
-        new("messenger_client", PacketRangeDirection.ClientToServer, 4900, 4999, "messenger"),
         new("room_extras_client", PacketRangeDirection.ClientToServer, 6200, 6299, "room_extras"),
         new("custom_features_client", PacketRangeDirection.ClientToServer, 9300, 9399, "custom_features"),
         new("custom_features_high_client", PacketRangeDirection.ClientToServer, 9400, 9499, "custom_features"),
@@ -38,7 +37,6 @@ public static class CustomPacketRanges
         new("unreleased_habbo_client", PacketRangeDirection.ClientToServer, UnreleasedHabboFeatures.PacketRangeStart, UnreleasedHabboFeatures.PacketRangeEnd,
             UnreleasedHabboFeatures.PacketRangeFeature),
         new("client_extensions_server", PacketRangeDirection.ServerToClient, 4050, 4099, "client_extensions"),
-        new("messenger_server", PacketRangeDirection.ServerToClient, 4900, 4999, "messenger"),
         new("room_tools_server", PacketRangeDirection.ServerToClient, 5100, 5199, "room_tools"),
         new("room_extras_server", PacketRangeDirection.ServerToClient, 5200, 5299, "room_extras"),
         new("custom_features_server", PacketRangeDirection.ServerToClient, 9300, 9399, "custom_features"),

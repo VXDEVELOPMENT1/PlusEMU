@@ -401,6 +401,7 @@ public static class ClientPacketHeader
     public const uint UpdateForumSettingsEvent = 3205;
     public const uint GetRoomRightsEvent = 1701;
     public const uint SendMsgEvent = 2883;
+    public const uint GetMessengerHistoryEvent = 1163;
     public const uint CloseTicketEvent = 1838;
 
     //NotImplemented
@@ -475,7 +476,7 @@ public static class ClientPacketHeader
     public const uint UnfavoriteHabbiconEvent = 1143;
     public const uint UnseenResetCategoryEvent = 2733;
     public const uint UnseenResetItemsEvent = 1721;
-    public const uint SendMessengerMessageEvent = 4902;
+    public const uint SendHabbiconEvent = 3668;
     // Camera internal IDs; wire IDs are revision-specific.
     public const uint InitCameraEvent = 526;
     public const uint PhotoCompetitionEvent = 2175;

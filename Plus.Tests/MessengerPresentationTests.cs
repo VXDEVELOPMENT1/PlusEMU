@@ -124,7 +124,7 @@ public class MessengerPresentationTests
     {
         var friends = Enumerable.Range(1, 501).ToDictionary(id => id, id => Buddy(id, $"u{id}", online: true, allowsFollowing: true, relationship: 0));
         var (client, sent) = HabbiconTestSupport.Client(HabboWith(friends, new Dictionary<int, MessengerRequest>()));
-        var service = Service(offline: new() { [2] = [("hi", 5)] });
+        var service = Service([new ConsoleMessage(41, 2, "u2", "look-u2", new ConsoleContent("hi"), 5)]);
 
         await service.ShowFriendList(client);
 
@@ -138,13 +138,34 @@ public class MessengerPresentationTests
         }, headers);
         var pages = sent.Where(packet => packet.Header == ServerPacketHeader.BuddyListComposer).Select(packet => (Pages: ReadInt(packet.Payload, 0), Page: ReadInt(packet.Payload, 4), Count: ReadInt(packet.Payload, 8))).ToList();
         Assert.Equal(new[] { (2, 0, 500), (2, 1, 1) }, pages);
+        Assert.Equal(new object[] { 2, 0, "hi", 5, "41", 0, 2, "u2", "look-u2" }, ConsolePayload.NewConsole(sent[^1].Payload));
+    }
+
+    [Fact]
+    public async Task OfflineMessagesArriveInOrderWithTheirLogIdsAndHabbicons()
+    {
+        var (client, sent) = HabbiconTestSupport.Client(HabboWith(new Dictionary<int, MessengerBuddy>(), new Dictionary<int, MessengerRequest>()));
+        var service = Service([
+            new ConsoleMessage(41, 3, "Bob", "bob-look", new ConsoleContent("first"), 90),
+            new ConsoleMessage(42, 4, "Carl", "carl-look", new ConsoleContent(":toast_toast:", 61), 60),
+            new ConsoleMessage(0, 3, "Bob", "bob-look", new ConsoleContent("before history"), 30),
+        ]);
+
+        await service.ShowFriendList(client);
+
+        Assert.Equal(new[]
+        {
+            new object[] { 3, 0, "first", 90, "41", 0, 3, "Bob", "bob-look" },
+            new object[] { 4, 1, 61, 60, "42", 0, 4, "Carl", "carl-look" },
+            new object[] { 3, 0, "before history", 30, "", 0, 3, "Bob", "bob-look" },
+        }, sent.Where(packet => packet.Header == ServerPacketHeader.NewConsoleMessageComposer).Select(packet => ConsolePayload.NewConsole(packet.Payload)));
     }
 
     [Fact]
     public async Task EmptyFriendListSendsOnePageOfZeroThenOfflineMessages()
     {
         var (client, sent) = HabbiconTestSupport.Client(HabboWith(new Dictionary<int, MessengerBuddy>(), new Dictionary<int, MessengerRequest>()));
-        var service = Service(offline: new());
+        var service = Service([]);
 
         await service.ShowFriendList(client);
 
@@ -165,7 +186,7 @@ public class MessengerPresentationTests
             method == "GenerateUser" && (int)args![0]! == 11 ? new CachedUser { Id = 11, Look = "cached-look" } : null);
         var (client, sent) = HabbiconTestSupport.Client(HabboWith(new Dictionary<int, MessengerBuddy>(), requests));
 
-        new MessengerPresentationService(new RecordingLoader(), cache, Settings).ShowFriendRequests(client);
+        new MessengerPresentationService(new RecordingConsoleStore(), cache, Settings).ShowFriendRequests(client);
 
         var payload = sent.Single().Payload;
         Assert.Equal(ServerPacketHeader.FriendRequestsComposer, sent.Single().Header);
@@ -209,34 +230,12 @@ public class MessengerPresentationTests
     private static Habbo HabboWith(Dictionary<int, MessengerBuddy> friends, Dictionary<int, MessengerRequest> requests) =>
         new() { Id = 1, Username = "Owner", Messenger = new HabboMessenger(friends, requests, new List<int>(), new FixedTimeProvider(FixedTimeProvider.Epoch)) };
 
-    private static MessengerPresentationService Service(Dictionary<int, List<(string, int)>> offline) =>
-        new(new RecordingLoader(offline), CatalogSnapshotTestSupport.Proxy<ICacheManager>((_, _) => null), Settings);
+    private static MessengerPresentationService Service(IReadOnlyList<ConsoleMessage> offline) =>
+        new(new RecordingConsoleStore { Offline = offline }, CatalogSnapshotTestSupport.Proxy<ICacheManager>((_, _) => null), Settings);
 
     private static ISettingsManager Settings { get; } = CatalogSnapshotTestSupport.Proxy<ISettingsManager>((_, _) => null);
 
     private static int ReadInt(byte[] payload, int offset) => BinaryPrimitives.ReadInt32BigEndian(payload.AsSpan(offset, 4));
-
-    private sealed class RecordingLoader(Dictionary<int, List<(string, int)>>? offline = null) : IMessengerDataLoader
-    {
-        public Task<Dictionary<int, List<(string Message, int SecondsAgo)>>> GetAndDeleteOfflineMessages(int userId) =>
-            Task.FromResult(offline?.ToDictionary(pair => pair.Key, pair => pair.Value) ?? new Dictionary<int, List<(string Message, int SecondsAgo)>>());
-        public Task<Dictionary<int, (MessengerBuddy buddy, int count)>> GetRelationshipsForUserAsync(int userId) => throw new NotSupportedException();
-        public Task<List<MessengerBuddy>> GetBuddiesForUser(int userId) => throw new NotSupportedException();
-        public Task<List<MessengerRequest>> GetRequestsForUser(int userId) => throw new NotSupportedException();
-        public Task<List<int>> GetOutstandingRequestsForUser(int userId) => throw new NotSupportedException();
-        public Task<FriendAcceptResult> AcceptFriendRequest(int acceptorId, int fromId) => throw new NotSupportedException();
-        public Task<MessengerBuddy> CreateBuddy(int userId) => throw new NotSupportedException();
-        public Task<MessengerBuddy?> GetBuddy(int userId, int friendId) => throw new NotSupportedException();
-        public void BroadcastStatusUpdate(Habbo habbo, MessengerEventTypes eventType, string value) => throw new NotSupportedException();
-        public Task LogPrivateMessage(int fromId, int toId, string message) => throw new NotSupportedException();
-        public Task LogPrivateOfflineMessage(int fromId, int toId, string message) => throw new NotSupportedException();
-        public Task<int> DeleteFriendship(int userOneId, int userTwoId) => throw new NotSupportedException();
-        public Task SetRelationship(int userOneId, int userTwoId, int relationship) => throw new NotSupportedException();
-        public Task<int> DeleteFriendRequest(int fromUserId, int toUserId) => throw new NotSupportedException();
-        public Task<bool> RegisterFriendRequest(int fromUserId, int toUserId) => throw new NotSupportedException();
-        public Task<(int userId, bool blockFriendRequests)> CanReceiveFriendRequests(string name) => throw new NotSupportedException();
-        public Task<int> GetFriendCount(int userId) => throw new NotSupportedException();
-    }
 
     private sealed class RecordingPresentation : IMessengerPresentationService
     {

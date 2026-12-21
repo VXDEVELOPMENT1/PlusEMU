@@ -359,6 +359,7 @@ public static class ServerPacketHeader
     public const uint MOTDNotificationComposer = 784;
     public const uint PopularRoomTagsResultComposer = 2897;
     public const uint NewConsoleMessageComposer = 2057;
+    public const uint ConsoleMessageHistoryComposer = 285;
     public const uint RoomPropertyComposer = 2829;
     public const uint MarketPlaceOffersComposer = 228;
     public const uint TalentTrackComposer = 12;
@@ -397,9 +398,6 @@ public static class ServerPacketHeader
     public const uint UserHabbiconStatusChangedComposer = 11;
     public const uint HabbiconShopDataComposer = 1115;
     public const uint HabbiconInfoComposer = 50;
-    public const uint MessengerMessageAckComposer = 4902;
-    public const uint MessengerMessageFailedComposer = 4903;
-    public const uint MessengerMessageComposer = 4904;
     // Camera internal IDs; wire IDs are revision-specific.
     public const uint InitCameraComposer = 7;
     public const uint CameraStorageUrlComposer = 2511;

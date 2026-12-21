@@ -1,40 +1,42 @@
+using System.Globalization;
+using Plus.HabboHotel.Friends;
 using Plus.HabboHotel.GameClients;
 
 namespace Plus.Communication.Packets.Outgoing.FriendList;
 
-public class NewConsoleMessageComposer : IServerPacket
+/// <summary>A console message in a chat. The sender gets their own message back with its confirmation id.</summary>
+public sealed class NewConsoleMessageComposer(int chatId, ConsoleMessage message, int confirmationId = 0) : IServerPacket
 {
     private const int TextContent = 0;
-
-    private readonly int _chatId;
-    private readonly string _message;
-    private readonly int _secondsAgo;
-    private readonly int _senderId;
-    private readonly string _senderName;
-    private readonly string _senderFigure;
+    private const int HabbiconContent = 1;
 
     public uint MessageId => ServerPacketHeader.NewConsoleMessageComposer;
 
-    public NewConsoleMessageComposer(int sender, string message, int secondsAgo = 0, string senderName = "", string senderFigure = "")
-    {
-        _chatId = sender;
-        _message = message;
-        _secondsAgo = secondsAgo;
-        _senderId = sender;
-        _senderName = senderName;
-        _senderFigure = senderFigure;
-    }
-
     public void Compose(IOutgoingPacket packet)
     {
-        packet.WriteInteger(_chatId);
+        packet.WriteInteger(chatId);
+        WriteContent(packet, message.Content);
+        packet.WriteInteger(message.SecondsAgo);
+        packet.WriteString(WireId(message));
+        packet.WriteInteger(confirmationId);
+        packet.WriteInteger(message.SenderId);
+        packet.WriteString(message.SenderName);
+        packet.WriteString(message.SenderFigure);
+    }
+
+    // A message without a log row has no id the client can page from.
+    internal static string WireId(ConsoleMessage message) => message.Id > 0 ? message.Id.ToString(CultureInfo.InvariantCulture) : string.Empty;
+
+    internal static void WriteContent(IOutgoingPacket packet, ConsoleContent content)
+    {
+        if (content.IsHabbicon) {
+            packet.WriteInteger(HabbiconContent);
+            packet.WriteInteger(content.HabbiconId);
+
+            return;
+        }
+
         packet.WriteInteger(TextContent);
-        packet.WriteString(_message);
-        packet.WriteInteger(_secondsAgo);
-        packet.WriteString(string.Empty); // message id
-        packet.WriteInteger(0); // confirmation id
-        packet.WriteInteger(_senderId);
-        packet.WriteString(_senderName);
-        packet.WriteString(_senderFigure);
+        packet.WriteString(content.Text);
     }
 }
