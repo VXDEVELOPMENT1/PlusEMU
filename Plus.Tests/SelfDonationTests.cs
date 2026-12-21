@@ -19,6 +19,7 @@ public class SelfDonationTests
     private const int FloorSprite = 3000, LimitedSprite = 3002, PosterSprite = 4001;
     private readonly List<(int UserId, uint DefinitionId, int Amount, string ExtraData)> _given = [];
     private readonly List<(int UserId, string Data, string? MachineId)> _logged = [];
+    private readonly HashSet<uint> _limitedInHotel = [];
     private GrantOutcome _outcome = GrantOutcome.Success(new { });
 
     [Fact]
@@ -61,7 +62,8 @@ public class SelfDonationTests
         var untouched = CatalogSnapshotTestSupport.Proxy<IUserGrantService>((method, _) => throw new InvalidOperationException(method));
         var service = new SelfDonationService(untouched, CatalogSnapshotTestSupport.Proxy<IItemDataManager>((method, _) => throw new InvalidOperationException(method)),
             CatalogSnapshotTestSupport.Proxy<ICatalogManager>((method, _) => throw new InvalidOperationException(method)),
-            CatalogSnapshotTestSupport.Proxy<ICommandManager>((method, _) => throw new InvalidOperationException(method)));
+            CatalogSnapshotTestSupport.Proxy<ICommandManager>((method, _) => throw new InvalidOperationException(method)),
+            CatalogSnapshotTestSupport.Proxy<ISelfDonationStore>((method, _) => throw new InvalidOperationException(method)));
 
         Assert.Equal(SelfDonationResult.NotAllowed, await service.Donate(Client([]), isWallItem, spriteId, posterId, amount));
     }
@@ -119,6 +121,16 @@ public class SelfDonationTests
     public async Task LimitedEditionFurniIsRefused()
     {
         Assert.Equal(SelfDonationResult.Failed, await Donate(Allowed(), false, LimitedSprite, "", 1));
+        Assert.Empty(_given);
+        Assert.Empty(_logged);
+    }
+
+    [Fact]
+    public async Task FurniWithALimitedItemInTheHotelIsRefused()
+    {
+        _limitedInHotel.Add(120);
+
+        Assert.Equal(SelfDonationResult.Failed, await Donate(Allowed(), false, FloorSprite, "", 1));
         Assert.Empty(_given);
         Assert.Empty(_logged);
     }
@@ -210,7 +222,9 @@ public class SelfDonationTests
             return Task.FromResult(_outcome);
         });
 
-        return new SelfDonationService(grants, itemData, catalog, commands).Donate(client, isWallItem, spriteId, posterId, amount);
+        var store = CatalogSnapshotTestSupport.Proxy<ISelfDonationStore>((_, args) => _limitedInHotel.Contains((uint)args[0]!));
+
+        return new SelfDonationService(grants, itemData, catalog, commands, store).Donate(client, isWallItem, spriteId, posterId, amount);
     }
 
     private static GameClient Allowed() => Client([PermissionKeys.CatalogSelfDonation]);

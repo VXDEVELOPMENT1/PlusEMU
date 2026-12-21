@@ -20,8 +20,8 @@ public sealed class SelfDonationDatabaseTests : IDisposable
 {
     private const string Migration = "Database/Migrations/200_SelfDonationPermission.sql";
     private const int Staff = 963001, Player = 963002;
-    private const uint Chair = 963201, Poster = 963202, Rare = 963203;
-    private const int ChairSprite = 9632, PosterSprite = 9633, RareSprite = 9634;
+    private const uint Chair = 963201, Poster = 963202, Rare = 963203, Collector = 963204;
+    private const int ChairSprite = 9632, PosterSprite = 9633, RareSprite = 9634, CollectorSprite = 9635;
     private readonly HabbiconDatabaseTests.TestDatabase _database;
     private readonly Dictionary<uint, ItemDefinition> _definitions;
     private readonly AccessControl _access;
@@ -47,12 +47,13 @@ public sealed class SelfDonationDatabaseTests : IDisposable
         {
             [Chair] = Definition(Chair, "donation_chair", ChairSprite, ItemType.Floor),
             [Poster] = Definition(Poster, "poster", PosterSprite, ItemType.Wall),
-            [Rare] = Definition(Rare, "donation_rare_ltd", RareSprite, ItemType.Floor)
+            [Rare] = Definition(Rare, "donation_rare_ltd", RareSprite, ItemType.Floor),
+            [Collector] = Definition(Collector, "donation_collector", CollectorSprite, ItemType.Floor)
         };
         Clean();
         Sql(File.ReadAllText(HabbiconPacketTests.Repo(Migration)));
         Sql("INSERT INTO users (id, username, auth_ticket, credits) VALUES (963001, 'donation_staff', '', 0), (963002, 'donation_player', '', 0); " +
-            "INSERT INTO furniture (id, item_name) VALUES (963201, 'donation_chair'), (963202, 'poster_donation'), (963203, 'donation_rare_ltd'); " +
+            "INSERT INTO furniture (id, item_name) VALUES (963201, 'donation_chair'), (963202, 'poster_donation'), (963203, 'donation_rare_ltd'), (963204, 'donation_collector'); " +
             "INSERT INTO user_roles (user_id, role_id) SELECT 963001, id FROM roles WHERE security_level = 7 ORDER BY id LIMIT 1; " +
             "INSERT INTO user_roles (user_id, role_id) SELECT 963002, id FROM roles WHERE slug = 'default'");
         _access = new AccessControl(_database, new GameClientManager(null!, null!), NullLogger<AccessControl>.Instance, TimeProvider.System);
@@ -100,6 +101,21 @@ public sealed class SelfDonationDatabaseTests : IDisposable
 
         Assert.Equal(0, Scalar("SELECT COUNT(*) FROM items WHERE user_id = 963001"));
         Assert.Equal(0, Scalar("SELECT COUNT(*) FROM logs_client_staff WHERE user_id = 963001"));
+    }
+
+    [RconGrantDatabaseFact]
+    public async Task FurniWithALimitedItemInTheHotelCreatesNothing()
+    {
+        Sql("INSERT INTO items (user_id, room_id, base_item, extra_data, limited_number, limited_stack) VALUES " +
+            "(963002, 0, 963204, '', 1, 10), (963002, 0, 963201, '', 0, 0)");
+
+        Assert.Equal(SelfDonationResult.Failed, await Donate(Staff, false, CollectorSprite, "", 1));
+
+        Assert.Equal(0, Scalar("SELECT COUNT(*) FROM items WHERE user_id = 963001"));
+        Assert.Equal(0, Scalar("SELECT COUNT(*) FROM logs_client_staff WHERE user_id = 963001"));
+
+        Assert.Equal(SelfDonationResult.Success, await Donate(Staff, false, ChairSprite, "", 1));
+        Assert.Equal(1, Scalar("SELECT COUNT(*) FROM items WHERE user_id = 963001 AND base_item = 963201"));
     }
 
     [SchemaMigrationDatabaseFact]
@@ -185,7 +201,7 @@ public sealed class SelfDonationDatabaseTests : IDisposable
         var catalog = CatalogSnapshotTestSupport.Proxy<ICatalogManager>((name, _) => name == "get_Pages" ? pages : throw new InvalidOperationException(name));
         var commands = new CommandManager([], null!, _database, TimeProvider.System, NullLogger<CommandManager>.Instance);
 
-        return new SelfDonationService(grants, items, catalog, commands).Donate(client, isWallItem, spriteId, posterId, amount);
+        return new SelfDonationService(grants, items, catalog, commands, new SelfDonationStore(_database)).Donate(client, isWallItem, spriteId, posterId, amount);
     }
 
     private static ItemDefinition Definition(uint id, string name, int sprite, ItemType type) => new()
@@ -218,7 +234,7 @@ public sealed class SelfDonationDatabaseTests : IDisposable
     }
 
     private void Clean() => Sql("DELETE FROM items WHERE user_id IN (963001, 963002); DELETE FROM logs_client_staff WHERE user_id IN (963001, 963002); " +
-        "DELETE FROM user_roles WHERE user_id IN (963001, 963002); DELETE FROM furniture WHERE id IN (963201, 963202, 963203); " +
+        "DELETE FROM user_roles WHERE user_id IN (963001, 963002); DELETE FROM furniture WHERE id IN (963201, 963202, 963203, 963204); " +
         "DELETE FROM users WHERE id IN (963001, 963002)");
 
     private void Sql(string sql)

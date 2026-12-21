@@ -1,4 +1,6 @@
 using System.Text.RegularExpressions;
+using Dapper;
+using Plus.Database;
 using Plus.HabboHotel.Catalog;
 using Plus.HabboHotel.GameClients;
 using Plus.HabboHotel.Items;
@@ -20,11 +22,26 @@ public interface ISelfDonationService
     Task<SelfDonationResult> Donate(GameClient session, bool isWallItem, int spriteId, string posterId, int amount);
 }
 
+public interface ISelfDonationStore
+{
+    bool HasLimitedItems(uint definitionId);
+}
+
+public sealed class SelfDonationStore(IDatabase database) : ISelfDonationStore
+{
+    public bool HasLimitedItems(uint definitionId)
+    {
+        using var connection = database.Connection();
+
+        return connection.ExecuteScalar<bool>("SELECT EXISTS (SELECT 1 FROM items WHERE base_item = @definitionId AND limited_stack > 0)", new { definitionId });
+    }
+}
+
 /// <summary>
 /// The wired sandbox donation tool: a user with <see cref="PermissionKeys.CatalogSelfDonation"/> gives himself furni of one type.
-/// Limited edition furni is refused, so its serial numbers stay unique. Every donation goes to the staff log.
+/// Limited edition furni is refused, so its serial numbers stay unique. A furni type counts as limited when a catalog offer or any item has a limited stack. Every donation goes to the staff log.
 /// </summary>
-public sealed partial class SelfDonationService(IUserGrantService grants, IItemDataManager itemData, ICatalogManager catalog, ICommandManager commands) : ISelfDonationService
+public sealed partial class SelfDonationService(IUserGrantService grants, IItemDataManager itemData, ICatalogManager catalog, ICommandManager commands, ISelfDonationStore store) : ISelfDonationService
 {
     public const int MaxAmount = 500;
 
@@ -43,7 +60,7 @@ public sealed partial class SelfDonationService(IUserGrantService grants, IItemD
         var type = isWallItem ? ItemType.Wall : ItemType.Floor;
         var definition = itemData.Items.Values.Where(item => item.SpriteId == spriteId && item.Type == type).MinBy(item => item.Id);
 
-        if (definition == null || (definition.IsPoster && !PosterIdPattern().IsMatch(posterId)) || IsLimitedEdition(definition)) {
+        if (definition == null || (definition.IsPoster && !PosterIdPattern().IsMatch(posterId)) || IsLimitedEdition(definition) || store.HasLimitedItems(definition.Id)) {
             return SelfDonationResult.Failed;
         }
 
