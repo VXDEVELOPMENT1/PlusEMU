@@ -37,7 +37,8 @@ internal sealed class ApproachCompletion(Room room, RoomNavigation navigation, A
             && (item.StateGeneration == descriptor.StateGeneration || _resolve(item) is { KeepsUseOnStateChange: true });
 
     private bool HasPermission(RoomUser actor)
-        => !actor.IsBot && actor.GetClient()?.GetHabbo() is { } habbo && ReferenceEquals(habbo.CurrentRoom, room);
+        => !actor.IsBot && actor.GetClient()?.GetHabbo() is { } habbo && ReferenceEquals(habbo.CurrentRoom, room)
+            && !room.GetWired().FurniUseBlockedByCamera(actor);
 
     // Ownership of busy/lock fields moves to the interactor's own timed state machine here.
     private bool Start(RoomUser actor, ApproachDescriptor descriptor)

@@ -104,7 +104,7 @@ public sealed class NavigatorTextSearchTests
         var groups = CatalogSnapshotTestSupport.Proxy<IGroupManager>((method, _) => throw new InvalidOperationException(method));
         var rooms = CatalogSnapshotTestSupport.Proxy<IRoomManager>((method, _) => throw new InvalidOperationException(method));
 
-        return (new NavigatorSearchService(navigator, store, rooms, groups, new Rooms()), searches);
+        return (new NavigatorSearchService(navigator, store, rooms, groups, new Rooms(), new MemoryNavigatorPreferenceStore()), searches);
     }
 
     private sealed class Rooms : IRoomDataLoader

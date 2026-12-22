@@ -19,6 +19,9 @@ public interface IMarketplaceOfferStore
     // Claims the user's sold offers in one transaction. Returns the user's new credit balance, or null (nothing changed) when nothing
     // was sold, a claim is negative, the total overflows, or balanceAfter has no balance for the total.
     int? ClaimSold(int userId, Func<int, int?> balanceAfter);
+
+    // The credits the user's sold offers wait to pay.
+    long SoldCredits(int userId) => throw new NotSupportedException();
 }
 
 public sealed class MarketplaceOfferStore(IDatabase database) : IMarketplaceOfferStore
@@ -82,6 +85,13 @@ public sealed class MarketplaceOfferStore(IDatabase database) : IMarketplaceOffe
             MarketplaceCommit.Rollback(transaction);
             throw;
         }
+    }
+
+    public long SoldCredits(int userId)
+    {
+        using var connection = database.Connection();
+
+        return connection.ExecuteScalar<long>("SELECT COALESCE(SUM(`asking_price`), 0) FROM `catalog_marketplace_offers` WHERE `user_id` = @userId AND `state` = '2'", new { userId });
     }
 
     public int? ClaimSold(int userId, Func<int, int?> balanceAfter)

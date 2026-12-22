@@ -54,8 +54,9 @@ public partial class ModernWiredRuntimeTests
     private static void AssertBubble(TeleportFixture f, byte[] body, string text, int x, int y)
     {
         var bubble = new WireReader(body);
-        Assert.Equal((-1, text, 0, 253, 0, -1, f.User.VirtualId, -1, true, x, y),
-            (bubble.Int(), bubble.String(), bubble.Int(), bubble.Int(), bubble.Int(), bubble.Int(), bubble.Int(), bubble.Int(), bubble.Bool(), bubble.Int(), bubble.Int()));
+        Assert.Equal((-1, text, 0, 253, 0, -1, f.User.VirtualId, -1, true, x, y, -1),
+            (bubble.Int(), bubble.String(), bubble.Int(), bubble.Int(), bubble.Int(), bubble.Int(), bubble.Int(), bubble.Int(), bubble.Bool(), bubble.Int(), bubble.Int(),
+                bubble.Int()));
         bubble.End();
     }
 

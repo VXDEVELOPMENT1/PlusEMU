@@ -1,6 +1,5 @@
 using Plus.HabboHotel.GameClients;
 using Plus.HabboHotel.Users;
-using Plus.HabboHotel.Users.Messenger.FriendBar;
 
 namespace Plus.Communication.Packets.Outgoing.Sound;
 
@@ -10,27 +9,27 @@ public class SoundSettingsComposer : IServerPacket
     private readonly bool _chatPreference;
     private readonly bool _invitesStatus;
     private readonly bool _focusPreference;
-    private readonly int _friendBarState;
+    private readonly int _uiFlags;
     private readonly WiredAccountPreferences _wired;
     private readonly ChatDisplayPreferences _display;
     private readonly KeyboardLayout _keyboardLayout;
 
     public uint MessageId => ServerPacketHeader.SoundSettingsComposer;
 
-    public SoundSettingsComposer(IEnumerable<int> volumes, bool chatPreference, bool invitesStatus, bool focusPreference, int friendBarState, WiredAccountPreferences wired, ChatDisplayPreferences display, KeyboardLayout keyboardLayout)
+    public SoundSettingsComposer(IEnumerable<int> volumes, bool chatPreference, bool invitesStatus, bool focusPreference, int uiFlags, WiredAccountPreferences wired, ChatDisplayPreferences display, KeyboardLayout keyboardLayout)
     {
         _volumes = volumes.ToArray();
         _chatPreference = chatPreference;
         _invitesStatus = invitesStatus;
         _focusPreference = focusPreference;
-        _friendBarState = friendBarState;
+        _uiFlags = uiFlags;
         _wired = wired;
         _display = display;
         _keyboardLayout = keyboardLayout;
     }
 
     public static SoundSettingsComposer For(Habbo habbo) => new(habbo.ClientVolume, habbo.ChatPreference, habbo.AllowMessengerInvites,
-        habbo.FocusPreference, FriendBarStateUtility.GetInt(habbo.FriendbarState), habbo.WiredPreferences, habbo.ChatDisplay, habbo.KeyboardLayout);
+        habbo.FocusPreference, habbo.UiFlags, habbo.WiredPreferences, habbo.ChatDisplay, habbo.KeyboardLayout);
 
     public void Compose(IOutgoingPacket packet)
     {
@@ -43,7 +42,7 @@ public class SoundSettingsComposer : IServerPacket
         packet.WriteBoolean(_chatPreference);
         packet.WriteBoolean(_invitesStatus);
         packet.WriteBoolean(_focusPreference);
-        packet.WriteInteger(_friendBarState);
+        packet.WriteInteger(_uiFlags);
         packet.WriteInteger(0);
         packet.WriteBoolean(_wired.MenuButton);
         packet.WriteBoolean(_wired.InspectButton);

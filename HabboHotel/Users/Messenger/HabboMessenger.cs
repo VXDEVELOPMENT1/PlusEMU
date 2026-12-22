@@ -17,7 +17,6 @@ public class HabboMessenger
 
     public event EventHandler<FriendRequestModifiedEventArgs>? FriendRequestUpdated;
     public event EventHandler<MessengerMessageEventArgs>? RoomInviteReceived;
-    public event EventHandler<MessengerMessageEventArgs>? MessageReceived;
     public event EventHandler<FriendStatusUpdatedEventArgs>? FriendStatusUpdated;
 
     public event EventHandler? StatusUpdated;
@@ -102,18 +101,6 @@ public class HabboMessenger
         return false;
     }
 
-    // The caller passes the operation's single captured time so the rate check never samples the clock again.
-    internal bool TrySendHabbicon(DateTimeOffset now)
-    {
-        if (IncrementFloodCounter(now)) {
-            return false;
-        }
-
-        _lastMessageAt = now.ToUniversalTime();
-
-        return true;
-    }
-
     public MessageError? SendMessage(string message)
     {
         if (string.IsNullOrWhiteSpace(message)) {
@@ -129,15 +116,6 @@ public class HabboMessenger
         _lastMessageAt = sentAt.ToUniversalTime();
 
         return null;
-    }
-
-    public void ReceiveMessage(MessengerBuddy friend, string message)
-    {
-        if (string.IsNullOrWhiteSpace(message)) {
-            return;
-        }
-
-        MessageReceived?.Invoke(this, new(friend, message));
     }
 
     public void AddFriend(MessengerBuddy friend)

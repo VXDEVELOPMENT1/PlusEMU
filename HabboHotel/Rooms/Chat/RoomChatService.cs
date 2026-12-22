@@ -20,7 +20,7 @@ namespace Plus.HabboHotel.Rooms.Chat;
 
 public interface IRoomChatService
 {
-    Task Chat(GameClient session, string message, int colour);
+    Task Chat(GameClient session, string message, int colour, int trackingId = RoomChatPacket.NoTrackingId);
     Task Shout(GameClient session, string message, int colour);
     Task Whisper(GameClient session, string parameters, int colour);
 }
@@ -44,11 +44,12 @@ public sealed class RoomChatService(
     // `users.username` holds 125 characters, so a longer whisper target matches nobody.
     private const int MaxUsernameLength = 125;
 
-    public Task Chat(GameClient session, string message, int colour) => PublicChat(session, message, colour, false);
+    public Task Chat(GameClient session, string message, int colour, int trackingId = RoomChatPacket.NoTrackingId) =>
+        PublicChat(session, message, colour, false, trackingId);
 
-    public Task Shout(GameClient session, string message, int colour) => PublicChat(session, message, colour, true);
+    public Task Shout(GameClient session, string message, int colour) => PublicChat(session, message, colour, true, RoomChatPacket.NoTrackingId);
 
-    private async Task PublicChat(GameClient session, string message, int colour, bool shout)
+    private async Task PublicChat(GameClient session, string message, int colour, bool shout, int trackingId)
     {
         var habbo = session.GetHabbo();
 
@@ -159,7 +160,7 @@ public sealed class RoomChatService(
             user.UnIdle();
         }
 
-        user.OnChat(user.LastBubble, message, shout);
+        user.OnChat(user.LastBubble, message, shout, trackingId);
 
         if (room.GetRoomUserManager().GetRoomUsers().Count > 1) {
             rewardTrackManager.Progress(session, RewardTrackActions.ChatWithSomeone);
@@ -208,6 +209,10 @@ public sealed class RoomChatService(
         var user = room.GetRoomUserManager().GetRoomUserByHabbo(habbo.Id);
 
         if (user == null) {
+            return;
+        }
+
+        if (room.GetWired().ChatBlockedByCamera(user)) {
             return;
         }
 

@@ -27,9 +27,9 @@ public sealed class UserProfileEventTests
         await new SetSoundSettingsEvent(profiles).Parse(null!, HabbiconTestSupport.Incoming(-1, 50, 101, 30));
 
         await new SetChatStylePreferenceEvent(profiles).Parse(null!, HabbiconTestSupport.Incoming(42));
-        await new SetUIFlagsEvent(profiles).Parse(null!, HabbiconTestSupport.Incoming(1));
+        await new SetUIFlagsEvent(profiles).Parse(null!, HabbiconTestSupport.Incoming(7));
         Assert.Equal(42, profiles.Bubble);
-        Assert.Equal(1, profiles.FriendBar);
+        Assert.Equal(7, profiles.UiFlags);
 
         Assert.True(profiles.Invites);
         Assert.Equal(new SoundVolumeRequest(-1, 50, 101, 30), profiles.Volumes);
@@ -119,7 +119,7 @@ public sealed class UserProfileEventTests
         public string? Motto { get; private set; }
         public bool Focus { get; private set; }
         public int Bubble { get; private set; }
-        public int FriendBar { get; private set; }
+        public int UiFlags { get; private set; }
         public bool Invites { get; private set; }
         public SoundVolumeRequest? Volumes { get; private set; }
         public void ShowUserObject(GameClient session) { }
@@ -152,7 +152,7 @@ public sealed class UserProfileEventTests
 
             return Task.CompletedTask;
         }
-        public void SetFriendBarState(GameClient session, int state) => FriendBar = state;
+        public void SetUiFlags(GameClient session, int flags) => UiFlags = flags;
         public Task SetWiredPreferences(GameClient session, WiredAccountPreferences preferences) => Task.CompletedTask;
     }
 }

@@ -14,9 +14,10 @@ public interface INavigatorPresentationService
     void ShowUserFlatCategories(GameClient session);
     void ShowEventCategories(GameClient session);
     void FindFriends(GameClient session);
+    void ShowCategoriesWithUserCount(GameClient session);
 }
 
-public sealed class NavigatorPresentationService(INavigatorManager navigator, IRoomManager rooms) : INavigatorPresentationService
+public sealed class NavigatorPresentationService(INavigatorManager navigator, IRoomManager rooms, INavigatorPreferenceStore preferences) : INavigatorPresentationService
 {
     public void FindFriends(GameClient session)
     {
@@ -33,8 +34,10 @@ public sealed class NavigatorPresentationService(INavigatorManager navigator, IR
         var searchCodes = navigator.TopLevelItems.Select(item => item.SearchCode).ToImmutableArray();
         session.Send(new NavigatorMetaDataParserComposer(searchCodes));
         session.Send(new NavigatorLiftedRoomsComposer());
-        session.Send(new NavigatorCollapsedCategoriesComposer());
-        session.Send(new NavigatorPreferencesComposer());
+        var userId = session.GetHabbo().Id;
+        session.Send(new NavigatorCollapsedCategoriesComposer(preferences.GetCollapsedCategories(userId).ToImmutableArray()));
+        session.Send(new NavigatorSavedSearchesComposer(preferences.GetSavedSearches(userId).ToImmutableArray()));
+        session.Send(new NavigatorPreferencesComposer(preferences.GetWindow(userId) ?? NavigatorWindowPreferences.Default));
     }
 
     public void ShowUserFlatCategories(GameClient session)
@@ -42,6 +45,18 @@ public sealed class NavigatorPresentationService(INavigatorManager navigator, IR
         var permissions = session.GetHabbo().Access.Keys;
         var rows = navigator.FlatCategories.Select(category => NavigatorCategoryRow.CaptureForUser(category, permissions)).ToImmutableArray();
         session.Send(new UserFlatCatsComposer(rows));
+    }
+
+    public void ShowCategoriesWithUserCount(GameClient session)
+    {
+        var loaded = rooms.GetRooms();
+        var counts = navigator.FlatCategories.Select(category =>
+        {
+            var inCategory = loaded.Where(room => room.Data.Category == category.Id).ToList();
+
+            return new NavigatorCategoryUserCount(category.Id, inCategory.Sum(room => room.Data.UsersNow), inCategory.Sum(room => room.Data.UsersMax));
+        }).ToImmutableArray();
+        session.Send(new CategoriesWithVisitorCountComposer(counts));
     }
 
     public void ShowEventCategories(GameClient session)

@@ -24,7 +24,7 @@ public partial class PlacedFurniRoomTests
     public async Task ToggleStateReopensItsPicksInHashSetOrder(int[] sent, int[] reopened)
     {
         PickOrderRoom(sent, null);
-        var service = new WiredConfigurationService(new CanonicalStore(null), null!, null!, TestLogging.For<WiredConfigurationService>());
+        var service = new WiredConfigurationService(new CanonicalStore(null), null!, null!, TestLogging.For<WiredConfigurationService>(), new EverySaveInItsOwnSlot());
 
         await new SaveWiredEffectConfigEvent(service).Parse(_client,
             ClientPacket([(int)PickOrderBox, 1, 0, "", sent.Length, .. sent.Cast<object>(), 0, 1, 100, 0, 0, 0]));
@@ -39,7 +39,7 @@ public partial class PlacedFurniRoomTests
     {
         PickOrderRoom([618, 605, -611, 602], null);
         var store = new CanonicalStore(null);
-        var service = new WiredConfigurationService(store, null!, null!, TestLogging.For<WiredConfigurationService>());
+        var service = new WiredConfigurationService(store, null!, null!, TestLogging.For<WiredConfigurationService>(), new EverySaveInItsOwnSlot());
         await new SaveWiredEffectConfigEvent(service).Parse(_client, ClientPacket((int)PickOrderBox, 1, 0, "", 4, 618, 605, -611, 602, 0, 1, 100, 0, 0, 0));
         var saved = Assert.Single(store.Saves);
         Assert.Equal(new uint[] { 618, 605, 611, 602 }, saved.SelectedItems);

@@ -38,7 +38,8 @@ public static class WiredTriggerConfiguration
         [UnreleasedHabboFeatures.GroupMembershipTrigger] = WiredEventKind.GroupMembership,
         [Addons.WiredContextMenuRule.Trigger] = WiredEventKind.ContextMenu,
         [Ui.WiredUiRules.InputTrigger] = WiredEventKind.UiInput,
-        [Ui.WiredUiRules.ClosedTrigger] = WiredEventKind.UiClosed
+        [Ui.WiredUiRules.ClosedTrigger] = WiredEventKind.UiClosed,
+        [Cinematic.WiredCinematicRules.SkipCameraTrigger] = WiredEventKind.CameraSkip
     };
     /// <summary>The saved action 9 that no avatar action matches: the hotel stores it, but the client does not offer it.</summary>
     public const int UnofferedAction = 13;
@@ -204,6 +205,7 @@ public static class WiredTriggerConfiguration
             case Addons.WiredContextMenuRule.Trigger:
             case Ui.WiredUiRules.InputTrigger:
             case Ui.WiredUiRules.ClosedTrigger:
+            case Cinematic.WiredCinematicRules.SkipCameraTrigger:
             // The October triggers exist only as native editor records (WiredNativeAuxiliaryEditor.October); this is their empty default.
             case "wf_trg_game_starts":
             case "wf_trg_game_ends":

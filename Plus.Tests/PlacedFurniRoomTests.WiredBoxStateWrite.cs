@@ -25,7 +25,7 @@ public partial class PlacedFurniRoomTests
         typeof(Plus.HabboHotel.Rooms.Instance.WiredComponent).GetField("_configurationStore", BindingFlags.Instance | BindingFlags.NonPublic)!
             .SetValue(wired, new CanonicalStore(null));
         var service = new WiredConfigurationService(TestWiredConfigurationStore.Instance, null!, new FakeWordFilter(),
-            TestLogging.For<WiredConfigurationService>());
+            TestLogging.For<WiredConfigurationService>(), new EverySaveInItsOwnSlot());
         AddSpeechBox(301, "wf_trg_says_something", new() { IntParams = [1, 0, 0], Text = "go" }, 0);
         PlaceUnsaved(302, "wf_act_change_var_val", 1);
         var box = WiredBox(310, "wf_act_move_rotate", 2, 2).Item;

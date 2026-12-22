@@ -14,7 +14,7 @@ public interface IMessengerPresentationService
     void ShowFriendRequests(GameClient session);
 }
 
-public sealed class MessengerPresentationService(IMessengerDataLoader messengerDataLoader, ICacheManager cacheManager, ISettingsManager settings) : IMessengerPresentationService
+public sealed class MessengerPresentationService(IConsoleMessageStore consoleMessages, ICacheManager cacheManager, ISettingsManager settings) : IMessengerPresentationService
 {
     private const int FriendPageSize = 500;
 
@@ -36,14 +36,8 @@ public sealed class MessengerPresentationService(IMessengerDataLoader messengerD
             }
         }
 
-        var messages = await messengerDataLoader.GetAndDeleteOfflineMessages(habbo.Id);
-
-        foreach (var (userId, report) in messages) {
-            var sender = friends.FirstOrDefault(friend => friend.Id == userId);
-
-            foreach (var (message, secondsAgo) in report) {
-                session.Send(new NewConsoleMessageComposer(userId, message, secondsAgo, sender?.Username ?? string.Empty, sender?.Look ?? string.Empty));
-            }
+        foreach (var message in await consoleMessages.TakeOffline(habbo.Id)) {
+            session.Send(new NewConsoleMessageComposer(message.SenderId, message));
         }
     }
 

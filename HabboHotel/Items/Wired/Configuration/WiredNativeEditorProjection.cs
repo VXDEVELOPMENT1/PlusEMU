@@ -66,7 +66,7 @@ public static class WiredNativeEditorProjection
 
         // These four cards refuse every save with picks in the first list (chests, a room linker)
         // and keep a second list saved alone, reopening it in HashSet order.
-        if (UnprovenPickCards.Contains(name)) {
+        if (UnprovenPickCards.Contains(name) || Cinematic.WiredCinematicRules.IsBox(name)) {
             return name is "wf_act_give_currency" or "wf_act_give_furni" or "wf_act_teleport_to_room" or "wf_cnd_chest_has_items"
                 ? metadata with { HashSetSecondaryPickOrder = true } : metadata;
         }
@@ -226,7 +226,9 @@ public static class WiredNativeEditorProjection
     /// with an empty name, which only a save is refused for.
     /// </summary>
     public static string? SaveRefusal(WiredBoxDescriptor descriptor, WiredNativeEditorConfiguration native) =>
-        Supports(descriptor.CanonicalName) ? WiredTextAddonRules.Refusal(descriptor.CanonicalName, native) : null;
+        Supports(descriptor.CanonicalName)
+            ? WiredTextAddonRules.Refusal(descriptor.CanonicalName, native) ?? Cinematic.WiredCinematicRules.SaveRefusal(descriptor.CanonicalName, native)
+            : null;
 
     /// <summary>
     /// A save the hotel drops without any reply: no error and no save success.
@@ -441,6 +443,10 @@ public static class WiredNativeEditorProjection
         }
 
         native = WithoutHotelInt(name, native);
+
+        if (Supports(name)) {
+            native = Cinematic.WiredCinematicRules.Normalize(name, native, Metadata(name));
+        }
 
         // These boxes store a save in a normal form instead of refusing most odd values.
         if (Supports(name)) {

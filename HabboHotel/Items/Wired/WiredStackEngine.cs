@@ -43,6 +43,7 @@ internal sealed partial class WiredStackEngine
     private static long _nextChainId;
     private ScheduledAction? _executingAction;
     private ActionChain? _flushingChain;
+    internal long ExecutingDelay => _executingAction?.DelayMilliseconds ?? 0;
     internal object? ExecutingFiring => _executingAction?.Chain ?? _flushingChain;
     internal (long Firing, long At)? ExecutingMoment => _executingAction is { } step ? step.Chain.FirstResumeAt + step.DelayMilliseconds is { } at ? (step.Chain.Id, at) : null
         : _flushingChain is { LastMoment: { } last } chain ? (chain.Id, last) : null;
@@ -516,7 +517,9 @@ internal sealed partial class WiredStackEngine
                     PriorityHeight = ordered ? step.Box.Item.GetZ : height,
                     PriorityId = ordered ? step.Box.Item.Id : id,
                     PriorityFiring = firing,
-                    PriorityOrder = ranks[index]
+                    PriorityOrder = ranks[index],
+                    CinematicPlace = Cinematic.WiredCinematicRules.RunOrderOf(PrecedenceKey(step.Box)),
+                    CinematicReleased = ordered
                 };
                 _schedule.Enqueue(scheduled, (due, scheduled.PriorityHeight, scheduled.PriorityId,
                     scheduled.PriorityFiring, scheduled.PriorityOrder));
@@ -661,11 +664,13 @@ internal sealed partial class WiredStackEngine
         }
 
         _draining = true;
+        _cinematicHeld = false;
         var resumeAt = _now();
         var prune = false;
         var batches = new HashSet<ActionChain>();
         var deferred = new List<(ScheduledAction Action, (long Due, double Height, uint Id, long Firing, int Order) Priority)>();
         var readers = new List<(ScheduledAction Action, (long Due, double Height, uint Id, long Firing, int Order) Priority)>();
+        var cinematic = new List<(ScheduledAction Action, (long Due, double Height, uint Id, long Firing, int Order) Priority)>();
 
         try {
             do {
@@ -675,6 +680,7 @@ internal sealed partial class WiredStackEngine
                 }
 
                 readers.Clear();
+                ReleaseCinematic(cinematic);
 
                 while (_schedule.TryPeek(out _, out var priority) && priority.Due <= resumeAt && !OutOfBudget()) {
                     var scheduled = _schedule.Dequeue();
@@ -726,6 +732,19 @@ internal sealed partial class WiredStackEngine
                         continue;
                     }
 
+                    // Without Execute in Order the cinematic effects of one event wait until all its stacks have run their other effects.
+                    if (scheduled is { CinematicPlace: not null, CinematicReleased: false }) {
+                        if (_dispatchAdvanceDepth > 0) {
+                            deferred.Add((scheduled, priority));
+                            _cinematicHeld = true;
+                        }
+                        else {
+                            cinematic.Add((scheduled, priority));
+                        }
+
+                        continue;
+                    }
+
                     // Default-mode Show Message with a variable placeholder reads the state after the wave's changes apply.
                     if (!scheduled.ReadReleased && ReadsVariableText(scheduled, chain)) {
                         scheduled.ReadReleased = true;
@@ -735,6 +754,10 @@ internal sealed partial class WiredStackEngine
                     }
 
                     var action = scheduled.Box;
+
+                    if (_openCinematic is { } open && (scheduled.CinematicGroup == null || scheduled.CinematicGroup != open.CinematicGroup)) {
+                        SettleCinematic();
+                    }
 
                     try {
                         if (!IsAttached(action) || (action.Item.GetX, action.Item.GetY) != chain.Tile) {
@@ -777,6 +800,10 @@ internal sealed partial class WiredStackEngine
                         }
                         finally {
                             _executingAction = previousAction;
+
+                            if (scheduled.CinematicPlace != null) {
+                                _openCinematic = scheduled;
+                            }
                         }
 
                         // A later step of an action that already ran (a teleport's republish, landing and effect end) does not flash the box again. Teleport To flashes once, with its stack's firing.
@@ -792,15 +819,17 @@ internal sealed partial class WiredStackEngine
                     }
                 }
 
+                SettleCinematic();
+
                 foreach (var batch in batches.Where(_pending.Contains)) {
                     FlushVariableChanges(batch);
                 }
 
                 batches.Clear();
-            } while (readers.Count > 0 && !OutOfBudget());
+            } while (readers.Count + cinematic.Count > 0 && !OutOfBudget());
         }
         finally {
-            foreach (var reader in readers) {
+            foreach (var reader in readers.Concat(cinematic)) {
                 _schedule.Enqueue(reader.Action, reader.Priority);
             }
 
@@ -822,6 +851,59 @@ internal sealed partial class WiredStackEngine
 
         if (!_roomTickDrain) {
             DrainReadySignals();
+        }
+    }
+
+    private bool _cinematicHeld;
+    private ScheduledAction? _openCinematic;
+
+    /// <summary>Gives each viewer its operations of the cinematic effects that just ran; set by the room.</summary>
+    internal Action<Random>? CinematicSettled { get; set; }
+
+    // Puts the waiting cinematic effects of one event and one delay together, in the run order of their types.
+    private void ReleaseCinematic(List<(ScheduledAction Action, (long Due, double Height, uint Id, long Firing, int Order) Priority)> waiting)
+    {
+        // Two events can be equal records, so they are told apart by reference.
+        foreach (var wave in waiting.GroupBy(step => step.Action.Chain.Context.Runtime!.Event, ReferenceEqualityComparer.Instance)
+                     .SelectMany(steps => steps.GroupBy(step => step.Action.DelayMilliseconds))) {
+            var (due, _, _, firing, _) = wave.Min(step => step.Priority);
+
+            foreach (var place in wave.GroupBy(step => step.Action.CinematicPlace!.Value)) {
+                var group = new object();
+
+                foreach (var (action, _) in place) {
+                    action.CinematicReleased = true;
+                    action.CinematicGroup = group;
+                    _schedule.Enqueue(action, (due, 0, 0, firing, AfterOtherEffects + place.Key));
+                }
+            }
+        }
+
+        waiting.Clear();
+    }
+
+    private const int AfterOtherEffects = 1 << 20;
+
+    private void SettleCinematic()
+    {
+        if (_openCinematic is not { } last) {
+            return;
+        }
+
+        _openCinematic = null;
+        var (previousAction, previousRuntime) = (_executingAction, _runtimeContext);
+        (_executingAction, _runtimeContext) = (last, last.Chain.Context.Runtime);
+
+        try {
+            CinematicSettled?.Invoke(_effectOrderRandom);
+            FlushExternal();
+        }
+        catch (Exception error) {
+            SealPublication();
+            _error(error);
+        }
+        finally {
+            (_executingAction, _runtimeContext) = (previousAction, previousRuntime);
         }
     }
 
@@ -1165,6 +1247,10 @@ internal sealed partial class WiredStackEngine
         public long DelayMilliseconds { get; init; }
         public bool DelayElapsed { get; set; }
         public bool ReadReleased { get; set; }
+        public int? CinematicPlace { get; init; }
+        public bool CinematicReleased { get; set; }
+        /// <summary>Shared by the effects that compete for a viewer; null with Execute in Order.</summary>
+        public object? CinematicGroup { get; set; }
         public bool OnRoomTick { get; init; }
         public bool AfterAvatarUpdates { get; init; }
     }

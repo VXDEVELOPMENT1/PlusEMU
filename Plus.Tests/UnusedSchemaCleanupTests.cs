@@ -38,9 +38,9 @@ public sealed class UnusedSchemaCleanupTests
         }
     }
 
-    // A new hotel has no ledger yet, so the emulator looks for each old migration's marker. None may look unapplied.
+    // FreshInstall.sql lists the migrations it contains. One that runs again could undo what a later one did.
     [SchemaMigrationDatabaseFact]
-    public async Task ANewHotelStartsWithoutRunningAnOldMigration()
+    public async Task ANewHotelStartsWithoutRunningAMigration()
     {
         var server = new MySqlConnectionStringBuilder(Environment.GetEnvironmentVariable(SchemaMigrationDatabaseFactAttribute.Variable));
         var schema = "unused_schema_start_" + Guid.NewGuid().ToString("N");
@@ -53,10 +53,8 @@ public sealed class UnusedSchemaCleanupTests
 
             Assert.True(await migrator.Run(MigrationMode.Startup));
 
-            var unsafeToRerun = scripts.Where(script => script.Probe != null && !script.Rerunnable).Select(script => script.Id).ToHashSet();
-            var applied = root.Query<string>($"SELECT migration FROM `{schema}`.schema_migrations WHERE source = 'applied'").ToList();
-            Assert.Contains("131_DropUnusedColumnsAndLogs.sql", applied);
-            Assert.DoesNotContain(applied, unsafeToRerun.Contains);
+            Assert.Equal(scripts.Select(script => (script.Id, script.Checksum, "fresh_install")).Order(),
+                root.Query<(string, string, string)>($"SELECT migration, checksum, source FROM `{schema}`.schema_migrations").Order());
         }
         finally {
             root.Execute($"DROP DATABASE `{schema}`");

@@ -113,7 +113,7 @@ public partial class PlacedFurniRoomTests
     // quantifier, the furni sources [types, chests, variable furni], the user source, no variable, then the second picks.
     private async Task SaveTypeCondition(int amount, int comparison, uint[] picks, uint[] secondary)
     {
-        var service = new WiredConfigurationService(TestWiredConfigurationStore.Instance, null!, new FakeWordFilter(), TestLogging.For<WiredConfigurationService>());
+        var service = new WiredConfigurationService(TestWiredConfigurationStore.Instance, null!, new FakeWordFilter(), TestLogging.For<WiredConfigurationService>(), new EverySaveInItsOwnSlot());
 
         await new SaveWiredConditionConfigEvent(service).Parse(_client, ClientPacket([(int)TypeConditionId, 4, amount, 0, -20, comparison, "",
             picks.Length, .. picks.Select(id => (object)(int)id), 0, 3, 100, 101, 0, 1, 0, 0, secondary.Length, .. secondary.Select(id => (object)(int)id)]));

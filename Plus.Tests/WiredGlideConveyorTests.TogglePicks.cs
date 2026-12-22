@@ -63,7 +63,7 @@ public sealed partial class WiredGlideConveyorTests
     // The client sends an action save as: item, ints, text, picks, delay, furni sources, user sources, variables, secondary picks.
     private static void SavePicks(Fixture f, RoomUser owner, List<(uint Header, byte[] Payload)> frames, uint box, int[] ints, params int[] picks)
     {
-        var service = new WiredConfigurationService(new SavedConfigurations([]), null!, new FakeWordFilter(), TestLogging.For<WiredConfigurationService>());
+        var service = new WiredConfigurationService(new SavedConfigurations([]), null!, new FakeWordFilter(), TestLogging.For<WiredConfigurationService>(), new EverySaveInItsOwnSlot());
         frames.Clear();
         object[] fields = [(int)box, ints.Length, .. ints.Cast<object>(), "", picks.Length, .. picks.Cast<object>(), 0, 1, 100, 0, 0, 0];
         f.Owned(() => new SaveWiredEffectConfigEvent(service).Parse(owner.GetClient()!, EditorTestSupport.Incoming(fields)).GetAwaiter().GetResult());

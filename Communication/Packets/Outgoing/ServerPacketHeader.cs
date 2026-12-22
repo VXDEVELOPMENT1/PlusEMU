@@ -16,8 +16,9 @@ public static class ServerPacketHeader
     public const uint GamePlayerValueComposer = 2658;
     public const uint GenericErrorComposer = 1425;
     public const uint ErrorReportComposer = 2708;
+    public const uint RateLimitedComposer = 75;
     public const uint DisconnectReasonComposer = 4000;
-    public const uint SetUniqueIdComposer = 65511;
+    public const uint SetUniqueIdComposer = 2170;
     public const uint AvailabilityStatusComposer = 1696;
 
     // Avatar
@@ -160,6 +161,8 @@ public static class ServerPacketHeader
     public const uint NavigatorFlatCatsComposer = 380;
     public const uint NavigatorMetaDataParserComposer = 2794;
     public const uint NavigatorCollapsedCategoriesComposer = 3017;
+    public const uint NavigatorSavedSearchesComposer = 1230;
+    public const uint CategoriesWithVisitorCountComposer = 3286;
 
     // Messenger
     public const uint BuddyListComposer = 2882;
@@ -223,7 +226,6 @@ public static class ServerPacketHeader
     public const uint NewGroupInfoComposer = 3253;
     public const uint GroupInfoComposer = 2814;
     public const uint GroupCreationWindowComposer = 22;
-    public const uint SetGroupIdComposer = 621;
     public const uint GroupMembersComposer = 3646;
     public const uint UpdateFavouriteGroupComposer = 1803;
     public const uint GroupMemberUpdatedComposer = 1444;
@@ -254,7 +256,6 @@ public static class ServerPacketHeader
     public const uint SoundSettingsComposer = 1089;
 
     public const uint AvatarAspectUpdateComposer = 708;
-    public const uint HelperToolComposer = 134;
     public const uint RoomErrorNotifComposer = 3525;
     public const uint FollowFriendFailedComposer = 3400;
 
@@ -265,8 +266,6 @@ public static class ServerPacketHeader
     public const uint MessengerErrorComposer = 1100;
     public const uint MarketplaceCanMakeOfferResultComposer = 3894;
     public const uint GameAccountStatusComposer = 3963;
-    public const uint GuestRoomSearchResultComposer = 3304;
-    public const uint NewUserExperienceGiftOfferComposer = 2878;
     public const uint UpdateUsernameComposer = 2031;
     public const uint VoucherRedeemOkComposer = 3130;
     public const uint FigureSetIdsComposer = 3660;
@@ -294,6 +293,9 @@ public static class ServerPacketHeader
     public const uint BonusRareInfoComposer = 2480;
     public const uint RoomEventComposer = 2171;
     public const uint MarketplaceItemStatsComposer = 3314;
+    public const uint IncomeRewardStatusComposer = 3667;
+    public const uint IncomeRewardClaimResponseComposer = 33;
+    public const uint IncomeRewardNotificationComposer = 2534;
     public const uint HabboSearchResultComposer = 3059;
     public const uint PetHorseFigureInformationComposer = 184;
     public const uint PetInventoryComposer = 765;
@@ -306,8 +308,6 @@ public static class ServerPacketHeader
     public const uint RecyclerFinishedComposer = 1085;
     public const uint GetRoomBannedUsersComposer = 220;
     public const uint RoomRatingComposer = 2939;
-    public const uint PlayableGamesComposer = 65482;
-    public const uint TalentTrackLevelComposer = 3422;
     public const uint JoinQueueComposer = 65499;
     public const uint MarketPlaceOwnOffersComposer = 2221;
     public const uint PetBreedingComposer = 1364;
@@ -349,14 +349,9 @@ public static class ServerPacketHeader
     public const uint GetYouTubeVideoComposer = 741;
     public const uint CheckPetNameComposer = 511;
     public const uint RespectPetNotificationComposer = 2607;
-    public const uint EnforceCategoryUpdateComposer = 374;
-    public const uint CommunityGoalHallOfFameComposer = 2652;
     public const uint RoomOccupiedTilesComposer = 2634;
-    public const uint SendGameInvitationComposer = 65415;
     public const uint GiftWrappingErrorComposer = 634;
     public const uint PromoArticlesComposer = 1916;
-    public const uint Game1WeeklyLeaderboardComposer = 65423;
-    public const uint RentableSpacesErrorComposer = 1008;
     public const uint AddExperiencePointsComposer = 1481;
     public const uint GetRoomFilterListComposer = 1397;
     public const uint GameAchievementListComposer = 49;
@@ -368,6 +363,7 @@ public static class ServerPacketHeader
     public const uint MOTDNotificationComposer = 784;
     public const uint PopularRoomTagsResultComposer = 2897;
     public const uint NewConsoleMessageComposer = 2057;
+    public const uint ConsoleMessageHistoryComposer = 285;
     public const uint RoomPropertyComposer = 2829;
     public const uint MarketPlaceOffersComposer = 228;
     public const uint TalentTrackComposer = 12;
@@ -382,12 +378,14 @@ public static class ServerPacketHeader
     public const uint LoadGameComposer = 65477;
     public const uint UpdateMagicTileComposer = 65486;
     public const uint MaintenanceStatusComposer = 3376;
+    public const uint InfoHotelClosingComposer = 1581;
+    public const uint InfoHotelClosedComposer = 1717;
+    public const uint LoginFailedHotelClosedComposer = 1906;
     public const uint Game3WeeklyLeaderboardComposer = 1764;
-    public const uint GameListComposer = 65500;
     public const uint RoomMuteSettingsComposer = 631;
     public const uint RoomInviteComposer = 124;
     public const uint FriendFurniOtherLockConfirmedComposer = 2495;
-    public const uint FriendFurniCancelLockComposer = 65420;
+    public const uint FriendFurniCancelLockComposer = 865;
     public const uint BroadcastMessageAlertComposer = 3464;
     public const uint ModeratorMessageComposer = 3203;
     public const uint MarketplaceCancelOfferResultComposer = 450;
@@ -404,9 +402,6 @@ public static class ServerPacketHeader
     public const uint UserHabbiconStatusChangedComposer = 11;
     public const uint HabbiconShopDataComposer = 1115;
     public const uint HabbiconInfoComposer = 50;
-    public const uint MessengerMessageAckComposer = 4902;
-    public const uint MessengerMessageFailedComposer = 4903;
-    public const uint MessengerMessageComposer = 4904;
     // Camera internal IDs; wire IDs are revision-specific.
     public const uint InitCameraComposer = 7;
     public const uint CameraStorageUrlComposer = 2511;
@@ -483,6 +478,9 @@ public static class ServerPacketHeader
     public const uint WiredUiShowComposer = 1271;
     public const uint WiredUiCloseComposer = 1873;
     public const uint WiredUiInputResultComposer = 3271;
+    // Cinematic Wired.
+    public const uint CinematicWiredComposer = 848;
+    public const uint WiredPlayTraxSoundComposer = 2303;
     public const uint AreaHideComposer = 3924;
     public const uint ConfigurationItemStatesComposer = 3650;
     public const uint UserNftChatStylesComposer = 2339;
@@ -530,6 +528,8 @@ public static class ServerPacketHeader
     public const uint WiredContractUpdateResultComposer = 3189;
     public const uint WiredClickFurniResponseComposer = 3571;
 
+    // Answers SelfDonateItem.
+    public const uint SelfDonationResultComposer = 274;
     // Wired monitor.
     public const uint WiredRoomStatsComposer = 2406;
     public const uint WiredErrorLogsComposer = 3687;

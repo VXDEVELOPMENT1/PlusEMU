@@ -14,7 +14,7 @@ public interface INavigatorSearchService
 }
 
 public sealed class NavigatorSearchService(INavigatorManager navigator, INavigatorSearchStore store, IRoomManager rooms, IGroupManager groups,
-    IRoomDataLoader roomData) : INavigatorSearchService
+    IRoomDataLoader roomData, INavigatorPreferenceStore preferences) : INavigatorSearchService
 {
     private const string QueryBlock = "query";
     private const int QueryLimit = 12;
@@ -23,7 +23,7 @@ public sealed class NavigatorSearchService(INavigatorManager navigator, INavigat
     public NavigatorSearchSnapshot Search(GameClient session, string category, string query)
     {
         if (!string.IsNullOrEmpty(query)) {
-            return new(category, query, SearchText(category == QueryBlock, NavigatorQuery.Parse(query)));
+            return new(category, query, ApplyViewModes(session, SearchText(category == QueryBlock, NavigatorQuery.Parse(query))));
         }
 
         IReadOnlyCollection<SearchResultList> categories = navigator.GetCategoriessForSearch(category);
@@ -39,7 +39,14 @@ public sealed class NavigatorSearchService(INavigatorManager navigator, INavigat
             }
         }
 
-        return new(category, query, categories.Select(item => PrepareBlock(session, item, goBack, limit)).ToImmutableArray());
+        return new(category, query, ApplyViewModes(session, categories.Select(item => PrepareBlock(session, item, goBack, limit)).ToImmutableArray()));
+    }
+
+    private ImmutableArray<NavigatorResultBlock> ApplyViewModes(GameClient session, ImmutableArray<NavigatorResultBlock> blocks)
+    {
+        var viewModes = preferences.GetViewModes(session.GetHabbo().Id);
+
+        return blocks.Select(block => viewModes.TryGetValue(block.CategoryIdentifier, out var mode) ? block with { ViewMode = mode } : block).ToImmutableArray();
     }
 
     private ImmutableArray<NavigatorResultBlock> SearchText(bool expanded, NavigatorQuery query)

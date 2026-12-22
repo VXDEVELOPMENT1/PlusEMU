@@ -69,13 +69,15 @@ public sealed class AchievementPersistenceTests
         service.Used(fixture.Client);
         service.Used(fixture.Client);
         fixture.Habbo.Save();
-        Assert.Equal((5, 10), fixture.StoredAward());
+        Assert.Equal((0, 10), fixture.StoredAward());
+        Assert.Equal(5, fixture.VaultDuckets());
         using var connection = fixture.Database.Connection();
         Assert.Equal(new[] { ("ACH_HabbiconCollected", 2), ("ACH_HabbiconCollectionComp", 1), ("ACH_HabbiconUsed", 2) },
             connection.Query<(string, int)>("SELECT `group`,level FROM user_achievements WHERE userid=7 ORDER BY `group`").ToArray());
         var before = fixture.Sent.Count;
         service.Reconcile(fixture.Client, snapshot);
-        Assert.Equal((5, 10), fixture.StoredAward());
+        Assert.Equal((0, 10), fixture.StoredAward());
+        Assert.Equal(5, fixture.VaultDuckets());
         Assert.DoesNotContain(fixture.Sent.Skip(before), packet => packet.Header == ServerPacketHeader.AchievementUnlockedComposer);
     }
 
@@ -112,10 +114,11 @@ public sealed class AchievementPersistenceTests
         Assert.False(await award);
         Assert.Equal(0, fixture.StoredLevels());
         Assert.Equal((0, 0), fixture.StoredAward());
+        Assert.Equal(0, fixture.VaultDuckets());
         Assert.Equal((0, 0, 0), (fixture.Habbo.GetAchievementData(Group)!.Level,
             fixture.Habbo.Duckets, Assert.IsType<HabboStats>(fixture.Habbo.HabboStats).AchievementPoints));
         Assert.DoesNotContain(fixture.Sent, packet => packet.Header is
-            ServerPacketHeader.HabboActivityPointNotificationComposer or ServerPacketHeader.AchievementScoreComposer);
+            ServerPacketHeader.HabboActivityPointNotificationComposer or ServerPacketHeader.IncomeRewardNotificationComposer or ServerPacketHeader.AchievementScoreComposer);
         Assert.Empty(fixture.Broadcasts);
     }
 
@@ -153,7 +156,7 @@ public sealed class AchievementPersistenceTests
         Assert.Equal((0, 0, 0), (fixture.Habbo.GetAchievementData(Group)!.Level,
             fixture.Habbo.Duckets, Assert.IsType<HabboStats>(fixture.Habbo.HabboStats).AchievementPoints));
         Assert.DoesNotContain(fixture.Sent, packet => packet.Header is
-            ServerPacketHeader.HabboActivityPointNotificationComposer or ServerPacketHeader.AchievementScoreComposer
+            ServerPacketHeader.HabboActivityPointNotificationComposer or ServerPacketHeader.IncomeRewardNotificationComposer or ServerPacketHeader.AchievementScoreComposer
             or ServerPacketHeader.AchievementProgressedComposer);
         Assert.Empty(fixture.Broadcasts);
     }
@@ -198,7 +201,8 @@ public sealed class AchievementPersistenceTests
         Assert.False(savedWhileWritePaused);
         Assert.True(await award);
         Assert.Equal(1, fixture.StoredLevels());
-        Assert.Equal((20, 7), fixture.StoredAward());
+        Assert.Equal((0, 7), fixture.StoredAward());
+        Assert.Equal(20, fixture.VaultDuckets());
         // The stored progress is the total score, which the level-up keeps.
         Assert.Equal((1, 1), (fixture.Habbo.GetAchievementData(Group)!.Level,
             fixture.Habbo.GetAchievementData(Group)!.Progress));
@@ -216,7 +220,7 @@ public sealed class AchievementPersistenceTests
             var result = send(args);
 
             if (BinaryPrimitives.ReadUInt16BigEndian(args.MemoryBuffer.Span.Slice(4, 2)) ==
-                ServerPacketHeader.HabboActivityPointNotificationComposer) {
+                ServerPacketHeader.IncomeRewardNotificationComposer) {
                 fixture.Habbo.OnDisconnect();
             }
 
@@ -229,13 +233,12 @@ public sealed class AchievementPersistenceTests
         Assert.True(fixture.Habbo.WalletClosed);
         Assert.Null(fixture.Habbo.Client);
         Assert.Equal(1, fixture.StoredLevels());
-        Assert.Equal((20, 7), fixture.StoredAward());
+        Assert.Equal((0, 7), fixture.StoredAward());
+        Assert.Equal(20, fixture.VaultDuckets());
         Assert.Equal(new[] { ServerPacketHeader.AchievementUnlockedComposer,
-            ServerPacketHeader.HabboActivityPointNotificationComposer, ServerPacketHeader.AchievementScoreComposer,
+            ServerPacketHeader.IncomeRewardNotificationComposer, ServerPacketHeader.AchievementScoreComposer,
             ServerPacketHeader.AchievementProgressedComposer }, fixture.Sent.Select(packet => packet.Header));
-        var currency = new FlashIncomingPacket { Buffer = fixture.Sent[1].Payload };
-        Assert.Equal((20, 20, 0), (currency.ReadInt(), currency.ReadInt(), currency.ReadInt()));
-        Assert.False(currency.HasDataRemaining());
+        Assert.Equal(new byte[] { 2 }, fixture.Sent[1].Payload);
         Assert.Equal(7, BinaryPrimitives.ReadInt32BigEndian(fixture.Sent[2].Payload));
     }
 
@@ -268,11 +271,12 @@ public sealed class AchievementPersistenceTests
 
         Assert.Equal(new[] { ("", Group + "1"), (Group + "1", Group + "2"), (Group + "2", Group + "3") }, fixture.Replaced);
         Assert.Equal((3, 12), fixture.Stored());
-        Assert.Equal((23, 27), (fixture.Habbo.Duckets, Assert.IsType<HabboStats>(fixture.Habbo.HabboStats).AchievementPoints));
+        Assert.Equal((0, 27), (fixture.Habbo.Duckets, Assert.IsType<HabboStats>(fixture.Habbo.HabboStats).AchievementPoints));
+        Assert.Equal(23, fixture.VaultDuckets());
         Assert.Equal(new[] {
-            ServerPacketHeader.AchievementUnlockedComposer, ServerPacketHeader.HabboActivityPointNotificationComposer, ServerPacketHeader.AchievementScoreComposer,
+            ServerPacketHeader.AchievementUnlockedComposer, ServerPacketHeader.IncomeRewardNotificationComposer, ServerPacketHeader.AchievementScoreComposer,
             ServerPacketHeader.AchievementUnlockedComposer, ServerPacketHeader.AchievementScoreComposer,
-            ServerPacketHeader.AchievementUnlockedComposer, ServerPacketHeader.HabboActivityPointNotificationComposer, ServerPacketHeader.AchievementScoreComposer,
+            ServerPacketHeader.AchievementUnlockedComposer, ServerPacketHeader.IncomeRewardNotificationComposer, ServerPacketHeader.AchievementScoreComposer,
             ServerPacketHeader.AchievementProgressedComposer }, fixture.Sent.Select(packet => packet.Header));
         var unlocks = fixture.Sent.Where(packet => packet.Header == ServerPacketHeader.AchievementUnlockedComposer)
             .Select(packet => AchievementWireTests.ReadUnlock(packet.Payload)).ToList();
@@ -283,7 +287,7 @@ public sealed class AchievementPersistenceTests
         Assert.Equal((4, Group + "4", 10, 50, 12, false), (next.Level, next.Badge, next.ScoreAtStart, next.ScoreLimit, next.CurrentPoints, next.FinalLevel));
         Assert.Equal(new[] { Group + "1", Group + "2", Group + "3" }, fixture.Broadcasts.Select(broadcast => broadcast.Value));
         fixture.Habbo.Save();
-        Assert.Equal((23, 27), fixture.StoredAward());
+        Assert.Equal((0, 27), fixture.StoredAward());
     }
 
     [RoomComponentDatabaseFact]
@@ -324,7 +328,7 @@ public sealed class AchievementPersistenceTests
         Assert.True(manager.ProgressAchievement(fixture.Client, Group, 1));
 
         Assert.Equal((1, 1), fixture.Stored());
-        Assert.Equal(new[] { ServerPacketHeader.AchievementUnlockedComposer, ServerPacketHeader.HabboActivityPointNotificationComposer,
+        Assert.Equal(new[] { ServerPacketHeader.AchievementUnlockedComposer, ServerPacketHeader.IncomeRewardNotificationComposer,
             ServerPacketHeader.AchievementScoreComposer }, fixture.Sent.Select(packet => packet.Header));
         Assert.Equal(Group + "1", Assert.Single(fixture.Broadcasts).Value);
     }
@@ -438,6 +442,7 @@ public sealed class AchievementPersistenceTests
                 }
 
                 connection.Execute(File.ReadAllText(HabbiconPacketTests.Repo("Database/Migrations/59_UserCurrencies.sql")));
+                connection.Execute(File.ReadAllText(Directory.GetFiles(HabbiconPacketTests.Repo("Database/Migrations"), "*_IncomeRewards.sql").Single()));
                 connection.Execute("ALTER TABLE users ADD bubble_id TINYINT NOT NULL DEFAULT 0; " +
                     "ALTER TABLE user_stats RENAME TO user_statistics; " +
                     "INSERT INTO users(id,username,auth_ticket) VALUES(7,'user','ticket'); " +
@@ -521,6 +526,13 @@ public sealed class AchievementPersistenceTests
             using var connection = Database.Connection();
 
             return connection.QuerySingle<(int, int)>("SELECT level,progress FROM user_achievements WHERE userid=7");
+        }
+
+        public int VaultDuckets()
+        {
+            using var connection = Database.Connection();
+
+            return connection.ExecuteScalar<int>("SELECT COALESCE(SUM(amount),0) FROM user_income_rewards WHERE user_id=7 AND category=2 AND reward_type=0");
         }
 
         public (int Duckets, int Score) StoredAward()

@@ -28,7 +28,7 @@ public partial class PlacedFurniRoomTests
         Assert.True(wired.AddBox(condition));
         AddSpeechBox(303, "wf_act_show_message", new() { IntParams = [0, 1, 34, -1], Text = "at most" }, 2);
         var fresh = WiredNativeEditorProjection.DefaultNative(condition.Descriptor);
-        var service = new WiredConfigurationService(TestWiredConfigurationStore.Instance, null!, new FakeWordFilter(), TestLogging.For<WiredConfigurationService>());
+        var service = new WiredConfigurationService(TestWiredConfigurationStore.Instance, null!, new FakeWordFilter(), TestLogging.For<WiredConfigurationService>(), new EverySaveInItsOwnSlot());
 
         await new SaveWiredConditionConfigEvent(service).Parse(_client, ClientPacket([302, 2, value, 3, "", 1, 620, 0,
             fresh.FurniSourceTypes.Length, .. fresh.FurniSourceTypes.Cast<object>(), fresh.UserSourceTypes.Length, .. fresh.UserSourceTypes.Cast<object>(), 0, 0]));

@@ -9,7 +9,6 @@ using Plus.Core.Settings;
 using Plus.Database;
 using Plus.HabboHotel.Rooms;
 using Plus.HabboHotel.Users;
-using Plus.HabboHotel.Users.Navigator.SavedSearches;
 
 namespace Plus.HabboHotel.Navigator;
 
@@ -132,13 +131,6 @@ public sealed class NavigatorManager : INavigatorManager, IStartable
     private static Dictionary<uint, FeaturedRoom> LoadPublics(IDbConnection connection) => connection
         .Query<FeaturedRoom>("SELECT room_id AS RoomId, caption, description, image_url AS Images FROM navigator_publics WHERE enabled = TRUE ORDER BY order_num")
         .ToDictionary(room => (uint)room.RoomId);
-
-    public async Task<Dictionary<int, SavedSearch>> LoadUserNavigatorPreferences(int userId)
-    {
-        using var connection = _database.Connection();
-
-        return (await connection.QueryAsync<SavedSearch>("SELECT `id`,`filter`,`search_code` as search FROM `user_saved_searches` WHERE `user_id` = @userId", new { userId })).ToDictionary(search => search.Id);
-    }
 
     public Task SaveHomeRoom(GameClient session, uint roomId)
     {

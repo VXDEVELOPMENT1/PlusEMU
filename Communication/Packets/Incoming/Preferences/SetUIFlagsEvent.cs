@@ -7,8 +7,7 @@ internal class SetUIFlagsEvent(IUserProfileService profiles) : IPacketEvent
 {
     public Task Parse(GameClient session, IIncomingPacket packet)
     {
-        var value = packet.ReadInt();
-        profiles.SetFriendBarState(session, value);
+        profiles.SetUiFlags(session, packet.ReadInt());
 
         return Task.CompletedTask;
     }

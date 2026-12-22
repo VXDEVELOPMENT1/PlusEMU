@@ -78,7 +78,7 @@ public sealed partial class WiredGlideConveyorTests
         var rider = f.Walker(1, 4, 10, 4, 11);
         var frames = CaptureFrames(rider);
         var save = new SaveWiredEffectConfigEvent(new WiredConfigurationService(TestWiredConfigurationStore.Instance, null!, new FakeWordFilter(),
-            TestLogging.For<WiredConfigurationService>()));
+            TestLogging.For<WiredConfigurationService>(), new EverySaveInItsOwnSlot()));
 
         foreach (var (id, (operation, minutes)) in new[] { (22, lower), (23, upper) }) {
             f.Owned(() => save.Parse(rider.GetClient()!, EditorTestSupport.Incoming(id, 4, 0, minutes, 0, operation, "", 1, CounterId, 0, 1, 100, 0,

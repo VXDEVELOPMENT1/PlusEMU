@@ -4,12 +4,13 @@ using Dapper;
 using Plus.Core.Settings;
 using Plus.Database;
 using Plus.HabboHotel.Catalog;
+using Plus.HabboHotel.Earnings;
 using Plus.HabboHotel.GameClients;
 using Plus.HabboHotel.Items;
 using Plus.HabboHotel.Users;
 using Plus.HabboHotel.Users.Authentication;
 using Plus.HabboHotel.Users.Inventory.Furniture;
-using Plus.Communication.Packets.Outgoing.Inventory.Purse;
+using Plus.Communication.Packets.Outgoing.Earnings;
 
 namespace Plus.HabboHotel.Subscriptions;
 
@@ -210,36 +211,29 @@ public class ClubRewards(IDatabase database, ICatalogManager catalog, IGameClien
     private void Pay(int userId, DateTimeOffset payday)
     {
         using var account = sessionGate.Enter(userId);
-        var habbo = clients.GetClientByUserId(userId)?.GetHabbo();
+        using var connection = database.Connection();
+        connection.Open();
+        using var transaction = connection.BeginTransaction();
+        var due = payday.UtcDateTime;
 
-        // Gate excludes login/logout; wallet lock excludes in-session purchases and currency saves.
-        lock (habbo?.WalletSync ?? new object()) {
-            using var connection = database.Connection();
-            connection.Open();
-            using var transaction = connection.BeginTransaction();
-            var balance = connection.ExecuteScalar<int?>("SELECT credits FROM users WHERE id = @userId FOR UPDATE", new { userId }, transaction);
-            var due = payday.UtcDateTime;
+        if (connection.ExecuteScalar<int?>("SELECT id FROM users WHERE id = @userId FOR UPDATE", new { userId }, transaction) == null ||
+            connection.ExecuteScalar<int>("SELECT COUNT(*) FROM club_paydays WHERE user_id = @userId AND payday = @due", new { userId, due }, transaction) > 0) {
+            return;
+        }
 
-            if (balance == null || connection.ExecuteScalar<int>("SELECT COUNT(*) FROM club_paydays WHERE user_id = @userId AND payday = @due", new { userId, due }, transaction) > 0) {
-                return;
-            }
+        var interval = connection.ExecuteScalar<DateTimeOffset?>("SELECT MIN(started_at) FROM club_membership_intervals WHERE user_id = @userId AND started_at <= @due AND expires_at > @due", new { userId, due }, transaction);
+        var spent = connection.ExecuteScalar<long>("SELECT COALESCE(SUM(credits), 0) FROM club_credit_spending WHERE user_id = @userId AND spent_at >= @start AND spent_at < @due", new { userId, start = payday.AddMonths(-1).UtcDateTime, due }, transaction);
+        var streak = interval is { } started ? (int)(ClubMembership.WholeSeconds(payday - started) / ClubMembership.Day) : 0;
+        var streakBonus = StreakBonus(streak);
+        var spendingBonus = SpendingBonus(spent, Percentage);
+        var paid = interval.HasValue;
+        var reward = paid ? (int)Math.Min(int.MaxValue, (long)streakBonus + spendingBonus) : 0;
+        connection.Execute("INSERT INTO club_paydays (user_id, payday, spent, streak_bonus, spending_bonus, paid) VALUES (@userId, @due, @spent, @streakBonus, @spendingBonus, @paid)", new { userId, due, spent = (int)Math.Min(int.MaxValue, spent), streakBonus, spendingBonus, paid }, transaction);
+        IncomeRewardStore.Add(connection, transaction, userId, IncomeRewardCategory.HabboClub, IncomeRewardType.Credits, reward);
+        transaction.Commit();
 
-            var interval = connection.ExecuteScalar<DateTimeOffset?>("SELECT MIN(started_at) FROM club_membership_intervals WHERE user_id = @userId AND started_at <= @due AND expires_at > @due", new { userId, due }, transaction);
-            var spent = connection.ExecuteScalar<long>("SELECT COALESCE(SUM(credits), 0) FROM club_credit_spending WHERE user_id = @userId AND spent_at >= @start AND spent_at < @due", new { userId, start = payday.AddMonths(-1).UtcDateTime, due }, transaction);
-            var streak = interval is { } started ? (int)(ClubMembership.WholeSeconds(payday - started) / ClubMembership.Day) : 0;
-            var streakBonus = StreakBonus(streak);
-            var spendingBonus = SpendingBonus(spent, Percentage);
-            var paid = interval.HasValue;
-            var reward = paid ? (long)streakBonus + spendingBonus : 0;
-            var credits = Math.Min(int.MaxValue, (habbo?.Credits ?? balance.Value) + reward);
-            connection.Execute("INSERT INTO club_paydays (user_id, payday, spent, streak_bonus, spending_bonus, paid) VALUES (@userId, @due, @spent, @streakBonus, @spendingBonus, @paid)", new { userId, due, spent = (int)Math.Min(int.MaxValue, spent), streakBonus, spendingBonus, paid }, transaction);
-            connection.Execute("UPDATE users SET credits = @credits WHERE id = @userId", new { userId, credits }, transaction);
-            transaction.Commit();
-
-            if (habbo != null && reward > 0) {
-                habbo.Credits = (int)credits;
-                habbo.Client?.Send(new CreditBalanceComposer(habbo.Credits));
-            }
+        if (reward > 0) {
+            clients.GetClientByUserId(userId)?.Send(new IncomeRewardNotificationComposer(IncomeRewardCategory.HabboClub));
         }
     }
 }

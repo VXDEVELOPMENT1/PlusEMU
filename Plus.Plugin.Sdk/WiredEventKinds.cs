@@ -35,6 +35,7 @@ public static class WiredEventKinds
     public const string ClicksContextMenu = "clicks_context_menu";
     public const string UiInput = "ui_input";
     public const string UiClosed = "ui_closed";
+    public const string SkipsCamera = "skips_camera";
 
     /// <summary>A trigger of a plugin started the stack. <see cref="WiredEventInfo.PluginTrigger"/> holds its name.</summary>
     public const string PluginTrigger = "plugin_trigger";

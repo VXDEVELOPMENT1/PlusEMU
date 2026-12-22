@@ -79,7 +79,7 @@ public partial class PlacedFurniRoomTests
     private (RoomUser Actor, WiredConfigurationService Service, WiredVariableModule Module, WiredVariableHolder[] Holders) PairingRoom()
     {
         var actor = EditedVariableRoom();
-        var service = new WiredConfigurationService(new EmptyConfigurationStore(), null!, new FakeWordFilter(), TestLogging.For<WiredConfigurationService>());
+        var service = new WiredConfigurationService(new EmptyConfigurationStore(), null!, new FakeWordFilter(), TestLogging.For<WiredConfigurationService>(), new EverySaveInItsOwnSlot());
         PlaceVariableBox(SameFurniReference, "wf_var_furni");
         Assert.Equal("saved", SaveVariable(service, SameFurniReference, [1, 1], "ec_f2"));
         AddSpeechBox(SameSpeech, "wf_trg_says_something", new() { IntParams = [1, 0, 0], Text = "go" }, 0, 1, 1);

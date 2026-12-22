@@ -45,6 +45,10 @@ public static class ClientPacketHeader
     public const uint WiredUiInputEvent = 1372;
     public const uint WiredUiCloseEvent = 727;
 
+    // Cinematic Wired
+    public const uint CompleteCinematicSpeechEvent = 1992;
+    public const uint SkipCinematicCameraEvent = 628;
+
     // Catalog
     public const uint GetCatalogPageEvent = 1557;
     public const uint GetProductOfferEvent = 3515;
@@ -60,6 +64,13 @@ public static class ClientPacketHeader
     public const uint PollAnswerEvent = 1229;
 
     // Navigator
+    public const uint NavigatorAddSavedSearchEvent = 399;
+    public const uint NavigatorDeleteSavedSearchEvent = 1145;
+    public const uint SetNewNavigatorWindowPreferencesEvent = 2581;
+    public const uint NavigatorSetSearchCodeViewModeEvent = 2238;
+    public const uint NavigatorAddCollapsedCategoryEvent = 1694;
+    public const uint NavigatorRemoveCollapsedCategoryEvent = 462;
+    public const uint GetCategoriesWithUserCountEvent = 2675;
 
     // Messenger
     public const uint GetFriendRequestsEvent = 379;
@@ -176,6 +187,7 @@ public static class ClientPacketHeader
 
     public const uint RemoveMyRightsEvent = 878;
     public const uint GiveHandItemEvent = 3458;
+    public const uint PassCarryItemToPetEvent = 3825;
     public const uint GoToHotelViewEvent = 1454;
     public const uint GetRoomFilterListEvent = 2828;
     public const uint GetPromoArticlesEvent = 2420;
@@ -185,7 +197,6 @@ public static class ClientPacketHeader
     public const uint RemoveFriendEvent = 164;
     public const uint RefreshCampaignEvent = 3634;
     public const uint AcceptFriendEvent = 875;
-    public const uint YouTubeVideoInformationEvent = 65401; // The client has no composer for this id; 2488 is TryPhoneNumber
     public const uint FollowFriendEvent = 2215;
     public const uint SaveBotActionEvent = 1601;
     public const uint LetUserInEvent = 3546;
@@ -196,8 +207,9 @@ public static class ClientPacketHeader
     public const uint DeleteRoomEvent = 1333;
     public const uint SetSoundSettingsEvent = 3456;
     public const uint GetSoundSettingsEvent = 3601;
-    public const uint InitializeGameCenterEvent = 65468;
     public const uint RedeemOfferCreditsEvent = 2467;
+    public const uint IncomeRewardStatusEvent = 3726;
+    public const uint IncomeRewardClaimEvent = 1472;
     public const uint FriendListUpdateEvent = 348;
     public const uint FriendFurniConfirmLockEvent = 3328;
     public const uint UseHabboWheelEvent = 3029;
@@ -220,7 +232,6 @@ public static class ClientPacketHeader
     public const uint KickUserEvent = 716;
     public const uint GetRoomSettingsEvent = 3603;
     public const uint GetThreadsListDataEvent = 2103;
-    public const uint GetForumUserProfileEvent = 2513;
     public const uint OpenWiredEvent = 2133;
     public const uint WiredMonitorRequestEvent = 10021;
     public const uint WiredRoomLogsPageEvent = 2918;
@@ -262,7 +273,7 @@ public static class ClientPacketHeader
     public const uint GetRoomBannedUsersEvent = 3327;
     public const uint ReleaseTicketEvent = 3089;
     public const uint OpenPlayerProfileEvent = 3917;
-    public const uint GetSanctionStatusEvent = 65447;
+    public const uint GetSanctionStatusEvent = 3464;
     public const uint CreditFurniRedeemEvent = 656;
     public const uint DisconnectEvent = 1010;
     public const uint PickupObjectEvent = 586;
@@ -287,7 +298,6 @@ public static class ClientPacketHeader
     public const uint RedeemVoucherEvent = 1227;
     public const uint ThrowDiceEvent = 181;
     public const uint CraftSecretEvent = 158;
-    public const uint GetGameListEvent = 65391;
     public const uint SetRelationshipEvent = 1136;
     public const uint RequestFriendEvent = 598;
     public const uint MemoryPerformanceEvent = 2453;
@@ -357,7 +367,6 @@ public static class ClientPacketHeader
     public const uint MuteUserEvent = 3044;
     public const uint ApplyHorseEffectEvent = 936;
     public const uint ClientHelloEvent = 4000; //4000
-    public const uint OnBullyClickEvent = 65455;
     public const uint HabboSearchEvent = 3024;
     public const uint PickTicketEvent = 2806;
     public const uint GetGiftWrappingConfigurationEvent = 934;
@@ -390,7 +399,7 @@ public static class ClientPacketHeader
     public const uint SaveEnforcedCategorySettingsEvent = 3823;
     public const uint RespectPetEvent = 3739;
     public const uint GetMarketplaceCanMakeOfferEvent = 2442;
-    public const uint UpdateMagicTileAdjacentEvent = 65449;
+    public const uint UpdateMagicTileAdjacentEvent = 321;
     public const uint UpdateMagicTileEvent = 1533;
     public const uint GetStickyNoteEvent = 3622;
     public const uint IgnoreUserEvent = 1042;
@@ -398,6 +407,7 @@ public static class ClientPacketHeader
     public const uint UpdateForumSettingsEvent = 3205;
     public const uint GetRoomRightsEvent = 1701;
     public const uint SendMsgEvent = 2883;
+    public const uint GetMessengerHistoryEvent = 1163;
     public const uint CloseTicketEvent = 1838;
 
     //NotImplemented
@@ -470,9 +480,9 @@ public static class ClientPacketHeader
     public const uint ClaimHabbiconEvent = 3961;
     public const uint FavoriteHabbiconEvent = 882;
     public const uint UnfavoriteHabbiconEvent = 1143;
-    public const uint UnseenResetCategoryEvent = 65428;
-    public const uint UnseenResetItemsEvent = 65459;
-    public const uint SendMessengerMessageEvent = 4902;
+    public const uint UnseenResetCategoryEvent = 2733;
+    public const uint UnseenResetItemsEvent = 1721;
+    public const uint SendHabbiconEvent = 3668;
     // Camera internal IDs; wire IDs are revision-specific.
     public const uint InitCameraEvent = 526;
     public const uint PhotoCompetitionEvent = 2175;
@@ -535,6 +545,8 @@ public static class ClientPacketHeader
     public const uint GetWiredContractContentsEvent = 2361;
     public const uint UpdateWiredContractEvent = 1639;
     public const uint WiredContextMenuClickEvent = 1390;
+    // Wired tools sandbox donation.
+    public const uint SelfDonateItemEvent = 3403;
     // Wired monitor. The monitor tab sends both requests together.
     public const uint GetWiredRoomStatsEvent = 283;
     public const uint GetWiredErrorLogsEvent = 47;

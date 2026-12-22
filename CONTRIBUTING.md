@@ -35,7 +35,7 @@ dotnet run --project "Plus Emulator.csproj" -c Release
 
 1. Add the file `Database/Migrations/<next number>_<Name>.sql`. It is MariaDB SQL, and `DELIMITER` lines are allowed.
 2. Make it safe to run again after a partial run (`IF NOT EXISTS`, `INSERT IGNORE`, guarded updates). MariaDB commits schema changes at once, and a failed migration runs again from the top.
-3. Regenerate `Database/FreshInstall.sql` with `scripts/build-fresh-install-sql.sh`.
+3. If you changed a migration that `Database/FreshInstall.sql` already lists, first restore that file from the base branch. Regenerate `Database/FreshInstall.sql`, never edit it by hand: run the emulator with `--migrate` on an empty database, then run `scripts/build-fresh-install-sql.sh`. The file lists the migrations it contains, so a new hotel does not run them again.
 
 Operators: see [Database migrations](https://docs.plusemu.dev/getting-started/migrations/).
 

@@ -26,7 +26,6 @@ internal class MessengerEventSynchronizer : IAuthenticationTask
         messenger.FriendStatusUpdated += (_, args) => OnFriendStatusUpdated(habbo, args);
         messenger.FriendUpdated += (_, args) => OnFriendUpdated(habbo, args);
         messenger.FriendsUpdated += (_, args) => OnFriendsUpdated(habbo, args);
-        messenger.MessageReceived += (_, args) => OnMessageReceived(habbo, args);
         messenger.RoomInviteReceived += (_, args) => OnRoomInviteReceived(habbo, args);
         messenger.StatusUpdated += (_, _) => OnStatusUpdated(habbo);
         NotifyOnlineStatus(habbo);
@@ -53,8 +52,6 @@ internal class MessengerEventSynchronizer : IAuthenticationTask
 
 
     private void OnRoomInviteReceived(Habbo habbo, MessengerMessageEventArgs args) => habbo.Client?.Send(new RoomInviteComposer(args.Friend.Id, args.Message));
-
-    private void OnMessageReceived(Habbo habbo, MessengerMessageEventArgs args) => habbo.Client?.Send(new NewConsoleMessageComposer(args.Friend.Id, args.Message, 0, args.Friend.Username, args.Friend.Look));
 
     private void OnFriendsUpdated(Habbo habbo, MessengerBuddiesModifiedEventArgs args)
     {

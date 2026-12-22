@@ -59,6 +59,8 @@ public sealed class MessengerRequestSendTests
         var communication = new MessengerCommunicationService(
             Fake<IWordFilterManager>((_, _) => throw new NotSupportedException()),
             loader,
+            new RecordingConsoleStore(),
+            new HabbiconTestSupport.Service(),
             quests,
             rewards,
             Fake<IMessengerCommunicationOutput>((_, _) => throw new NotSupportedException()),

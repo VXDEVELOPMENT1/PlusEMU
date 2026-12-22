@@ -17,7 +17,8 @@ public sealed class WiredMonitorProtocolTests
     private static readonly string[] RowNames =
     [
         "EXECUTION_CAP", "DELAYED_EVENTS_CAP", "EXECUTOR_OVERLOAD", "MARKED_AS_HEAVY", "KILLED", "RECURSION_TIMEOUT",
-        "TOO_MANY_VARIABLES", "TRANSACTION_FAILURE", "PLACEMENT_FAILURE", "VARIABLE_FX_LIMIT"
+        "TOO_MANY_VARIABLES", "TRANSACTION_FAILURE", "PLACEMENT_FAILURE", "VARIABLE_FX_LIMIT", "GROUP_INVITATION_LIMIT",
+        "CAMERA_NOT_CONTROLLED", "CINEMATIC_SPEECH_LIMIT", "TRAX_PACK_NOT_IN_ROOM"
     ];
 
     [Fact]
@@ -88,20 +89,20 @@ public sealed class WiredMonitorProtocolTests
     }
 
     [Fact]
-    public void ErrorRowsAreTenFixedRowsAndAnUnusedRowReadsZeroAndMinusOne()
+    public void ErrorRowsAreFixedRowsAndAnUnusedRowReadsZeroAndMinusOne()
     {
         var clock = new ManualClock();
         var log = new WiredErrorLog(clock);
         var rows = Read(Write(new WiredErrorLogsComposer(log.Read()).Compose));
 
         Assert.Equal(RowNames, rows.Select(row => row.Name));
-        Assert.Equal([0, 1, 2, 3, 4, 5, 6, 7, 8, 8], rows.Select(row => row.Id));
-        Assert.Equal(Enumerable.Range(0, 10).Select(i => i == 3 ? "WARNING" : "ERROR"), rows.Select(row => row.Category));
+        Assert.Equal([0, 1, 2, 3, 4, 5, 6, 7, 8, 8, 9, 10, 11, 12], rows.Select(row => row.Id));
+        Assert.Equal(Enumerable.Range(0, 14).Select(i => i is 3 or 10 or 11 or 12 ? "WARNING" : "ERROR"), rows.Select(row => row.Category));
         Assert.All(rows, row => Assert.Equal((0, -1L), (row.Count, row.Ms)));
     }
 
     [Fact]
-    public void ARecordedErrorCountsAndAgesAndAClearKeepsAllTenRows()
+    public void ARecordedErrorCountsAndAgesAndAClearKeepsAllRows()
     {
         var clock = new ManualClock();
         var log = new WiredErrorLog(clock);

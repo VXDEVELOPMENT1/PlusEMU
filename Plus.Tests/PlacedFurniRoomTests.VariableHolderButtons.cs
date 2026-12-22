@@ -46,7 +46,7 @@ public partial class PlacedFurniRoomTests
         _vbStore = new MemoryWiredVariableStore();
         var module = new WiredVariableModule(RoomId, new ButtonsDirectory(_room), new NamedStore(_vbStore), _vbClock);
         typeof(WiredRoomVariables).GetField("<Module>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(_vbWired.Variables, module);
-        _dpService = new WiredConfigurationService(TestWiredConfigurationStore.Instance, null!, new FakeWordFilter(), TestLogging.For<WiredConfigurationService>());
+        _dpService = new WiredConfigurationService(TestWiredConfigurationStore.Instance, null!, new FakeWordFilter(), TestLogging.For<WiredConfigurationService>(), new EverySaveInItsOwnSlot());
         var boxes = new[] { (VbUserActive, "wf_var_user"), (VbUserPermanent, "wf_var_user"), (VbUserShared, "wf_var_user"), (VbUserNoValue, "wf_var_user"),
             (VbFurniPermanent, "wf_var_furni"), (VbFurniRoom, "wf_var_furni"), (VbFurniNoValue, "wf_var_furni"), (VbGlobal, "wf_var_room"), (VbContext, "wf_var_context"), (VbEcho, "wf_var_echo"), (VbPointer, "wf_var_pointer") };
 

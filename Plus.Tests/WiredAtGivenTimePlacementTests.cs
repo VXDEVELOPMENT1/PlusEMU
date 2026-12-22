@@ -14,7 +14,7 @@ public sealed class WiredAtGivenTimePlacementTests : IDisposable
     private readonly G1World _world = new();
     private readonly G1Player _player;
     private readonly SaveWiredTriggerConfigEvent _save = new(new WiredConfigurationService(TestWiredConfigurationStore.Instance, null!,
-        new FakeWordFilter(), TestLogging.For<WiredConfigurationService>()));
+        new FakeWordFilter(), TestLogging.For<WiredConfigurationService>(), new EverySaveInItsOwnSlot()));
 
     public WiredAtGivenTimePlacementTests()
     {

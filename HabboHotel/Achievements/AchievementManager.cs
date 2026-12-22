@@ -1,9 +1,10 @@
 using Dapper;
+using Plus.Communication.Packets.Outgoing.Earnings;
 using Plus.Communication.Packets.Outgoing.Inventory.Achievements;
-using Plus.Communication.Packets.Outgoing.Notifications;
 using Plus.Communication.Packets.Outgoing.Users;
 using Plus.Database;
 using Plus.HabboHotel.Badges;
+using Plus.HabboHotel.Earnings;
 using Plus.HabboHotel.Friends;
 using Plus.HabboHotel.GameClients;
 using Plus.HabboHotel.Users.Inventory.Badges;
@@ -134,19 +135,22 @@ public class AchievementManager : IAchievementManager, IStartable
             }
 
             using (var connection = _database.Connection()) {
+                connection.Open();
+                using var transaction = connection.BeginTransaction();
                 connection.Execute("REPLACE INTO `user_achievements` (`userid`,`group`,`level`,`progress`) VALUES (@habboId, @group, @level, @progress)",
-                    new { habboId = habbo.Id, group = userData.AchievementGroup, level = level.Level, progress = userData.Progress });
+                    new { habboId = habbo.Id, group = userData.AchievementGroup, level = level.Level, progress = userData.Progress }, transaction);
+                IncomeRewardStore.Add(connection, transaction, habbo.Id, IncomeRewardCategory.Achievements, IncomeRewardType.Duckets, level.RewardPixels);
+                transaction.Commit();
             }
 
             userData.Level = level.Level;
             userData.ProgressUnsaved = false;
-            // A synchronous disconnect during Send must save both rewards.
-            habbo.Duckets += level.RewardPixels;
+            // A synchronous disconnect during Send must save the score.
             stats.AchievementPoints += level.RewardPoints;
             session.Send(new AchievementUnlockedComposer(unlock));
 
-            if (level.RewardPixels != 0) {
-                session.Send(new HabboActivityPointNotificationComposer(habbo.Duckets, level.RewardPixels));
+            if (level.RewardPixels > 0) {
+                session.Send(new IncomeRewardNotificationComposer(IncomeRewardCategory.Achievements));
             }
 
             session.Send(new AchievementScoreComposer(stats.AchievementPoints));

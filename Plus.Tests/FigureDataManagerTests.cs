@@ -57,6 +57,19 @@ public class FigureDataManagerTests
         Assert.Contains("ch-215-66.", Manager().ProcessFigure("hd-180-1.ch-215-66.lg-270-82", "M", [], 0));
     }
 
+    [Theory]
+    [InlineData("hd-180-1.ch-215-66.lg-270-82.ha-6680-66", "ha-6680-66.", 6680)]
+    [InlineData("hd-180-1.ch-6667-66.lg-270-82", "ch-6667-66.", 6667)]
+    [InlineData("hd-180-1.ch-215-66.lg-270-82.cc-6675-66", "cc-6675-66.", 6675)]
+    [InlineData("hd-180-1.hr-6678-45.ch-215-66.lg-270-82", "hr-6678-45.", 6678)]
+    [InlineData("hd-180-1.ch-215-66.lg-270-82.ea-6679-66", "ea-6679-66.", 6679)]
+    public void HabbosDecemberClothingStaysOnALookOnceRedeemed(string look, string part, int setId)
+    {
+        var processed = Manager().ProcessFigure(look, "M", [new(1, setId, "clothing")], 0);
+
+        Assert.Contains(part, processed);
+    }
+
     [Fact]
     public void CanonicalFiguresFollowSetTypeOrderAndKeepMissingColoursEmpty()
     {

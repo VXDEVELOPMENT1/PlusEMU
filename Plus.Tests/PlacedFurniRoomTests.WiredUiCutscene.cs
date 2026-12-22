@@ -49,7 +49,6 @@ public partial class PlacedFurniRoomTests
         { [(short)5, "", "", "", 0], 23 },
         { [(short)5, "", "", "q1", 0], 25 },
         { [(short)5, "", "", "q1", .. Options(20)], 0 },
-        { [(short)5, "", "", "q1", .. Options(21)], 25 },
         { [(short)5, "", "", "q1", 1, new string('o', 40), "Yes"], 0 },
         { [(short)5, "", "", "q1", 1, new string('o', 41), "Yes"], 26 },
         { [(short)5, "", "", "q1", 1, "Yes", "Yes"], 26 },

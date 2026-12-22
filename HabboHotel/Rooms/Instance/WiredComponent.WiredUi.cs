@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using Plus.Communication.Packets;
+using Plus.Communication.Packets.Outgoing.Handshake;
 using Plus.Communication.Packets.Outgoing.Rooms.Engine;
 using Plus.Communication.Packets.Outgoing.Rooms.Furni.Wired;
 using Plus.Communication.Packets.Outgoing.Rooms.Notifications;
@@ -62,6 +63,12 @@ public partial class WiredComponent
             var layout = WiredUiRules.TypeOf(item!.Definition.ItemName)!.Value;
 
             if (!WiredUiWindowCodec.TryReadContent(packet, layout, out var content)) {
+                return false;
+            }
+
+            if (content is WiredUiCutscene { Options.Length: > WiredUiRules.MaxCutsceneOptions }) {
+                session.Send(new ErrorReportComposer(WiredUiRules.TooManyCutsceneOptionsReport, 1, _clock.GetUtcNow()));
+
                 return false;
             }
 

@@ -36,17 +36,18 @@ public class NavigatorPresentationTests
     }
 
     [Fact]
-    public void InitializeSendsMetadataThenLiftedThenCollapsedThenPreferences()
+    public void InitializeSendsMetadataThenLiftedThenCollapsedThenSavedSearchesThenPreferences()
     {
         var (client, sent) = HabbiconTestSupport.Client(new Habbo { Id = 7 });
 
-        new NavigatorPresentationService(Manager([new TopLevelItem(1, "hotel_view", "", "")], [], []), null!).InitializeNewNavigator(client);
+        new NavigatorPresentationService(Manager([new TopLevelItem(1, "hotel_view", "", "")], [], []), null!, new MemoryNavigatorPreferenceStore()).InitializeNewNavigator(client);
 
         Assert.Equal(new[]
         {
             ServerPacketHeader.NavigatorMetaDataParserComposer,
             ServerPacketHeader.NavigatorLiftedRoomsComposer,
             ServerPacketHeader.NavigatorCollapsedCategoriesComposer,
+            ServerPacketHeader.NavigatorSavedSearchesComposer,
             ServerPacketHeader.NavigatorPreferencesComposer,
         }, sent.Select(packet => packet.Header));
         var metadata = new FlashIncomingPacket { Buffer = sent[0].Payload };
@@ -101,7 +102,7 @@ public class NavigatorPresentationTests
         var (client, sent) = HabbiconTestSupport.Client(new Habbo { Id = 7, Access = access });
         var readsBefore = clock.Reads;
 
-        new NavigatorPresentationService(Manager([], categories, []), null!).ShowUserFlatCategories(client);
+        new NavigatorPresentationService(Manager([], categories, []), null!, new MemoryNavigatorPreferenceStore()).ShowUserFlatCategories(client);
 
         Assert.Equal(new[] { (1, "Public", true), (2, "First", true), (3, "Second", true), (4, "Third", true) }, Categories(Assert.Single(sent).Payload));
         Assert.Equal(1, clock.Reads - readsBefore);
@@ -175,7 +176,7 @@ public class NavigatorPresentationTests
         var send = client.SendCallback;
         client.SendCallback = packet => { var result = send!(packet); room.Id = 99; return result; };
 
-        new NavigatorPresentationService(null!, rooms).FindFriends(client);
+        new NavigatorPresentationService(null!, rooms, new MemoryNavigatorPreferenceStore()).FindFriends(client);
 
         Assert.Equal(1, lookups);
         Assert.Equal(new[] { ServerPacketHeader.FindFriendsProcessResultComposer, ServerPacketHeader.RoomForwardComposer },
@@ -195,7 +196,7 @@ public class NavigatorPresentationTests
             method == nameof(IRoomManager.TryGetRandomLoadedRoom) ? null : throw new NotSupportedException(method));
         var (client, sent) = HabbiconTestSupport.Client(new Habbo { Id = 7 });
 
-        new NavigatorPresentationService(null!, rooms).FindFriends(client);
+        new NavigatorPresentationService(null!, rooms, new MemoryNavigatorPreferenceStore()).FindFriends(client);
 
         var response = Assert.Single(sent);
         Assert.Equal(ServerPacketHeader.FindFriendsProcessResultComposer, response.Header);
@@ -238,7 +239,7 @@ public class NavigatorPresentationTests
     private static byte[] Payload(Habbo habbo, List<SearchResultList> categories)
     {
         var (client, sent) = HabbiconTestSupport.Client(habbo);
-        new NavigatorPresentationService(Manager([], categories, []), null!).ShowUserFlatCategories(client);
+        new NavigatorPresentationService(Manager([], categories, []), null!, new MemoryNavigatorPreferenceStore()).ShowUserFlatCategories(client);
 
         return Assert.Single(sent).Payload;
     }
@@ -259,5 +260,6 @@ public class NavigatorPresentationTests
         public void ShowUserFlatCategories(GameClient session) => Calls.Add("user");
         public void ShowEventCategories(GameClient session) => Calls.Add("events");
         public void FindFriends(GameClient session) => Calls.Add("find");
+        public void ShowCategoriesWithUserCount(GameClient session) => Calls.Add("counts");
     }
 }

@@ -235,6 +235,13 @@ public sealed class SchemaMigrator : ISchemaMigrator
             }
         }
 
+        // FreshInstall.sql creates the ledger table first and fills it last. Older databases do not have the table yet.
+        if (schema.HasTable(LedgerTable) && ledger.Count == 0 && interrupted.Count == 0) {
+            _logger.LogWarning("The {Table} table is empty, so FreshInstall.sql was probably imported only in part. Older migrations now run again and can mix up " +
+                               "the catalog. For a new hotel: stop the emulator, empty the database and start again; the emulator then imports the file itself. " +
+                               "For a hotel with players: restore your last backup.", LedgerTable);
+        }
+
         var empty = schema.TableCount == 0;
         var detected = new List<MigrationScript>();
         var gaps = new List<MigrationScript>();

@@ -17,6 +17,7 @@ public partial class PlacedFurniRoomTests
     [InlineData(InteractionType.HandItemBlocker, new byte[] { 1, 0, 0, 0, 0, 0 })]
     [InlineData(InteractionType.ChooserDisabler, new byte[] { 0, 1, 0, 0, 0, 0 })]
     [InlineData(InteractionType.InvisibleFurniControl, new byte[] { 0, 0, 0, 1, 0, 0 })]
+    [InlineData(InteractionType.CameraDisabler, new byte[] { 0, 0, 0, 0, 0, 1 })]
     public void AWiredToggleOfAFlagFurniSendsTheFlags(InteractionType type, byte[] on)
     {
         var item = PlaceConfiguration(80, type, on: false);

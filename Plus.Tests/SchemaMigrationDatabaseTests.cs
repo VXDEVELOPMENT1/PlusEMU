@@ -1,4 +1,5 @@
 using Dapper;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using MySqlConnector;
 using Plus.Database;
@@ -17,6 +18,14 @@ public sealed class SchemaMigrationDatabaseFactAttribute : FactAttribute
         if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(Variable))) {
             Skip = $"Set {Variable} to a MariaDB server connection string (no Database) that may create scratch schemas.";
         }
+    }
+}
+
+public sealed class SchemaMigrationDatabaseTheoryAttribute : TheoryAttribute
+{
+    public SchemaMigrationDatabaseTheoryAttribute()
+    {
+        Skip = new SchemaMigrationDatabaseFactAttribute().Skip;
     }
 }
 
@@ -137,6 +146,29 @@ public sealed class SchemaMigrationDatabaseTests : IDisposable
         Assert.False(Directory.Exists(_backups));
     }
 
+    [SchemaMigrationDatabaseTheory]
+    [InlineData(true, 1)]
+    // A database from before the migration list has no such table.
+    [InlineData(false, 0)]
+    public async Task AFreshInstallThatStoppedBeforeItsMigrationListGivesOneWarning(bool withLedger, int warnings)
+    {
+        var logger = new WarningLogger();
+        var scripts = new[] { Script("1_First.sql", "CREATE TABLE IF NOT EXISTS first (id INT PRIMARY KEY);", Table("first")), Script("2_Second.sql", "INSERT IGNORE INTO first VALUES (2);", null) };
+        Db().Execute("CREATE TABLE first (id INT PRIMARY KEY); INSERT INTO first VALUES (1)");
+
+        if (withLedger) {
+            Db().Execute("CREATE TABLE schema_migrations (migration VARCHAR(191) NOT NULL PRIMARY KEY, checksum CHAR(64) NOT NULL, " +
+                         "source ENUM('applied', 'detected', 'fresh_install', 'marked', 'running') NOT NULL, applied_at DATETIME(6) NOT NULL)");
+        }
+
+        var migrator = new SchemaMigrator(Configuration(), logger, scripts, () => null);
+
+        Assert.True(await migrator.Run(MigrationMode.Startup));
+        Assert.True(await migrator.Run(MigrationMode.Startup));
+
+        Assert.Equal(warnings, logger.Warnings.Count(message => message.Contains("FreshInstall.sql")));
+    }
+
     [SchemaMigrationDatabaseFact]
     public async Task BuiltinBackupRestoresEveryRowExactly()
     {
@@ -204,5 +236,18 @@ public sealed class SchemaMigrationDatabaseTests : IDisposable
         connection.Open();
 
         return connection;
+    }
+
+    private sealed class WarningLogger : ILogger<SchemaMigrator>
+    {
+        public List<string> Warnings { get; } = [];
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            if (logLevel == LogLevel.Warning) {
+                Warnings.Add(formatter(state, exception));
+            }
+        }
     }
 }

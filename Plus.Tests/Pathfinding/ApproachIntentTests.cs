@@ -606,6 +606,23 @@ public partial class PlacedFurniRoomTests
         Assert.Null(Approaches.Peek(actor));
     }
 
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 1)]
+    public void AUseAfterAWalkFollowsTheFurniUseOfTheCameraControl(bool allowUse, int uses)
+    {
+        var item = ApproachFixture(InteractionType.VendingMachine);
+        var actor = ApproachActor(1, 0);
+        var starts = 0;
+        var completion = ApproachCompletionFor(_ => new CountingInteractor((_, _) => { starts++; return true; }));
+        BindIntent(actor, item);
+        _room.GetWired().ControlCamera(actor, new(800, false, true, true, allowUse));
+
+        completion.Complete(actor, actor.Movement.LocationRevision);
+
+        Assert.Equal(uses, starts);
+    }
+
     [Fact]
     public void RegistryRebindsReplacesAndCancelsPerActorAndPerItem()
     {

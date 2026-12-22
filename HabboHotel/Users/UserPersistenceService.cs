@@ -54,7 +54,7 @@ public sealed class UserPersistenceService(IDatabase database, TimeProvider cloc
         connection.Execute(
             "UPDATE `users` SET `online` = `online` AND @replaced, `last_online` = @now, `credits` = IF(@uncertain, `credits`, @Credits), " +
             "`time_muted` = @TimeMuted, `bubble_id` = @CustomBubbleId WHERE `id` = @Id; " +
-            "UPDATE `users_settings` SET `home_room` = @HomeRoom, `friend_bar_state` = @FriendbarState WHERE `user_id` = @Id; " +
+            "UPDATE `users_settings` SET `home_room` = @HomeRoom, `friend_bar_state` = @UiFlags WHERE `user_id` = @Id; " +
             "UPDATE `user_statistics` SET `roomvisits` = @RoomVisits, `onlineTime` = `onlineTime` + @SessionSeconds, " +
             "`respect` = @Respect, `respectGiven` = @RespectGiven, " +
             "`dailyRespectPoints` = @DailyRespectPoints, `dailyPetRespectPoints` = @DailyPetRespectPoints, " +
@@ -68,7 +68,7 @@ public sealed class UserPersistenceService(IDatabase database, TimeProvider cloc
                 habbo.TimeMuted,
                 habbo.CustomBubbleId,
                 habbo.HomeRoom,
-                FriendbarState = Messenger.FriendBar.FriendBarStateUtility.GetInt(habbo.FriendbarState),
+                habbo.UiFlags,
                 stats.RoomVisits,
                 SessionSeconds = Math.Max(0L, (long)(now - habbo.SessionStartedAt).TotalSeconds),
                 stats.Respect,

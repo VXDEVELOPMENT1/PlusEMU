@@ -11,6 +11,7 @@ namespace Plus.HabboHotel.Items;
 /// The hand item drop is blocked while a hand item blocker is on.
 /// The :chooser command is disabled for visitors without rights while a :chooser disabler is on.
 /// Pets do not walk around by themselves while a pet movement disabler is on.
+/// The photo camera is off in the room while a camera disabler is on; the Wired cinematic camera still works.
 /// </summary>
 public static class ConfigurationItemStates
 {
@@ -19,6 +20,7 @@ public static class ConfigurationItemStates
     public static bool HandItemBlocked(Room room, Item? except = null) => IsOn(room, InteractionType.HandItemBlocker, except);
     public static bool WiredDisabled(Room room) => IsOn(room, InteractionType.WiredDisabler, null);
     public static bool PetMovementDisabled(Room room) => IsOn(room, InteractionType.PetMovementDisabler, null);
+    public static bool CameraDisabled(Room room, Item? except = null) => IsOn(room, InteractionType.CameraDisabler, except);
     public const int DefaultRollerStepMilliseconds = 2000;
     public static Item? RollerSpeedController(Room room) => room.GetRoomItemHandler()?
         .FindFloor(item => item.Definition.InteractionType == InteractionType.RollerSpeedController);
@@ -30,7 +32,7 @@ public static class ConfigurationItemStates
         ? InteractorRollerSpeed.StepMilliseconds(controller)
         : DefaultRollerStepMilliseconds;
     public static ConfigurationItemStatesComposer Compose(Room room, Item? except = null) =>
-        new(ChooserDisabled(room, except), InvisibleFurni(room, except), HandItemBlocked(room, except));
+        new(ChooserDisabled(room, except), InvisibleFurni(room, except), HandItemBlocked(room, except), CameraDisabled(room, except));
     /// <summary>Room entry: every entry carries the states, all off included.</summary>
     public static void SendTo(GameClient session, Room room)
     {
@@ -38,7 +40,7 @@ public static class ConfigurationItemStates
     }
     /// <summary>The furni whose state is one of the room flags in the flags packet.</summary>
     public static bool IsFlag(InteractionType type) => type is InteractionType.InvisibleFurniControl or InteractionType.ChooserDisabler
-        or InteractionType.HandItemBlocker;
+        or InteractionType.HandItemBlocker or InteractionType.CameraDisabler;
     /// <summary>A room holds one of each configuration furni. A second placement is refused with the type limit text.</summary>
     public static bool IsLimitedToOne(InteractionType type) => IsFlag(type) || type is InteractionType.WiredDisabler or InteractionType.RollerSpeedController;
     public static bool TypeLimitReached(Room room, ItemDefinition definition) => IsLimitedToOne(definition.InteractionType)

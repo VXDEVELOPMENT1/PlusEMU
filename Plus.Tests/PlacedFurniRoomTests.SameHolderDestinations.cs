@@ -77,7 +77,7 @@ public partial class PlacedFurniRoomTests
     private (RoomUser Actor, WiredConfigurationService Service, WiredVariableModule Module, WiredVariableHolder[] Holders) SameHolderRoom(bool present)
     {
         var actor = EditedVariableRoom();
-        var service = new WiredConfigurationService(new EmptyConfigurationStore(), null!, new FakeWordFilter(), TestLogging.For<WiredConfigurationService>());
+        var service = new WiredConfigurationService(new EmptyConfigurationStore(), null!, new FakeWordFilter(), TestLogging.For<WiredConfigurationService>(), new EverySaveInItsOwnSlot());
         PlaceVariableBox(SameFurniReference, "wf_var_furni");
         Assert.Equal("saved", SaveVariable(service, SameFurniReference, [1, 1], "ec_f2"));
         PlaceVariableBox(SameUserReference, "wf_var_user");

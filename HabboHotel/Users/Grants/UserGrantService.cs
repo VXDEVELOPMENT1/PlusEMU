@@ -14,7 +14,6 @@ using Plus.HabboHotel.Permissions;
 using Plus.HabboHotel.Users.Authentication;
 using Plus.HabboHotel.Users.Badges;
 using Plus.HabboHotel.Users.Inventory.Badges;
-using Plus.HabboHotel.Users.Messenger.FriendBar;
 using Bundle = Plus.HabboHotel.Users.Grants.GrantBundle;
 
 namespace Plus.HabboHotel.Users.Grants;
@@ -33,7 +32,7 @@ public interface IUserGrantService
     Task<GrantOutcome> TakeBadgeFromSession(int userId, string? code);
 
     /// <summary>Gives furni of one definition to the inventory, online or offline. The rules of a bundle decide which furni may be given.</summary>
-    Task<GrantOutcome> GiveFurni(int userId, uint definitionId, int amount);
+    Task<GrantOutcome> GiveFurni(int userId, uint definitionId, int amount, string extraData = "");
 
     /// <summary>Sets the settings the logout save writes from memory (home room, friend bar state), online or offline.</summary>
     Task<GrantOutcome> UpdateSettings(int userId, string? payloadBase64);
@@ -115,7 +114,7 @@ public sealed class UserGrantService(IUserGrantStore store, IAccountSessionGate 
         return GrantOutcome.Success(new { userId, badge = definition.Code, granted, online = habbo != null });
     }
 
-    public async Task<GrantOutcome> GiveFurni(int userId, uint definitionId, int amount)
+    public async Task<GrantOutcome> GiveFurni(int userId, uint definitionId, int amount, string extraData = "")
     {
         if (userId <= 0 || amount is < 1 or > Bundle.MaxFurnitureAmount) {
             return GrantOutcome.Fail(GrantOutcome.InvalidPayload, $"userId must be positive and the amount 1..{Bundle.MaxFurnitureAmount}.");
@@ -136,7 +135,7 @@ public sealed class UserGrantService(IUserGrantStore store, IAccountSessionGate 
             return GrantOutcome.Fail(GrantOutcome.UserNotFound);
         }
 
-        var created = items.CreateMultipleItems(definition!, userId, "", amount);
+        var created = items.CreateMultipleItems(definition!, userId, extraData, amount);
 
         // The items are stored; an online user whose inventory is not loaded picks them up from storage later.
         // So a failure to show them does not undo the gift.
@@ -248,20 +247,23 @@ public sealed class UserGrantService(IUserGrantStore store, IAccountSessionGate 
             // The logout save writes these from memory under WalletSync, so memory and row change together under it.
             lock (habbo.WalletSync) {
                 if (!habbo.WalletClosed) {
-                    var (error, homeRoom, friendBarState) = store.UpdateSettings(userId, settings.HomeRoom, settings.FriendBarState);
+                    var (error, homeRoom, _) = store.UpdateSettings(userId, settings.HomeRoom, settings.FriendBarState);
 
                     if (error != null) {
                         return GrantOutcome.Fail(error);
                     }
 
                     habbo.HomeRoom = homeRoom;
-                    habbo.FriendbarState = FriendBarStateUtility.GetEnum(friendBarState);
+
+                    if (settings.FriendBarState != null) {
+                        habbo.UiFlags = settings.FriendBarState == 1 ? habbo.UiFlags | Habbo.FriendBarUiFlag : habbo.UiFlags & ~Habbo.FriendBarUiFlag;
+                    }
 
                     if (settings.HomeRoom != null) {
                         client.Send(new NavigatorSettingsComposer(GlobalHomeRoom.For(homeRoom, settingsManager)));
                     }
 
-                    return GrantOutcome.Success(new { userId, homeRoom, friendBarState, online = true });
+                    return GrantOutcome.Success(new { userId, homeRoom, friendBarState = habbo.UiFlags & Habbo.FriendBarUiFlag, online = true });
                 }
             }
         }

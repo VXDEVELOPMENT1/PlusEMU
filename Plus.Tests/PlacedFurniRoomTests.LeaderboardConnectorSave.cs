@@ -160,7 +160,7 @@ public partial class PlacedFurniRoomTests
             .SetValue(wired.Variables, module);
         wired.LeaderboardProfiles = new BoardProfiles();
         var service = new WiredConfigurationService(TestWiredConfigurationStore.Instance, null!, new FakeWordFilter(),
-            TestLogging.For<WiredConfigurationService>());
+            TestLogging.For<WiredConfigurationService>(), new EverySaveInItsOwnSlot());
 
         BoardDefinition(BoardVariable, 0, "lbv");
         PlaceSavedBox(BoardConnector, "wf_xtra_var_text_connector", 0, 3, 1);

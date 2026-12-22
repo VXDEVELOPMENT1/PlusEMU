@@ -23,7 +23,7 @@ public partial class PlacedFurniRoomTests
     private uint _slNext = SlBase;
 
     private WiredConfigurationService SlService() => _dpService ??= new WiredConfigurationService(TestWiredConfigurationStore.Instance, null!,
-        new FakeWordFilter(), TestLogging.For<WiredConfigurationService>());
+        new FakeWordFilter(), TestLogging.For<WiredConfigurationService>(), new EverySaveInItsOwnSlot());
 
     private async Task SlSave(WiredBoxCategory category, string name, int x, int y, double z, int[] ints, string text, uint[] picks,
         int delay, int[] furni, int[] users)

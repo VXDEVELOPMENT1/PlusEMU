@@ -145,6 +145,7 @@ public partial class WiredComponent
     {
         _chests?.Leave(actor);
         WiredTemporaryEffects.For(_room).Forget(actor);
+        ForgetCinematic(actor);
         _engine.ActorLeaving(actor);
         WiredAvatarState.For(_room).Thaw(actor);
         WiredAvatarState.For(_room).Forget(actor);
@@ -164,10 +165,33 @@ public partial class WiredComponent
 
     public void ClearLogs() => _roomLog.Clear();
 
+    // These errors count at most once per window for the whole room, each kind on its own. One inside the window does not restart it.
+    private const long ErrorWindowMs = 20000;
+    private readonly Dictionary<WiredErrorKind, long> _errorWindows = [];
+
     /// <summary>
-    /// Counts one occurrence on a monitor error row. Placement failure counts the placement-failure dialogs shown to the owner, not the failed runs.
+    /// Counts one occurrence on a monitor error row and returns whether it counted. Placement failure counts the placement-failure dialogs
+    /// shown to the owner, not the failed runs.
     /// </summary>
-    public void RecordError(WiredErrorKind kind) => _errors.Record(kind);
+    public bool RecordError(WiredErrorKind kind)
+    {
+        if (kind is WiredErrorKind.TransactionFailure or WiredErrorKind.CameraNotControlled or WiredErrorKind.CinematicSpeechLimit
+            or WiredErrorKind.TraxPackNotInRoom) {
+            var now = _engine.NowMilliseconds;
+
+            lock (_errorWindows) {
+                if (_errorWindows.TryGetValue(kind, out var last) && now - last < ErrorWindowMs) {
+                    return false;
+                }
+
+                _errorWindows[kind] = now;
+            }
+        }
+
+        _errors.Record(kind);
+
+        return true;
+    }
 
     public IReadOnlyList<WiredErrorRow> ReadErrors() => _errors.Read();
 
@@ -260,35 +284,20 @@ public partial class WiredComponent
     // A give from picked chests none of which is usable (518 reason 15) writes a DEBUG line to the room log each time. The wired.error dialog TRANSACTION_FAILURE shows at most once per 20 s,
     // and each dialog adds one TRANSACTION_FAILURE to the monitor and an ERROR line before that failure's DEBUG line. A failure inside the window does not restart it.
     // The dialog goes to every user in the room, whoever triggered the failure, and the 20 s window is shared by the whole room.
-    private const long TransactionFailureCooldownMs = 20000;
-    private long? _lastTransactionFailureMs;
-    private readonly object _transactionFailureGate = new();
-
     internal void ReportTransactionFailure(RoomUser actor, uint sourceId)
     {
         if (actor.GetClient()?.GetHabbo() is not { } habbo) {
             return;
         }
 
-        var now = _engine.NowMilliseconds;
         var at = _clock.GetUtcNow();
-        bool show;
 
-        lock (_transactionFailureGate) {
-            show = _lastTransactionFailureMs is not { } last || now - last >= TransactionFailureCooldownMs;
-
-            if (show) {
-                _lastTransactionFailureMs = now;
-            }
-        }
-
-        if (show) {
+        if (RecordError(WiredErrorKind.TransactionFailure)) {
             _room.SendPacket(new Plus.Communication.Packets.Outgoing.Rooms.Notifications.RoomNotificationComposer("wired.error", new Dictionary<string, string>
             {
                 ["image"] = "${image.library.url}album1584/WIRD2.png",
                 ["message"] = "${room.error.wired.transaction_failure}"
             }));
-            RecordError(WiredErrorKind.TransactionFailure);
             _roomLog.Append(WiredRoomLog.ErrorLevel, WiredLogSource.TransactionFailure, sourceId, "",
                 "Wired error: TRANSACTION_FAILURE. (usage=1, users=1)", at);
         }

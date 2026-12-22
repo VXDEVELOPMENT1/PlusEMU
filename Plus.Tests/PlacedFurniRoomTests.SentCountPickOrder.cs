@@ -20,7 +20,7 @@ public partial class PlacedFurniRoomTests
         int[] reopened = [704, 720, 752, 737, 706, 723, 709, 741, 725, 734, 703];
         PickOrderRoom([.. sent.Distinct()], null);
         var store = new CanonicalStore(null);
-        var service = new WiredConfigurationService(store, null!, null!, TestLogging.For<WiredConfigurationService>());
+        var service = new WiredConfigurationService(store, null!, null!, TestLogging.For<WiredConfigurationService>(), new EverySaveInItsOwnSlot());
 
         await new SaveWiredEffectConfigEvent(service).Parse(_client,
             ClientPacket([(int)PickOrderBox, 1, 0, "", sent.Length, .. sent.Cast<object>(), 0, 1, 100, 0, 0, 0]));

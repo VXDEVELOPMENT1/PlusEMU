@@ -340,7 +340,7 @@ public partial class ModernWiredRuntimeTests
         var plain = new MovementOracleSession("wf_act_give_reward");
         var original = plain.Action.Configuration;
         plain.Client.Packets.Clear();
-        new SaveWiredEffectConfigEvent(new WiredConfigurationService(plain.Store, null!, null!, TestLogging.For<WiredConfigurationService>()))
+        new SaveWiredEffectConfigEvent(new WiredConfigurationService(plain.Store, null!, null!, TestLogging.For<WiredConfigurationService>(), new EverySaveInItsOwnSlot()))
             .Parse(plain.Client, Request(BodyFor())).GetAwaiter().GetResult();
         Assert.Same(original, plain.Action.Configuration);
         Assert.Empty(plain.Store.Saves);
@@ -350,7 +350,7 @@ public partial class ModernWiredRuntimeTests
         var staff = new MovementOracleSession("wf_act_give_reward");
         staff.Client.GetHabbo().Access = EditorTestSupport.Access([PermissionKeys.ModerationTool]);
         staff.Client.Packets.Clear();
-        new SaveWiredEffectConfigEvent(new WiredConfigurationService(staff.Store, null!, null!, TestLogging.For<WiredConfigurationService>()))
+        new SaveWiredEffectConfigEvent(new WiredConfigurationService(staff.Store, null!, null!, TestLogging.For<WiredConfigurationService>(), new EverySaveInItsOwnSlot()))
             .Parse(staff.Client, Request(BodyFor())).GetAwaiter().GetResult();
         Assert.Equal("0,BADGE1,100", Assert.Single(staff.Store.Saves).Text);
         Assert.Contains(staff.Client.Packets, packet => packet.Header == ServerPacketHeader.HideWiredConfigComposer);

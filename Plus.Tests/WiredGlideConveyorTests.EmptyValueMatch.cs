@@ -63,7 +63,7 @@ public sealed partial class WiredGlideConveyorTests
     }
 
     private static WiredConfigurationService MatchService() =>
-        new(new SavedConfigurations([]), null!, new FakeWordFilter(), TestLogging.For<WiredConfigurationService>());
+        new(new SavedConfigurations([]), null!, new FakeWordFilter(), TestLogging.For<WiredConfigurationService>(), new EverySaveInItsOwnSlot());
 
     // The client sends a condition save as: item, ints, text, picks, quantifier, furni sources, user sources, variables, secondary picks.
     private static void SaveMatch(Fixture f, RoomUser owner, List<(uint Header, byte[] Payload)> frames, int[] ints, string[] variables)

@@ -312,7 +312,7 @@ public partial class PlacedFurniRoomTests
         typeof(WiredRoomVariables).GetField("<Module>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic)!
             .SetValue(wired.Variables, module);
         _dpService = new WiredConfigurationService(TestWiredConfigurationStore.Instance, null!, new FakeWordFilter(),
-            TestLogging.For<WiredConfigurationService>());
+            TestLogging.For<WiredConfigurationService>(), new EverySaveInItsOwnSlot());
 
         foreach (var (id, name, x) in new[] { (DpUa, "wf_var_user", 0), (DpUb, "wf_var_user", 0), (DpUt, "wf_var_user", 0),
             (DpFa, "wf_var_furni", 1), (DpGa, "wf_var_room", 1), (DpCt, "wf_var_context", 2), (DpCtx, "wf_var_context", 2),

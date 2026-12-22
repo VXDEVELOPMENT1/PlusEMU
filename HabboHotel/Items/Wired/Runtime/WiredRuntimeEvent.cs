@@ -18,6 +18,7 @@ public enum WiredEventKind
     ContextMenu,
     UiInput,
     UiClosed,
+    CameraSkip,
 
     /// <summary>A named trigger of a plugin. <see cref="WiredRuntimeEvent.PluginEvent"/> holds the name, <see cref="WiredRuntimeEvent.Code"/> the key.</summary>
     Plugin

@@ -15,14 +15,11 @@ public interface IMessengerDataLoader
     Task<MessengerBuddy> CreateBuddy(int userId);
     Task<MessengerBuddy?> GetBuddy(int userId, int friendId);
     void BroadcastStatusUpdate(Habbo habbo, MessengerEventTypes eventType, string value);
-    Task LogPrivateMessage(int fromId, int toId, string message);
-    Task LogPrivateOfflineMessage(int fromId, int toId, string message);
     Task<int> DeleteFriendship(int userOneId, int userTwoId);
     Task SetRelationship(int userOneId, int userTwoId, int relationship);
     Task<int> DeleteFriendRequest(int fromUserId, int toUserId);
     Task<bool> RegisterFriendRequest(int fromUserId, int toUserId);
     Task<(int userId, bool blockFriendRequests)> CanReceiveFriendRequests(string name);
-    Task<Dictionary<int, List<(string Message, int SecondsAgo)>>> GetAndDeleteOfflineMessages(int userId);
     Task<int> GetFriendCount(int userId);
     Task<Dictionary<int, (MessengerBuddy buddy, int count)>> GetRelationshipsForUserAsync(int userId);
 }

@@ -111,7 +111,7 @@ public partial class PlacedFurniRoomTests
     private void GiveEditedVariables(RoomUser actor, uint wireB)
     {
         var service = new WiredConfigurationService(new EmptyConfigurationStore(), null!, new FakeWordFilter(),
-            TestLogging.For<WiredConfigurationService>());
+            TestLogging.For<WiredConfigurationService>(), new EverySaveInItsOwnSlot());
         AddSpeechBox(871, "wf_trg_says_something", new() { IntParams = [1, 0, 0], Text = "go" }, 0, 1, 1);
 
         foreach (var (id, height) in new[] { (872u, 1.0), (873u, 2.0), (874u, 3.0), (875u, 4.0), (876u, 5.0), (877u, 6.0) }) {
