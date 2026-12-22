@@ -3,36 +3,33 @@ using Plus.HabboHotel.GameClients;
 namespace Plus.Communication.Packets.Outgoing.Rooms.Chat;
 
 /// <summary>
-/// Chat, shout and whisper share one parser: user id, text,
-/// gesture, style, links, tracking id, then the optional receiver room index, bubble width, hideUsername and location. The tracking
-/// id is -1, the receiver is the viewing client's own room index and the width is -1 without an override. An unset hideUsername and an unset location are left out so the parser keeps its defaults.
+/// Chat, shout and whisper share one parser: user id, text, gesture, style, links, tracking id, the receiver room index, the bubble
+/// width, hideUsername, the location and the speech indicator colour. A public chat echoes the tracking id its speaker's client sent
+/// to the speaker only; everything else sends -1. The receiver is the viewing client's own room index, and the width, the location
+/// and the indicator are -1 without an override.
 /// </summary>
 internal static class RoomChatPacket
 {
     public const int NoBubbleWidth = -1;
-    private const int TrackingId = -1;
+    public const int NoTrackingId = -1;
+    private const int NoSpeechIndicator = -1;
 
     public static void Write(IOutgoingPacket packet, int virtualId, string message, int gesture, int style, int receiverVirtualId,
-        int bubbleWidth = NoBubbleWidth, bool hideUsername = false, (int X, int Y)? location = null)
+        int bubbleWidth = NoBubbleWidth, bool hideUsername = false, (int X, int Y)? location = null, int? speechIndicator = null,
+        int trackingId = NoTrackingId)
     {
         packet.WriteInteger(virtualId);
         packet.WriteString(message);
         packet.WriteInteger(gesture);
         packet.WriteInteger(style);
         packet.WriteInteger(0);
-        packet.WriteInteger(TrackingId);
+        packet.WriteInteger(trackingId);
         packet.WriteInteger(receiverVirtualId);
         packet.WriteInteger(bubbleWidth);
-
-        // User and Wired chat end after the bubble width; the parser reads hideUsername and the location
-        // only while bytes remain, so they are written only when set.
-        if (hideUsername || location != null) {
-            packet.WriteBoolean(hideUsername);
-        }
-
-        if (location is var (x, y)) {
-            packet.WriteInteger(x);
-            packet.WriteInteger(y);
-        }
+        packet.WriteBoolean(hideUsername);
+        var (x, y) = location ?? (-1, -1);
+        packet.WriteInteger(x);
+        packet.WriteInteger(y);
+        packet.WriteInteger(speechIndicator ?? NoSpeechIndicator);
     }
 }

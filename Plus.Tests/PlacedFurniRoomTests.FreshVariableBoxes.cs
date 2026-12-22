@@ -73,7 +73,7 @@ public partial class PlacedFurniRoomTests
     public void AFreshVariableAgeConditionFailsItsStack()
     {
         var (wired, actor) = PrepareSameTickVariable();
-        var service = new WiredConfigurationService(new EmptyConfigurationStore(), null!, new FakeWordFilter(), TestLogging.For<WiredConfigurationService>());
+        var service = new WiredConfigurationService(new EmptyConfigurationStore(), null!, new FakeWordFilter(), TestLogging.For<WiredConfigurationService>(), new EverySaveInItsOwnSlot());
         AddSpeechBox(301, "wf_trg_says_something", new() { IntParams = [1, 0, 0], Text = "go" }, 0);
         AddSpeechBox(302, "wf_act_show_message", new() { IntParams = [0, 1, 34, -1], Text = "plain" }, 1);
         AddSpeechBox(311, "wf_trg_says_something", new() { IntParams = [1, 0, 0], Text = "go" }, 0, 3, 3);
@@ -98,7 +98,7 @@ public partial class PlacedFurniRoomTests
     public void AFreshVariableChangedTriggerDoesNotFire()
     {
         var (wired, actor) = PrepareSameTickVariable();
-        var service = new WiredConfigurationService(new EmptyConfigurationStore(), null!, new FakeWordFilter(), TestLogging.For<WiredConfigurationService>());
+        var service = new WiredConfigurationService(new EmptyConfigurationStore(), null!, new FakeWordFilter(), TestLogging.For<WiredConfigurationService>(), new EverySaveInItsOwnSlot());
         AddSpeechBox(301, "wf_trg_says_something", new() { IntParams = [1, 0, 0], Text = "vg1" }, 0);
         AddVariableBox(302, "wf_act_give_var", [1, 0, 5, 1, 0, -10, 0], ["user:993", "n"], 1, 1, 1);
         AddSpeechBox(321, "wf_trg_says_something", new() { IntParams = [1, 0, 0], Text = "vc1" }, 0, 3, 3);

@@ -22,7 +22,7 @@ public partial class ModernWiredRuntimeTests
         var figures = new FigureDataManager(NullLogger<FigureDataManager>.Instance);
         figures.Init();
 
-        await new SaveWiredEffectConfigEvent(new WiredConfigurationService(f.Store, figures, null!, TestLogging.For<WiredConfigurationService>()))
+        await new SaveWiredEffectConfigEvent(new WiredConfigurationService(f.Store, figures, null!, TestLogging.For<WiredConfigurationService>(), new EverySaveInItsOwnSlot()))
             .Parse(f.Client, Request(100, 0, "Robbie\thd-180-1.ch-210-66.lg-270-82.sh-290-80.hr-100-", 0, 0, 0, 1, 100, 0, 0));
 
         Assert.Contains(f.Client.Packets, packet => packet.Header == ServerPacketHeader.HideWiredConfigComposer);
@@ -40,7 +40,7 @@ public partial class ModernWiredRuntimeTests
         var figures = new FigureDataManager(NullLogger<FigureDataManager>.Instance);
         figures.Init();
 
-        await new SaveWiredEffectConfigEvent(new WiredConfigurationService(f.Store, figures, null!, TestLogging.For<WiredConfigurationService>()))
+        await new SaveWiredEffectConfigEvent(new WiredConfigurationService(f.Store, figures, null!, TestLogging.For<WiredConfigurationService>(), new EverySaveInItsOwnSlot()))
             .Parse(f.Client, Request(100, 0, text, 0, 0, 0, 1, 100, 0, 0));
 
         Assert.Contains(f.Client.Packets, packet => packet.Header == ServerPacketHeader.HideWiredConfigComposer);
@@ -120,7 +120,7 @@ public partial class ModernWiredRuntimeTests
         // A filter that changes nothing, for Show Message's word-filter step.
         var filter = new ReplacingFilter("bobba", "bobba");
 
-        return new SaveWiredEffectConfigEvent(new WiredConfigurationService(f.Store, null!, filter, TestLogging.For<WiredConfigurationService>()))
+        return new SaveWiredEffectConfigEvent(new WiredConfigurationService(f.Store, null!, filter, TestLogging.For<WiredConfigurationService>(), new EverySaveInItsOwnSlot()))
             .Parse(f.Client, Request(body));
     }
 }

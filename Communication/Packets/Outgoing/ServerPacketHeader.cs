@@ -16,6 +16,7 @@ public static class ServerPacketHeader
     public const uint GamePlayerValueComposer = 2658;
     public const uint GenericErrorComposer = 1425;
     public const uint ErrorReportComposer = 2708;
+    public const uint RateLimitedComposer = 75;
     public const uint DisconnectReasonComposer = 4000;
     public const uint SetUniqueIdComposer = 2170;
     public const uint AvailabilityStatusComposer = 1696;
@@ -477,6 +478,9 @@ public static class ServerPacketHeader
     public const uint WiredUiShowComposer = 1271;
     public const uint WiredUiCloseComposer = 1873;
     public const uint WiredUiInputResultComposer = 3271;
+    // Cinematic Wired.
+    public const uint CinematicWiredComposer = 848;
+    public const uint WiredPlayTraxSoundComposer = 2303;
     public const uint AreaHideComposer = 3924;
     public const uint ConfigurationItemStatesComposer = 3650;
     public const uint UserNftChatStylesComposer = 2339;

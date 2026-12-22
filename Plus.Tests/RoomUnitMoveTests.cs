@@ -296,6 +296,7 @@ public sealed class RoomUnitMoveTests
         var chat = new FlashIncomingPacket { Buffer = world.ViewerPackets.Single(sent => sent.Header == ServerPacketHeader.ChatComposer).Payload };
         Assert.Equal((bot.VirtualId, line, 0, 31, 0, -1, world.Avatar.VirtualId, -1),
             (chat.ReadInt(), chat.ReadString(), chat.ReadInt(), chat.ReadInt(), chat.ReadInt(), chat.ReadInt(), chat.ReadInt(), chat.ReadInt()));
+        Assert.Equal((false, -1, -1, -1), (chat.ReadBool(), chat.ReadInt(), chat.ReadInt(), chat.ReadInt()));
         Assert.False(chat.HasDataRemaining());
     }
 

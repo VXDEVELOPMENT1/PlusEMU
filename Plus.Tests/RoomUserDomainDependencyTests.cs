@@ -41,6 +41,7 @@ public partial class PlacedFurniRoomTests
         Assert.Equal(-1, packet.ReadInt());
         Assert.Equal(actor.VirtualId, packet.ReadInt());
         Assert.Equal(-1, packet.ReadInt());
+        Assert.Equal((false, -1, -1, -1), (packet.ReadBool(), packet.ReadInt(), packet.ReadInt(), packet.ReadInt()));
         Assert.False(packet.HasDataRemaining());
         Assert.Equal(["happy"], emotions.Messages);
     }

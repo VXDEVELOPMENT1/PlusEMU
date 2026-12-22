@@ -34,6 +34,8 @@ public static class InteractionTypes
                 return InteractionType.WiredDisabler;
             case "pet_movement_disable":
                 return InteractionType.PetMovementDisabler;
+            case "camera_disable":
+                return InteractionType.CameraDisabler;
             case "queue_speed":
                 return InteractionType.RollerSpeedController;
             case "recolorable":

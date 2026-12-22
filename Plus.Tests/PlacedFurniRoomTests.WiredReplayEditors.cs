@@ -63,7 +63,7 @@ public partial class PlacedFurniRoomTests
     private async Task<WiredNativeEditorConfiguration> SaveAndReopen(IWiredConfiguredItem box, CanonicalStore store, int[] ints, string text)
     {
         var logger = new ErrorCapture();
-        await new SaveWiredAddonConfigEvent(new WiredConfigurationService(store, null!, null!, logger)).Parse(_client, ClientPacket(VariableSave(ints, text, [])));
+        await new SaveWiredAddonConfigEvent(new WiredConfigurationService(store, null!, null!, logger, new EverySaveInItsOwnSlot())).Parse(_client, ClientPacket(VariableSave(ints, text, [])));
         Assert.True(!_client.Packets.Any(packet => packet.Header == Plus.Communication.Packets.Outgoing.ServerPacketHeader.WiredValidationErrorComposer), logger.Errors);
         var kept = Assert.Single(store.Saves).Origin!.Native;
         var reopened = Assert.IsType<WiredNativeEditorConfiguration>(WiredEditorSnapshot.Capture(box).Native);

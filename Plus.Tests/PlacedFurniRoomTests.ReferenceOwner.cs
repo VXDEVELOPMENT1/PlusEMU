@@ -62,7 +62,7 @@ public partial class PlacedFurniRoomTests
         object[] body = [601, 1, 1, "alias", 0, fresh.FurniSourceTypes.Length, .. fresh.FurniSourceTypes.Cast<object>(),
             fresh.UserSourceTypes.Length, .. fresh.UserSourceTypes.Cast<object>(), 1, shared, 0];
         _client.Packets.Clear();
-        var service = new WiredConfigurationService(new EmptyConfigurationStore(), null!, null!, TestLogging.For<WiredConfigurationService>());
+        var service = new WiredConfigurationService(new EmptyConfigurationStore(), null!, null!, TestLogging.For<WiredConfigurationService>(), new EverySaveInItsOwnSlot());
         new SaveWiredVariableConfigEvent(service).Parse(_client, EditorTestSupport.Incoming(body)).GetAwaiter().GetResult();
 
         var refusal = _client.Packets.Where(packet => packet.Header == ServerPacketHeader.WiredValidationErrorComposer).ToArray();

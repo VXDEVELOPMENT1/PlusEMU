@@ -122,6 +122,7 @@ public partial class WiredComponent : IWiredRuntimeOperations
         _engine.PublicationPollIsSilent = () => _counterItems.Count == 0 && _chests?.HasPending != true
             && !WiredBotTargets.For(_room).HasTargets;
         _engine.LimitReached = NoteLimit;
+        _engine.CinematicSettled = SettleCinematicOffers;
         // The hidden message is echoed to its speaker as a whisper, after the stack's flash and its messages.
         _engine.SpeechHidden = evt =>
         {

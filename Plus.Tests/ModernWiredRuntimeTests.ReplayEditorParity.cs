@@ -27,7 +27,7 @@ public partial class ModernWiredRuntimeTests
         object[] body = [100, ints.Length, .. ints.Cast<object>(), text, 0, 0, 0, 0, 0];
 
         return new SaveWiredTriggerConfigEvent(new WiredConfigurationService(f.Store, null!, new ReplacingFilter("bobba", "bobba"),
-            TestLogging.For<WiredConfigurationService>())).Parse(f.Client, Request(body));
+            TestLogging.For<WiredConfigurationService>(), new EverySaveInItsOwnSlot())).Parse(f.Client, Request(body));
     }
 
     [Theory]

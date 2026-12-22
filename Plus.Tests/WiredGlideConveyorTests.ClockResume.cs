@@ -38,7 +38,7 @@ public sealed partial class WiredGlideConveyorTests
     // Saves box 26 the way the client does: item, operation, text, picks, delay, furni sources, user sources, variables, secondary picks.
     private static void SaveFiredOperation(Fixture f, RoomUser owner, int operation)
     {
-        var service = new WiredConfigurationService(new SavedConfigurations([]), null!, new FakeWordFilter(), TestLogging.For<WiredConfigurationService>());
+        var service = new WiredConfigurationService(new SavedConfigurations([]), null!, new FakeWordFilter(), TestLogging.For<WiredConfigurationService>(), new EverySaveInItsOwnSlot());
         f.Owned(() => new SaveWiredEffectConfigEvent(service).Parse(owner.GetClient()!,
             EditorTestSupport.Incoming(26, 1, operation, "", 1, CounterId, 0, 1, 100, 0, 0, 0)).GetAwaiter().GetResult());
     }

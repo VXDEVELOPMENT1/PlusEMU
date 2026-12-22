@@ -192,6 +192,11 @@ public sealed class CameraService : ICameraService, IDisposable
 
     public async Task Handle(GameClient session, CameraRequestPayload payload, bool thumbnail)
     {
+        // A camera disabler in the room blocks photos; the client does not offer the camera there.
+        if (!thumbnail && session.GetHabbo()?.CurrentRoom is { } photoRoom && Items.ConfigurationItemStates.CameraDisabled(photoRoom)) {
+            return;
+        }
+
         CameraParseResult? parsed = null;
         bool quotaHit = false;
 

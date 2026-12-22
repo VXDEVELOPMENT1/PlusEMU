@@ -29,7 +29,7 @@ public partial class PlacedFurniRoomTests
             return mover;
         }).ToArray();
         var service = new WiredConfigurationService(TestWiredConfigurationStore.Instance, null!, new FakeWordFilter(),
-            TestLogging.For<WiredConfigurationService>());
+            TestLogging.For<WiredConfigurationService>(), new EverySaveInItsOwnSlot());
         AddSpeechBox(DealtTrigger, "wf_trg_says_something", new() { IntParams = [1, 1, 0], Text = "go" }, 0);
         PlaceUnsaved(DealtSelector, "wf_slc_users_bytype", 1);
         PlaceUnsaved(DealtAction, "wf_act_furni_to_user", 2);

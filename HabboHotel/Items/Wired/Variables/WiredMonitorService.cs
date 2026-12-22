@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Plus.Communication.Packets.Outgoing.Rooms.Furni.Wired;
 using Plus.HabboHotel.GameClients;
 using Plus.HabboHotel.Rooms;
@@ -22,6 +23,9 @@ public interface IWiredMonitorService
 /// <summary>Monitor and room log inspection; owns the inspect and manage rights, the rate gates and every response it sends.</summary>
 public sealed class WiredMonitorService(IWiredRequestGateService gates) : IWiredMonitorService
 {
+    // The open monitor asks for both; error rows asked for alone get no answer.
+    private readonly ConditionalWeakTable<GameClient, object> _statsSent = new();
+
     public void ShowMonitor(Room room, GameClient session, int action)
     {
         var settings = room.GetWired().Settings;
@@ -63,12 +67,13 @@ public sealed class WiredMonitorService(IWiredRequestGateService gates) : IWired
             return;
         }
 
+        _statsSent.AddOrUpdate(session, session);
         session.Send(new WiredRoomStatsComposer(room.GetWired().ReadRoomStats()));
     }
 
     public void ShowErrorLogs(Room room, GameClient session)
     {
-        if (!room.GetWired().Settings.CanInspect(session) || !gates.TryPass(session, WiredRequestKind.ErrorLogs)) {
+        if (!room.GetWired().Settings.CanInspect(session) || !_statsSent.Remove(session) || !gates.TryPass(session, WiredRequestKind.ErrorLogs)) {
             return;
         }
 

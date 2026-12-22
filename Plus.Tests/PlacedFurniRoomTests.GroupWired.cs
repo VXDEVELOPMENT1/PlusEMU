@@ -259,7 +259,7 @@ public partial class PlacedFurniRoomTests
     }
 
     private static WiredConfigurationService GroupSaveService() =>
-        new(TestWiredConfigurationStore.Instance, null!, new FakeWordFilter(), TestLogging.For<WiredConfigurationService>());
+        new(TestWiredConfigurationStore.Instance, null!, new FakeWordFilter(), TestLogging.For<WiredConfigurationService>(), new EverySaveInItsOwnSlot());
 
     private Plus.HabboHotel.Items.Wired.IWiredItem GetBox(uint id)
     {

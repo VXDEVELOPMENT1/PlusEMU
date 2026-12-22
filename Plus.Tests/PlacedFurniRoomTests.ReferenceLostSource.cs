@@ -149,7 +149,7 @@ public partial class PlacedFurniRoomTests
         Assert.True(_room.GetWired().TryGet(ReferenceId, out var box));
         var fresh = WiredNativeEditorProjection.DefaultNative(((IWiredConfiguredItem)box).Descriptor);
         _client.Packets.Clear();
-        var service = new WiredConfigurationService(new EmptyConfigurationStore(), null!, null!, TestLogging.For<WiredConfigurationService>());
+        var service = new WiredConfigurationService(new EmptyConfigurationStore(), null!, null!, TestLogging.For<WiredConfigurationService>(), new EverySaveInItsOwnSlot());
 
         await new SaveWiredVariableConfigEvent(service).Parse(_client, EditorTestSupport.Incoming([(int)ReferenceId, 1, 0, "r119ref", 0,
             fresh.FurniSourceTypes.Length, .. fresh.FurniSourceTypes.Cast<object>(), fresh.UserSourceTypes.Length, .. fresh.UserSourceTypes.Cast<object>(),

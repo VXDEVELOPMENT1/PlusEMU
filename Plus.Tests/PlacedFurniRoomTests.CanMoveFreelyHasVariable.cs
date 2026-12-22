@@ -25,7 +25,7 @@ public partial class PlacedFurniRoomTests
     {
         var actor = EditedVariableRoom();
         var wired = _room.GetWired();
-        var service = new WiredConfigurationService(new EmptyConfigurationStore(), null!, new FakeWordFilter(), TestLogging.For<WiredConfigurationService>());
+        var service = new WiredConfigurationService(new EmptyConfigurationStore(), null!, new FakeWordFilter(), TestLogging.For<WiredConfigurationService>(), new EverySaveInItsOwnSlot());
         var tile = _room.GetRoomItemHandler().GetItem(HeldFurniB)!;
         await FreeBox(service, 1, 1, "mf1", "wf_act_give_var", GiveFree());
         await FreeBox(service, 2, 1, "mfq", "wf_cnd_has_var", HasFree());
@@ -62,7 +62,7 @@ public partial class PlacedFurniRoomTests
     {
         var actor = EditedVariableRoom();
         var wired = _room.GetWired();
-        var service = new WiredConfigurationService(new EmptyConfigurationStore(), null!, new FakeWordFilter(), TestLogging.For<WiredConfigurationService>());
+        var service = new WiredConfigurationService(new EmptyConfigurationStore(), null!, new FakeWordFilter(), TestLogging.For<WiredConfigurationService>(), new EverySaveInItsOwnSlot());
         var definition = _room.GetRoomItemHandler().GetItem(HeldFurniB)!.Definition;
 
         definition.Stackable = flagged && variable == "-130";

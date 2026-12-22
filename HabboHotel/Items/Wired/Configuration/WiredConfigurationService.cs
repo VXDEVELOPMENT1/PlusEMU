@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Data.Common;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
+using Plus.Communication.Packets.Outgoing.Handshake;
 using Plus.Communication.Packets.Outgoing.Rooms.Furni.Wired;
 using Plus.Core.FigureData;
 using Plus.HabboHotel.GameClients;
@@ -25,8 +26,11 @@ public sealed class WiredConfigurationService(
     IWiredConfigurationStore store,
     IFigureDataManager figures,
     IWordFilterManager wordFilter,
-    ILogger<WiredConfigurationService> logger) : IWiredConfigurationService
+    ILogger<WiredConfigurationService> logger,
+    TimeProvider clock) : IWiredConfigurationService
 {
+    private readonly WiredSaveRateLimit _rateLimit = new(clock);
+
     internal const string WiredVariableOwnerOnly = "Only the room owner can set up a reference to another room.";
 
     public void Save(GameClient session, WiredConfigurationSaveRequest request)
@@ -34,6 +38,12 @@ public sealed class WiredConfigurationService(
         var habbo = session.GetHabbo();
 
         if (!habbo.InRoom || habbo.CurrentRoom is not { } room || !room.GetWired().Settings.CanModify(session)) {
+            return;
+        }
+
+        if (_rateLimit.Refuse(session, request.Envelope)) {
+            session.Send(new RateLimitedComposer(SaveMessage(request.Envelope)));
+
             return;
         }
 
@@ -107,9 +117,10 @@ public sealed class WiredConfigurationService(
                 native = native with { Text = ValidateBotFigure(native.Text, session) };
             }
 
-            // The reward pop-up text of the two give-from-chest boxes is word-filtered once at save, like Show Message.
-            if (descriptor.CanonicalName is "wf_act_show_message" or "wf_act_give_currency" or "wf_act_give_furni") {
-                native = native with { Text = FilterMessageText(native.Text) };
+            // Cinematic Speech and the reward pop-up text of the two give-from-chest boxes are word-filtered once at save, like Show Message.
+            if (descriptor.CanonicalName is "wf_act_show_message" or "wf_act_give_currency" or "wf_act_give_furni"
+                or Cinematic.WiredCinematicRules.Speech) {
+                native = native with { Text = string.Join('\n', native.Text.Split('\n').Select(FilterMessageText)) };
             }
 
             // Bot talk is "bot TAB message". Only the message is filtered, so a bot name that holds a filtered word still matches its bot.
@@ -169,6 +180,11 @@ public sealed class WiredConfigurationService(
             var sources = WiredSourceRules.Check(descriptor, native, WiredNativeEditorProjection.Metadata(descriptor.CanonicalName));
 
             if (sources.Dropped) {
+                // A cinematic box answers a source Habbo does not know with an error report.
+                if (Cinematic.WiredCinematicRules.IsBox(descriptor.CanonicalName)) {
+                    session.Send(new ErrorReportComposer(SaveMessage(request.Envelope), 1, clock.GetUtcNow()));
+                }
+
                 return;
             }
 
@@ -224,6 +240,14 @@ public sealed class WiredConfigurationService(
                 return;
             }
 
+            // Play Trax Sound plays its own pack only while a furni of that pack is in the room.
+            if (descriptor.CanonicalName == Cinematic.WiredCinematicRules.PlayTraxSound && native.OwnedIntParams is [var pack, _, _, _, 0, _]
+                && !Cinematic.WiredCinematicActions.HasTraxPack(room, pack)) {
+                session.Send(new WiredValidationErrorComposer(Cinematic.WiredCinematicRules.TraxPackNotInRoom));
+
+                return;
+            }
+
             // Sources 10 and 11 save in any stack, even when its trigger does not offer them. Show Message with 11 saves without a
             // Click User trigger, and Furni To User with 10 saves without a Bot Reaches User trigger.
             var compiled = WiredNativeEditorProjection.TryCompile(selectedItem.Id, descriptor, native, out var runtime,
@@ -264,6 +288,18 @@ public sealed class WiredConfigurationService(
             session.Send(new WiredValidationErrorComposer("Unable to save these Wired settings."));
         }
     }
+
+    /// <summary>The number Habbo names a save message with in its refusals.</summary>
+    private static int SaveMessage(WiredBoxCategory envelope) => envelope switch
+    {
+        WiredBoxCategory.Trigger => 3050,
+        WiredBoxCategory.Action => 3051,
+        WiredBoxCategory.Condition => 3052,
+        WiredBoxCategory.Addon => 3055,
+        WiredBoxCategory.Selector => 3058,
+        WiredBoxCategory.Variable => 3059,
+        _ => throw new ArgumentOutOfRangeException(nameof(envelope), envelope, null)
+    };
 
     // The group effects take a group the editor owns; the membership trigger takes any group that exists. Group 0 is the inactive box.
     private static string? GroupRefusal(Rooms.Room room, int editorId, string name, WiredNativeEditorConfiguration native)

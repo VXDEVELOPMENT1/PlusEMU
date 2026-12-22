@@ -49,7 +49,7 @@ public partial class PlacedFurniRoomTests
         var away = Arrow(603, 3, 0);
 
         var service = new WiredConfigurationService(TestWiredConfigurationStore.Instance, null!, new FakeWordFilter(),
-            TestLogging.For<WiredConfigurationService>());
+            TestLogging.For<WiredConfigurationService>(), new EverySaveInItsOwnSlot());
         AddSpeechBox(NbTrigger, "wf_trg_says_something", new() { IntParams = [1, 1, 0], Text = "go" }, 0);
         PlaceUnsaved(NbByType, "wf_slc_furni_bytype", 1);
         PlaceUnsaved(NbNeighborhood, "wf_slc_furni_neighborhood", 2);

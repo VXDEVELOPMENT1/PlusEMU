@@ -216,7 +216,8 @@ public partial class ModernWiredRuntimeTests
         Assert.Equal(31, chat.Bubble);
         Assert.Equal(f.User.VirtualId, chat.Receiver);
         Assert.Equal(width, chat.Width);
-        Assert.Equal(hideName == 1, replies.Single(reply => reply.Header == chat.Header).Body[^1] == 1);
+        // hideUsername comes before the location and the speech indicator.
+        Assert.Equal(hideName == 1, replies.Single(reply => reply.Header == chat.Header).Body[^13] == 1);
     }
 
     [Fact]

@@ -580,13 +580,17 @@ public class RoomUser
         return false;
     }
 
-    public void OnChat(int colour, string message, bool shout)
+    public void OnChat(int colour, string message, bool shout, int trackingId = RoomChatPacket.NoTrackingId)
     {
         var room = GetRoom();
         var client = GetClient();
         var habbo = client?.GetHabbo();
 
         if (room == null || client == null || habbo == null || !ReferenceEquals(habbo.CurrentRoom, room)) {
+            return;
+        }
+
+        if (room.GetWired().ChatBlockedByCamera(this)) {
             return;
         }
 
@@ -607,7 +611,7 @@ public class RoomUser
         var gesture = _chatEmotions.GetEmotionsForText(message);
         IServerPacket Packet(int receiver) => shout
             ? new ShoutComposer(VirtualId, message, gesture, colour, receiver)
-            : new ChatComposer(VirtualId, message, gesture, colour, receiver);
+            : new ChatComposer(VirtualId, message, gesture, colour, receiver, receiver == VirtualId ? trackingId : RoomChatPacket.NoTrackingId);
 
         if (habbo.TentId > 0) {
             room.SendToTent(habbo.Id, habbo.TentId, Packet);

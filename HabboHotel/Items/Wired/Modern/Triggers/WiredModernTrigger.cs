@@ -150,6 +150,7 @@ public class WiredModernTrigger : WiredModernBox, IWiredClickTrigger
                 && (!afterSelectors && config.FurniSources.GetValueOrDefault("endpoints") == WiredSources.Selector
                     || Furni(context, config, "endpoints").Any(item => item.Id == endpoint.Id)) && (name == "wf_trg_receive_message" || CaptureDataframe(context, config)),
             "wf_trg_collision" => evt.Actor != null && evt.EventItem != null,
+            Cinematic.WiredCinematicRules.SkipCameraTrigger => evt.Actor != null,
             "wf_trg_at_given_time" or "wf_trg_at_time_long" or "wf_trg_periodically" or "wf_trg_period_short" or "wf_trg_period_long" =>
                 ReferenceEquals(evt.EventItem, Item),
             _ => throw new InvalidOperationException("Trigger has no event predicate.")

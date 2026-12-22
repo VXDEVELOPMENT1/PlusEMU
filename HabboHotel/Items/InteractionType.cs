@@ -145,5 +145,6 @@ public enum InteractionType
     CraftingTable,
     MysteryBox,
     StandingEffect,
-    PetMovementDisabler
+    PetMovementDisabler,
+    CameraDisabler
 }

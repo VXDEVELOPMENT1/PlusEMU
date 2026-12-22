@@ -49,6 +49,7 @@ public sealed class RoomChatServiceTests
         await new WhisperEvent(service).Parse(session, HabbiconTestSupport.Incoming("Bob private words", 4));
 
         Assert.Equal(("chat", 2), service.ChatRequest);
+        Assert.Equal(-1, service.ChatTrackingId);
         Assert.Equal(("shout", 3), service.ShoutRequest);
         Assert.Equal(("Bob private words", 4), service.WhisperRequest);
     }
@@ -102,6 +103,29 @@ public sealed class RoomChatServiceTests
         Assert.Contains("blocked shout", Text(world.SenderPackets[1].Payload));
         Assert.Empty(world.Quests.Progresses);
         Assert.Empty(world.Rewards.Progresses);
+    }
+
+    [Fact]
+    public async Task AChatCarriesTheTrackingIdOfTheSpeakersClient()
+    {
+        var service = new RecordingRoomChatService();
+
+        await new ChatEvent(service).Parse(null!, HabbiconTestSupport.Incoming("chat", 2, 7));
+
+        Assert.Equal(7, service.ChatTrackingId);
+    }
+
+    [Fact]
+    public async Task AWhisperIsIgnoredWhileTheCameraHidesTheChatBar()
+    {
+        var world = new World();
+        world.Room.GetWired().ControlCamera(world.SenderUser, new(800, false, false, true, true));
+
+        await world.Service.Whisper(world.Sender, "Bob secret words", 2);
+
+        Assert.Empty(world.SenderPackets);
+        Assert.Empty(world.RecipientPackets);
+        Assert.Empty(world.Logs.Entries);
     }
 
     [Fact]
@@ -1128,11 +1152,13 @@ public sealed class RoomChatServiceTests
     private sealed class RecordingRoomChatService : IRoomChatService
     {
         public (string Message, int Colour) ChatRequest { get; private set; }
+        public int ChatTrackingId { get; private set; }
         public (string Message, int Colour) ShoutRequest { get; private set; }
         public (string Parameters, int Colour) WhisperRequest { get; private set; }
-        public Task Chat(GameClient session, string message, int colour)
+        public Task Chat(GameClient session, string message, int colour, int trackingId = -1)
         {
             ChatRequest = (message, colour);
+            ChatTrackingId = trackingId;
 
             return Task.CompletedTask;
         }

@@ -25,6 +25,8 @@ public static class WiredUiRules
     public const int MaxCutsceneId = 40;
     public const int MaxCutsceneOptions = 20;
     public const int MaxCutsceneOptionText = 120;
+    /// <summary>The error report id a cutscene save with more than <see cref="MaxCutsceneOptions"/> options gets instead of a result.</summary>
+    public const int TooManyCutsceneOptionsReport = 3134;
 
     // Our safety cap for keyboard inputs: a held key repeats about 10 times a second, so more than this in one second is dropped without a reply.
     public const int InputsPerSecond = 20;

@@ -719,7 +719,7 @@ public partial class PlacedFurniRoomTests
     {
         object[] pickList = [picks.Length, .. picks.Select(pick => (object)(int)pick)];
         var service = new WiredConfigurationService(TestWiredConfigurationStore.Instance, null!, new FakeWordFilter(),
-            TestLogging.For<WiredConfigurationService>());
+            TestLogging.For<WiredConfigurationService>(), new EverySaveInItsOwnSlot());
         _client.Packets.Clear();
 
         switch (box) {
@@ -742,7 +742,7 @@ public partial class PlacedFurniRoomTests
     private async Task<string> SaveUiCondition(uint id, int groupOption, int quantifier, uint[] picks)
     {
         var service = new WiredConfigurationService(TestWiredConfigurationStore.Instance, null!, new FakeWordFilter(),
-            TestLogging.For<WiredConfigurationService>());
+            TestLogging.For<WiredConfigurationService>(), new EverySaveInItsOwnSlot());
         _client.Packets.Clear();
         await new SaveWiredConditionConfigEvent(service).Parse(_client,
             ClientPacket([(int)id, 1, groupOption, "", picks.Length, .. picks.Select(pick => (object)(int)pick), quantifier, 1, 100, 1, 0, 0, 0]));

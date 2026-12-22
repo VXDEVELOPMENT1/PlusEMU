@@ -39,7 +39,7 @@ public sealed class RoomAvatarActionService(TimeProvider clock, IQuestManager qu
 
         var user = room.GetRoomUserManager().GetRoomUserByHabbo(habbo.Id);
 
-        if (user == null || !room.GetGameMap().ValidTile(x, y)) {
+        if (user == null || !room.GetGameMap().ValidTile(x, y) || room.GetWired().WalkBlockedByCamera(user)) {
             return;
         }
 

@@ -39,6 +39,7 @@ internal static class WiredEventNames
         WiredEventKind.ContextMenu => "clicks_context_menu",
         WiredEventKind.UiInput => "ui_input",
         WiredEventKind.UiClosed => "ui_closed",
+        WiredEventKind.CameraSkip => "skips_camera",
         WiredEventKind.Plugin => "plugin_trigger",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "A Wired event kind without a name for plugins."),
     };

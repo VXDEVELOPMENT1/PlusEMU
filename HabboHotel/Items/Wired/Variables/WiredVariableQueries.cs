@@ -85,7 +85,9 @@ public sealed class WiredVariableQueries(WiredVariableModule variables, WiredVar
         return resolved;
     }
 
-    public long? ReadOperand(WiredVariableTarget target, string variableId, int userSource, int furniSource, WiredConfiguration configuration)
+    /// <summary>The value of the first holder that has the variable, or of a random one when a random source is given.</summary>
+    public long? ReadOperand(WiredVariableTarget target, string variableId, int userSource, int furniSource, WiredConfiguration configuration,
+        Random? random = null)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
 
@@ -93,7 +95,10 @@ public sealed class WiredVariableQueries(WiredVariableModule variables, WiredVar
             return null;
         }
 
-        foreach (var holder in WiredVariableExecutors.Select(frame, target, userSource, furniSource, WiredVariableExecutors.Picks(configuration, furniSource))) {
+        var holders = WiredVariableExecutors.Select(frame, target, userSource, furniSource, WiredVariableExecutors.Picks(configuration, furniSource)).ToArray();
+        random?.Shuffle(holders);
+
+        foreach (var holder in holders) {
             if (Read(reference, holder) is { } value) {
                 return value.Value;
             }

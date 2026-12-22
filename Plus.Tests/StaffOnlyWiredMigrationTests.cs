@@ -68,7 +68,7 @@ public sealed class StaffOnlyWiredMigrationTests
         var fresh = File.ReadAllText(HabbiconPacketTests.Repo("Database/FreshInstall.sql"));
 
         Assert.Contains("(1700000143,1700000000,'Wired (staff)',80,'catalog.pages.administrator',", fresh);
-        Assert.Contains("(2000000017,2000000008,'More Wired',80,NULL,11,'plus_wired_more','default_3x3','NORMAL',1,0,0)", fresh);
+        Assert.Contains("(2000000017,2000000008,'More Wired',80,NULL,12,'plus_wired_more','default_3x3','NORMAL',1,0,0)", fresh);
         var pages = Regex.Matches(fresh, @"\((\d+),(19000003\d\d),\d+\)").Where(match => UnreleasedOffers.Contains(int.Parse(match.Groups[2].Value)))
             .Select(match => match.Groups[1].Value).Distinct().ToArray();
         Assert.Equal(["1700000143"], pages);

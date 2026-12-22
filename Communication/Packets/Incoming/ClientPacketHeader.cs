@@ -45,6 +45,10 @@ public static class ClientPacketHeader
     public const uint WiredUiInputEvent = 1372;
     public const uint WiredUiCloseEvent = 727;
 
+    // Cinematic Wired
+    public const uint CompleteCinematicSpeechEvent = 1992;
+    public const uint SkipCinematicCameraEvent = 628;
+
     // Catalog
     public const uint GetCatalogPageEvent = 1557;
     public const uint GetProductOfferEvent = 3515;

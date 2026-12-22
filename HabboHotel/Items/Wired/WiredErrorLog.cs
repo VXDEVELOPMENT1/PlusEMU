@@ -4,22 +4,23 @@ namespace Plus.HabboHotel.Items.Wired;
 public enum WiredErrorKind
 {
     ExecutionCap, DelayedEventsCap, ExecutorOverload, MarkedAsHeavy, Killed, RecursionTimeout, TooManyVariables,
-    TransactionFailure, PlacementFailure, VariableFxLimit
+    TransactionFailure, PlacementFailure, VariableFxLimit, GroupInvitationLimit, CameraNotControlled, CinematicSpeechLimit, TraxPackNotInRoom
 }
 
 /// <summary>One monitor error row. A row that never happened has count 0 and -1 ms since its last occurrence.</summary>
 public sealed record WiredErrorRow(int ErrorId, string ErrorName, string Category, int ThrowCount, long MsSinceLastOccurrence);
 
-/// <summary>Room-owned counters behind the monitor's error rows. Clearing resets every row but keeps all ten.</summary>
+/// <summary>Room-owned counters behind the monitor's error rows. Clearing resets every row but keeps them all.</summary>
 public sealed class WiredErrorLog(TimeProvider clock)
 {
-    // Exactly these ten rows in this order, every one ERROR except MARKED_AS_HEAVY (WARNING), and still all ten (0 / -1) after a clear.
+    // Exactly these rows in this order, and still all of them (0 / -1) after a clear.
     private static readonly (int Id, string Name, string Category)[] Rows =
     [
         (0, "EXECUTION_CAP", "ERROR"), (1, "DELAYED_EVENTS_CAP", "ERROR"), (2, "EXECUTOR_OVERLOAD", "ERROR"),
         (3, "MARKED_AS_HEAVY", "WARNING"), (4, "KILLED", "ERROR"), (5, "RECURSION_TIMEOUT", "ERROR"),
         (6, "TOO_MANY_VARIABLES", "ERROR"), (7, "TRANSACTION_FAILURE", "ERROR"), (8, "PLACEMENT_FAILURE", "ERROR"),
-        (8, "VARIABLE_FX_LIMIT", "ERROR")
+        (8, "VARIABLE_FX_LIMIT", "ERROR"), (9, "GROUP_INVITATION_LIMIT", "WARNING"), (10, "CAMERA_NOT_CONTROLLED", "WARNING"),
+        (11, "CINEMATIC_SPEECH_LIMIT", "WARNING"), (12, "TRAX_PACK_NOT_IN_ROOM", "ERROR")
     ];
 
     private readonly object _gate = new();

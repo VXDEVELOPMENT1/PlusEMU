@@ -144,8 +144,6 @@ internal sealed partial class WiredStackEngine
 
         try {
             finished = AdvanceDispatchCore(pending);
-
-            return finished;
         }
         finally {
             _dispatchAdvanceDepth--;
@@ -156,6 +154,12 @@ internal sealed partial class WiredStackEngine
                 SettleLeavers();
             }
         }
+
+        if (_cinematicHeld && _dispatchAdvanceDepth == 0) {
+            DrainDueActions();
+        }
+
+        return finished;
     }
 
     private bool AdvanceDispatchCore(PendingDispatch pending)

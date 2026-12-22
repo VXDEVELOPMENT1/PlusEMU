@@ -24,7 +24,7 @@ public partial class PlacedFurniRoomTests
         typeof(Plus.HabboHotel.Rooms.Instance.WiredComponent).GetField("_configurationStore", BindingFlags.Instance | BindingFlags.NonPublic)!
             .SetValue(wired, new CanonicalStore(null));
         var service = new WiredConfigurationService(TestWiredConfigurationStore.Instance, null!, new FakeWordFilter(),
-            TestLogging.For<WiredConfigurationService>());
+            TestLogging.For<WiredConfigurationService>(), new EverySaveInItsOwnSlot());
         PlaceDefinition(FlashedFire, "wf_var_user", 0);
         PlaceDefinition(FlashedPotion, "wf_var_user", 1);
         PlaceDefinition(FlashedContext, "wf_var_context", 2);

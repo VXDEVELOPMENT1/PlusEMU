@@ -25,7 +25,7 @@ public partial class ModernWiredRuntimeTests
         users ??= [];
         object[] body = [100, ints.Length, .. ints.Cast<object>(), text, picks.Length, .. picks.Cast<object>(), filter, invert,
             furni.Length, .. furni.Cast<object>(), users.Length, .. users.Cast<object>(), 0, 0];
-        await new SaveWiredSelectorConfigEvent(new WiredConfigurationService(f.Store, null!, null!, TestLogging.For<WiredConfigurationService>()))
+        await new SaveWiredSelectorConfigEvent(new WiredConfigurationService(f.Store, null!, null!, TestLogging.For<WiredConfigurationService>(), new EverySaveInItsOwnSlot()))
             .Parse(f.Client, WiredCanonicalProtocolTests.Packet(body));
 
         return Reopen(f);

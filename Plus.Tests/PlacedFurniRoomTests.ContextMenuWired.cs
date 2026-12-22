@@ -500,7 +500,7 @@ public partial class PlacedFurniRoomTests
         [.. ChatTexts(client, ServerPacketHeader.ChatComposer), .. ChatTexts(client, ServerPacketHeader.WhisperComposer)];
 
     private static WiredConfigurationService MenuSaveService() =>
-        new(TestWiredConfigurationStore.Instance, null!, new FakeWordFilter(), TestLogging.For<WiredConfigurationService>());
+        new(TestWiredConfigurationStore.Instance, null!, new FakeWordFilter(), TestLogging.For<WiredConfigurationService>(), new EverySaveInItsOwnSlot());
 
     private static string Answer(string answer) => answer is "saved" or "dropped" || answer.StartsWith("wiredfurni.", StringComparison.Ordinal) ? answer : "dropped";
 

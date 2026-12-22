@@ -36,7 +36,7 @@ public partial class PlacedFurniRoomTests
             TestGroupManager.Empty, TestWiredDefinitions.Unused, TestWiredCommands.Unused, TestWiredAccess.Unused, TestItemRuntime.Travel);
         Set("_wiredComponent", wired);
 
-        return new(new EmptyConfigurationStore(), null!, new FakeWordFilter(), TestLogging.For<WiredConfigurationService>());
+        return new(new EmptyConfigurationStore(), null!, new FakeWordFilter(), TestLogging.For<WiredConfigurationService>(), new EverySaveInItsOwnSlot());
     }
 
     private void WriteVariableRow(string sql, DbParameterCollection parameters)

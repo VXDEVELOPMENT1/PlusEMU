@@ -29,7 +29,7 @@ public partial class PlacedFurniRoomTests
         typeof(Plus.HabboHotel.Rooms.Instance.WiredComponent).GetField("_configurationStore", BindingFlags.Instance | BindingFlags.NonPublic)!
             .SetValue(wired, new CanonicalStore(null));
         var service = new WiredConfigurationService(TestWiredConfigurationStore.Instance, null!, new FakeWordFilter(),
-            TestLogging.For<WiredConfigurationService>());
+            TestLogging.For<WiredConfigurationService>(), new EverySaveInItsOwnSlot());
         AddSpeechBox(301, "wf_trg_says_something", new() { IntParams = [1, 0, 0], Text = "go" }, 0);
         PlaceUnsaved(302, "wf_act_show_message", showBelow ? 1 : 2);
         PlaceUnsaved(303, "wf_act_give_var", showBelow ? 2 : 1);
