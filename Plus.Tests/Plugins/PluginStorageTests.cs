@@ -577,7 +577,8 @@ public sealed class PluginStorageTests : IDisposable
         var deadline = DateTime.UtcNow.AddSeconds(10);
 
         while (DateTime.UtcNow < deadline && Db().ExecuteScalar<int>("SELECT COUNT(*) FROM information_schema.INNODB_TRX") > 0) {
-            await Task.Delay(50);
+            // The server refreshes this table only after 100 ms without a read, and other tests read it too.
+            await Task.Delay(250);
         }
 
         Assert.Equal(0, (await storage.QueryAsync(Shop, Count("scores"))).Number);

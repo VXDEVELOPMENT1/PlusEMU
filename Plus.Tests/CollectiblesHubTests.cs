@@ -888,27 +888,26 @@ public sealed class CollectiblesHubTests
         });
     }
 
-    // A FreshInstall.sql rebuilt after 113 has the hub tables in the 113 shape, and a new hotel still runs 109, 111 and 113 on it.
-    // 109 and 113 on today's FreshInstall.sql give that shape. The hub must end up as on a hotel that ran 109, 111 and 113 in order.
+    // FreshInstall.sql has the hub tables in the 113 shape. 109, 111 and 113 on empty tables of that shape must fill the hub as on a hotel
+    // that ran them in order.
     [RoomComponentDatabaseFact]
-    public async Task TheContentMigrationFillsAFreshInstallRebuiltAfterTheEmeraldsOnlyMigration()
+    public async Task TheContentMigrationFillsEmptyHubTablesInTheEmeraldsOnlyShape()
     {
         const string hubMigration = "Database/Migrations/109_CollectiblesHub.sql";
         const string contentMigration = "Database/Migrations/111_CollectiblesHubContent.sql";
         List<string> inOrder = [];
         List<string> rebuilt = [];
 
-        await InSchema(async (db, _) =>
+        await BeforeEmeraldsOnly(async db =>
         {
-            foreach (var file in new[] { hubMigration, contentMigration, EmeraldsOnlyMigration }) {
-                await Apply(db, file);
-            }
-
+            await Apply(db, EmeraldsOnlyMigration);
             inOrder = HubSnapshot(db);
         });
         await InSchema(async (db, _) =>
         {
-            foreach (var file in new[] { hubMigration, EmeraldsOnlyMigration, hubMigration, contentMigration, contentMigration, EmeraldsOnlyMigration }) {
+            await ClearHubContent(db);
+
+            foreach (var file in new[] { hubMigration, contentMigration, contentMigration, EmeraldsOnlyMigration }) {
                 await Apply(db, file);
             }
 
@@ -1249,6 +1248,7 @@ public sealed class CollectiblesHubTests
         await Apply(connection, EmeraldsOnlyMigration);
 
         if (!habboContent) {
+            await ClearHubContent(connection);
             await Seed(connection);
         }
 
@@ -1273,6 +1273,10 @@ public sealed class CollectiblesHubTests
         await Apply(connection, "Database/Migrations/111_CollectiblesHubContent.sql");
         await run(connection);
     });
+
+    private static Task ClearHubContent(MySqlConnection connection) => connection.ExecuteAsync(
+        "DELETE FROM collectible_mintable_items; DELETE FROM collectible_shop_offers; DELETE FROM collectible_products; DELETE FROM collectible_collections; " +
+        "ALTER TABLE collectible_mintable_items AUTO_INCREMENT = 1");
 
     private static async Task InSchema(Func<MySqlConnection, string, Task> run)
     {

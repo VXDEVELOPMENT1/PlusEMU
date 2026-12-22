@@ -90,8 +90,8 @@ public class HabbiconDatabaseTests
     [HabbiconDatabaseFact]
     public void PriceMigrationRecognizesRenamedSetsAndKeepsCustomPrices()
     {
-        Execute("UPDATE habbicon_collections SET name = 'bread' WHERE id = 6");
-        Execute("UPDATE habbicon_collections SET name = 'birds', cost_credits = 23 WHERE id = 7");
+        Execute("UPDATE habbicon_collections SET name = 'bread' WHERE id = 8");
+        Execute("UPDATE habbicon_collections SET name = 'birds', cost_credits = 23 WHERE id = 5");
         Execute("UPDATE habbicons SET cost_points = 12, points_type = 5 WHERE id = 62");
 
         try {
@@ -107,21 +107,21 @@ public class HabbiconDatabaseTests
             Assert.Equal(23, snapshot.Collections.Single(set => set.Name == "birds").Credits);
             Assert.Equal(HabbiconState.Reward, snapshot.RequireItem(29).State);
 
-            var purchase = _service.Change(UserId, HabbiconAction.BuyCollection, 7);
+            var purchase = _service.Change(UserId, HabbiconAction.BuyCollection, 5);
             Assert.True(purchase.Snapshot.RequireItem(29).Owned);
             Assert.Equal(77, purchase.Balances!.Credits);
         }
         finally {
-            Execute("UPDATE habbicon_collections SET name = 'toast' WHERE id = 6");
-            Execute("UPDATE habbicon_collections SET name = 'duck' WHERE id = 7");
+            Execute("UPDATE habbicon_collections SET name = 'toast' WHERE id = 8");
+            Execute("UPDATE habbicon_collections SET name = 'duck' WHERE id = 5");
         }
     }
 
     [HabbiconDatabaseFact]
     public void ClaimableMembersCompleteCollectionsAndUnlockTheRewardClaim()
     {
-        Execute("INSERT INTO users_habbicons (user_id, habbicon_id, state, unseen) SELECT 910001, id, 1, FALSE FROM habbicons WHERE collection_id = 6 AND id <> 71");
-        var collection = _service.Load(UserId).Collections.Single(set => set.Id == 6);
+        Execute("INSERT INTO users_habbicons (user_id, habbicon_id, state, unseen) SELECT 910001, id, 1, FALSE FROM habbicons WHERE collection_id = 8 AND id <> 71");
+        var collection = _service.Load(UserId).Collections.Single(set => set.Id == 8);
 
         foreach (var item in collection.Items.Where(item => item.Id != 61)) {
             _service.Change(UserId, HabbiconAction.Claim, item.Id);
@@ -129,7 +129,7 @@ public class HabbiconDatabaseTests
 
         var snapshot = _service.Load(UserId);
         Assert.Equal(HabbiconState.Claimable, snapshot.RequireItem(61).State);
-        Assert.True(snapshot.Collections.Single(set => set.Id == 6).Completed);
+        Assert.True(snapshot.Collections.Single(set => set.Id == 8).Completed);
         Assert.Equal(HabbiconState.Claimable, snapshot.RequireItem(71).State);
         _service.Change(UserId, HabbiconAction.Claim, 71);
         Assert.Throws<HabbiconRejected>(() => _service.Change(UserId, HabbiconAction.Claim, 71));
@@ -243,10 +243,10 @@ public class HabbiconDatabaseTests
     public void ALockedCollectionRewardIsUnavailableUntilTheSetIsComplete()
     {
         var before = _service.Load(UserId);
-        Assert.Equal(HabbiconState.Unavailable, before.Collections.Single(set => set.Id == 6).RewardState);
+        Assert.Equal(HabbiconState.Unavailable, before.Collections.Single(set => set.Id == 8).RewardState);
         Assert.Equal(HabbiconState.Unavailable, before.RequireItem(71).State);
-        var after = _service.Change(UserId, HabbiconAction.BuyCollection, 6).Snapshot;
-        Assert.Equal(HabbiconState.Claimable, after.Collections.Single(set => set.Id == 6).RewardState);
+        var after = _service.Change(UserId, HabbiconAction.BuyCollection, 8).Snapshot;
+        Assert.Equal(HabbiconState.Claimable, after.Collections.Single(set => set.Id == 8).RewardState);
         Assert.Equal(HabbiconState.Claimable, after.RequireItem(71).State);
     }
 
@@ -282,8 +282,8 @@ public class HabbiconDatabaseTests
     {
         _service.Change(UserId, HabbiconAction.Buy, 61);
         _service.Change(UserId, HabbiconAction.Favorite, 61);
-        var change = _service.Change(UserId, HabbiconAction.BuyCollection, 6);
-        Assert.True(change.Snapshot.Collections.Single(set => set.Id == 6).Completed);
+        var change = _service.Change(UserId, HabbiconAction.BuyCollection, 8);
+        Assert.True(change.Snapshot.Collections.Single(set => set.Id == 8).Completed);
         Assert.Equal(HabbiconState.Favorite, change.Snapshot.RequireItem(61).State);
         Assert.Equal(HabbiconState.Claimable, change.Snapshot.RequireItem(71).State);
         Assert.Contains(71, change.Snapshot.Unseen);
@@ -292,7 +292,7 @@ public class HabbiconDatabaseTests
         Assert.True(_service.Use(UserId, 71));
         Assert.Equal(55, Scalar("SELECT credits FROM users WHERE id = 910001"));
         Assert.Equal(4, Assert.Throws<HabbiconRejected>(() => _service.Change(UserId, HabbiconAction.Claim, 71)).Code);
-        Assert.Equal(4, Assert.Throws<HabbiconRejected>(() => _service.Change(UserId, HabbiconAction.BuyCollection, 6)).Code);
+        Assert.Equal(4, Assert.Throws<HabbiconRejected>(() => _service.Change(UserId, HabbiconAction.BuyCollection, 8)).Code);
         _service.ClearUnseen(UserId, new[] { 71 });
         Assert.DoesNotContain(71, _service.Load(UserId).Unseen);
         Assert.Contains(61, _service.Load(UserId).Unseen);
@@ -303,7 +303,7 @@ public class HabbiconDatabaseTests
     [HabbiconDatabaseFact]
     public void RecentUseIsDistinctOrderedLimitedAndDoesNotDropFavorites()
     {
-        _service.Change(UserId, HabbiconAction.BuyCollection, 6);
+        _service.Change(UserId, HabbiconAction.BuyCollection, 8);
         _service.Change(UserId, HabbiconAction.Favorite, 61);
 
         for (int id = 61; id <= 70; id++) {
@@ -433,7 +433,7 @@ public class HabbiconDatabaseTests
         Assert.Equal(1, outcomes.Count(success => success));
         Assert.Equal(95, habbo.Credits);
         Assert.Equal(95, Scalar("SELECT credits FROM users WHERE id = 910001"));
-        _service.Change(habbo, HabbiconAction.BuyCollection, 6);
+        _service.Change(habbo, HabbiconAction.BuyCollection, 8);
         Assert.Equal(55, habbo.Credits);
         Assert.Equal(4, Assert.Throws<HabbiconRejected>(() => _service.BuyCatalog(habbo, 62, 5, 0, 0)).Code);
     }
@@ -466,11 +466,11 @@ public class HabbiconDatabaseTests
             """);
         _service.Change(UserId, HabbiconAction.Buy, 61);
         _service.Change(UserId, HabbiconAction.Favorite, 61);
-        Execute("UPDATE habbicons SET cost_credits = 19 WHERE id = 62; UPDATE habbicon_collections SET cost_credits = 93 WHERE id = 6; UPDATE catalog_offers o JOIN catalog_offer_products p ON p.offer_id = o.id SET o.cost_credits = 27 WHERE p.habbicon_id = 62");
+        Execute("UPDATE habbicons SET cost_credits = 19 WHERE id = 62; UPDATE habbicon_collections SET cost_credits = 93 WHERE id = 8; UPDATE catalog_offers o JOIN catalog_offer_products p ON p.offer_id = o.id SET o.cost_credits = 27 WHERE p.habbicon_id = 62");
         int offers = Scalar("SELECT COUNT(*) FROM catalog_offer_products WHERE habbicon_id IS NOT NULL");
         Execute(File.ReadAllText(HabbiconPacketTests.Repo("Resources/SQLs/Updates/14_Habbicons.sql")));
         Assert.Equal(19, _service.Load(UserId).RequireItem(62).Credits);
-        Assert.Equal(93, _service.Load(UserId).Collections.Single(set => set.Id == 6).Credits);
+        Assert.Equal(93, _service.Load(UserId).Collections.Single(set => set.Id == 8).Credits);
         Assert.Equal(HabbiconState.Favorite, _service.Load(UserId).RequireItem(61).State);
         Assert.Equal(27, Scalar("SELECT o.cost_credits FROM catalog_offers o JOIN catalog_offer_products p ON p.offer_id = o.id WHERE p.habbicon_id = 62 LIMIT 1"));
         Assert.Equal(offers, Scalar("SELECT COUNT(*) FROM catalog_offer_products WHERE habbicon_id IS NOT NULL"));
