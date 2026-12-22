@@ -451,29 +451,35 @@ public sealed class UserGrantDatabaseTests : IDisposable
     }
 
     [RconGrantDatabaseFact]
-    public async Task TheFriendBarStateSurvivesEveryLoginAndLogoutRoundTrip()
+    public async Task TheUiFlagsSurviveEveryLoginAndLogoutRoundTrip()
     {
-        foreach (var state in new[] { 0, 1 }) {
-            Sql($"UPDATE users_settings SET friend_bar_state = {state} WHERE user_id = 962001");
+        foreach (var flags in new[] { 0, 1, 7 }) {
+            Sql($"UPDATE users_settings SET friend_bar_state = {flags} WHERE user_id = 962001");
 
             (await LoadFromDatabase()).Save();
 
-            Assert.Equal(state, Scalar("SELECT friend_bar_state FROM users_settings WHERE user_id = 962001"));
+            Assert.Equal(flags, Scalar("SELECT friend_bar_state FROM users_settings WHERE user_id = 962001"));
         }
 
-        // A settings write, then logout, login and logout keep it, whether it was written offline or into the live session.
+        // The friend bar grant changes only the friend bar bit, whether it is written offline or into the live session.
+        Sql("UPDATE users_settings SET friend_bar_state = 6 WHERE user_id = 962001");
         Assert.Equal(GrantOutcome.Ok, (await Service().UpdateSettings(User, Payload(new { friendBarState = 1 }))).Code);
         (await LoadFromDatabase()).Save();
-        Assert.Equal(1, Scalar("SELECT friend_bar_state FROM users_settings WHERE user_id = 962001"));
+        Assert.Equal(7, Scalar("SELECT friend_bar_state FROM users_settings WHERE user_id = 962001"));
 
         var live = await LoadFromDatabase();
         var (client, _) = HabbiconTestSupport.Client(live);
         _clients.RegisterClient(client, User, "rcon_grant_user");
         Assert.Equal(GrantOutcome.Ok, (await Service().UpdateSettings(User, Payload(new { friendBarState = 0 }))).Code);
+        Assert.Equal(6, live.UiFlags);
+        live.UiFlags = 7;
+        Assert.Equal(GrantOutcome.Ok, (await Service().UpdateSettings(User, Payload(new { homeRoom = 0 }))).Code);
+        Assert.Equal(7, live.UiFlags);
+        live.UiFlags = 6;
         live.Save();
         _clients.UnregisterClient(client, User, "rcon_grant_user");
         (await LoadFromDatabase()).Save();
-        Assert.Equal(0, Scalar("SELECT friend_bar_state FROM users_settings WHERE user_id = 962001"));
+        Assert.Equal(6, Scalar("SELECT friend_bar_state FROM users_settings WHERE user_id = 962001"));
     }
 
     public void Dispose() => Clean();

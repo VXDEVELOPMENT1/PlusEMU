@@ -3972,7 +3972,7 @@ CREATE TABLE `users_settings` (
   `ignore_invites` tinyint(1) NOT NULL DEFAULT 0,
   `group_invitation_mode` tinyint(1) NOT NULL DEFAULT 0,
   `allow_gifts` tinyint(1) NOT NULL DEFAULT 1,
-  `friend_bar_state` tinyint(1) NOT NULL DEFAULT 1,
+  `friend_bar_state` int(11) NOT NULL DEFAULT 1,
   `disable_forced_effects` tinyint(1) NOT NULL DEFAULT 0,
   `allow_mimic` tinyint(1) NOT NULL DEFAULT 1,
   `home_room_ref` int(10) GENERATED ALWAYS AS (nullif(`home_room`,0)) STORED,

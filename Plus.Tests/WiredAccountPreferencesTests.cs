@@ -248,7 +248,7 @@ public sealed class WiredAccountPreferencesTests
         public Task SetMotto(Plus.HabboHotel.GameClients.GameClient session, string motto) => throw new NotSupportedException();
         public void SetFocusPreference(Plus.HabboHotel.GameClients.GameClient session, bool enabled) { }
         public Task SetChatStylePreference(Plus.HabboHotel.GameClients.GameClient session, int bubbleId) => Task.CompletedTask;
-        public void SetFriendBarState(Plus.HabboHotel.GameClients.GameClient session, int state) { }
+        public void SetUiFlags(Plus.HabboHotel.GameClients.GameClient session, int flags) { }
         public Task SetWiredPreferences(Plus.HabboHotel.GameClients.GameClient session, WiredAccountPreferences preferences)
         {
             Saved = preferences;

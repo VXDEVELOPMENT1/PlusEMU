@@ -207,9 +207,10 @@ public sealed class UserGrantStore(IDatabase database) : IUserGrantStore
         }
 
         connection.Execute("INSERT INTO users_settings (user_id, home_room, friend_bar_state) VALUES (@userId, COALESCE(@homeRoom, 0), COALESCE(@friendBarState, 1)) " +
-            "ON DUPLICATE KEY UPDATE home_room = COALESCE(@homeRoom, home_room), friend_bar_state = COALESCE(@friendBarState, friend_bar_state)",
+            "ON DUPLICATE KEY UPDATE home_room = COALESCE(@homeRoom, home_room), " +
+            "friend_bar_state = CASE WHEN @friendBarState IS NULL THEN friend_bar_state WHEN @friendBarState = 1 THEN friend_bar_state | 1 ELSE friend_bar_state & ~1 END",
             new { userId, homeRoom, friendBarState }, transaction);
-        var stored = connection.QuerySingle<(uint HomeRoom, int FriendBarState)>("SELECT home_room, CAST(friend_bar_state AS SIGNED) FROM users_settings WHERE user_id = @userId",
+        var stored = connection.QuerySingle<(uint HomeRoom, int FriendBarState)>("SELECT home_room, CAST(friend_bar_state & 1 AS SIGNED) FROM users_settings WHERE user_id = @userId",
             new { userId }, transaction);
         transaction.Commit();
 

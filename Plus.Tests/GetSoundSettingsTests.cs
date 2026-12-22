@@ -5,7 +5,6 @@ using Plus.Communication.Packets.Incoming;
 using Plus.Communication.Packets.Incoming.Sound;
 using Plus.Communication.Packets.Outgoing;
 using Plus.HabboHotel.Users;
-using Plus.HabboHotel.Users.Messenger.FriendBar;
 using Xunit;
 
 namespace Plus.Tests;
@@ -24,7 +23,7 @@ public sealed class GetSoundSettingsTests
         ChatPreference = true,
         AllowMessengerInvites = false,
         FocusPreference = true,
-        FriendbarState = FriendBarStateUtility.GetEnum(1),
+        UiFlags = 1,
         WiredPreferences = new WiredAccountPreferences(true, false, true, true, false, "volter")
     };
 
@@ -76,19 +75,5 @@ public sealed class GetSoundSettingsTests
         Assert.Equal("00000001" + "00000002" + "00000003" + "01" + "00" + "01" + "00000001" + "00000000" +
             "01" + "00" + "01" + "00000000" + "01" + "01" + "0000" +
             "00000000" + "00000000" + "00000001" + "00000001" + "00000000" + "00000000" + "FFFFFFFF", Convert.ToHexString(sent[1].Payload));
-    }
-
-    [Fact]
-    public async Task TheAnswerEqualsTheFrameOfTheFriendBarChange()
-    {
-        var habbo = User();
-        var (session, sent) = HabbiconTestSupport.Client(habbo);
-        using var manager = Manager();
-
-        await manager.TryExecutePacket(session, 3601, Request());
-        new UserProfileService(null!, null!, null!, null!, null!, TimeProvider.System, null!, null!, null!, null!).SetFriendBarState(session, 1);
-
-        Assert.Equal(2, sent.Count);
-        Assert.Equal(sent[1].Payload, sent[0].Payload);
     }
 }

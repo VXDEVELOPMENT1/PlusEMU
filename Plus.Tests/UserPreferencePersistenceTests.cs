@@ -13,7 +13,6 @@ using Plus.HabboHotel.Navigator;
 using Plus.HabboHotel.Rooms;
 using Plus.HabboHotel.Rooms.Chat.Styles;
 using Plus.HabboHotel.Permissions;
-using Plus.HabboHotel.Users.Messenger.FriendBar;
 using Plus.Communication.Flash;
 using Plus.HabboHotel.Users;
 using Xunit;
@@ -178,35 +177,22 @@ public sealed class UserPreferencePersistenceTests
     }
 
     [Theory]
-    [InlineData(1, 1)]
-    [InlineData(0, 0)]
-    [InlineData(99, 0)]
-    public void FriendBarChangesEchoNormalizedStateAndCurrentSettings(int input, int expected)
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(7)]
+    [InlineData(-1)]
+    public void UiFlagChangesKeepEveryBitWithoutAnAnswer(int flags)
     {
-        var user = new Habbo
-        {
-            Id = 7,
-            ClientVolume = [20, 30, 40],
-            ChatPreference = true,
-            AllowMessengerInvites = false,
-            FocusPreference = true
-        };
+        var user = new Habbo { Id = 7 };
         var (session, sent) = HabbiconTestSupport.Client(user);
         var profiles = new UserProfileService(null!, null!, null!, null!, new FailingDatabase(), TimeProvider.System, null!, null!, null!, null!);
 
-        profiles.SetFriendBarState(session, input);
+        profiles.SetUiFlags(session, flags);
 
-        Assert.Equal(expected, FriendBarStateUtility.GetInt(user.FriendbarState));
-        var response = Assert.Single(sent);
-        Assert.Equal(ServerPacketHeader.SoundSettingsComposer, response.Header);
-        var body = new FlashIncomingPacket { Buffer = response.Payload };
-        Assert.Equal((20, 30, 40, true, false, true, expected, 0, false, false, false),
-            (body.ReadInt(), body.ReadInt(), body.ReadInt(), body.ReadBool(), body.ReadBool(), body.ReadBool(),
-             body.ReadInt(), body.ReadInt(), body.ReadBool(), body.ReadBool(), body.ReadBool()));
-        Assert.Equal((0, false, false, ""), (body.ReadInt(), body.ReadBool(), body.ReadBool(), body.ReadString()));
-        Assert.Equal((0, 0, 1, 1, 0), (body.ReadInt(), body.ReadInt(), body.ReadInt(), body.ReadInt(), body.ReadInt()));
-        Assert.Equal((0, -1), (body.ReadInt(), body.ReadInt()));
-        Assert.False(body.HasDataRemaining());
+        Assert.Equal(flags & int.MaxValue, user.UiFlags);
+        Assert.Empty(sent);
     }
 
     [RoomComponentDatabaseFact]

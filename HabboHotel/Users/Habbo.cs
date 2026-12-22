@@ -17,7 +17,6 @@ using Plus.HabboHotel.Users.Effects;
 using Plus.HabboHotel.Users.Ignores;
 using Plus.HabboHotel.Users.Inventory;
 using Plus.HabboHotel.Users.Messenger;
-using Plus.HabboHotel.Users.Messenger.FriendBar;
 using Plus.HabboHotel.Permissions;
 using Plus.HabboHotel.Users.Process;
 using Plus.Utilities;
@@ -160,7 +159,10 @@ public class Habbo
 
     public bool IgnorePublicWhispers { get; set; }
 
-    public FriendBarState FriendbarState { get; set; }
+    public const int FriendBarUiFlag = 1;
+
+    /// <summary>The client's UI flag bits, stored as sent: 1 friend bar open, 2 room tools open, 4 skip custom window warnings.</summary>
+    public int UiFlags { get; set; }
 
     public int TimeAfk { get; set; }
 
