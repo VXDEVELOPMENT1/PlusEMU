@@ -51,7 +51,7 @@ public sealed class HabboContentDecember2026Tests
     {
         var figuredata = File.ReadAllText(HabbiconPacketTests.Repo("Config/figuredata.xml"));
 
-        foreach (var id in new[] { 6659, 6660, 6661, 6665, 6669, 6670, 6671, 6672, 6673 }) {
+        foreach (var id in new[] { 6659, 6660, 6661, 6662, 6663, 6664, 6665, 6666, 6667, 6668, 6669, 6670, 6671, 6672, 6673, 6674, 6675, 6676, 6677, 6678, 6679, 6680 }) {
             Assert.Matches($"<set id=\"{id}\" ", figuredata);
         }
     }
